@@ -1,10 +1,10 @@
 import { INK_BRUSHES } from "../pure/brushes";
-import { samplesBounds } from "../pure/geometry";
+import { brushReach, samplesBounds } from "../pure/geometry";
 import { createStrokeBuilder } from "../pure/stroke";
 import type { InkStampWalker } from "../pure/stamps";
 import type { BrushId, InkInput, InkStroke, Rect } from "../pure/types";
 import type { InkGpu, InkGpuTarget } from "./gpu";
-import { blendOf, finishLayer, paintCoverage, walkerFor, type InkLayer } from "./paint";
+import { blendOf, finishLayer, paintCoverage, prepareCoverage, walkerFor, type InkLayer } from "./paint";
 import { context2d, defaultCanvasFactory, type InkCanvas, type InkCanvasFactory, type InkContext } from "./surface";
 
 /** What a stroke being drawn looks like. */
@@ -35,8 +35,8 @@ export interface InkLiveStroke {
   add(...inputs: readonly InkInput[]): void;
   /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. */
   draw(ctx: InkContext): void;
-  /** The finished stroke, exit taper applied, or undefined if it had no samples. */
-  finish(id: string): InkStroke | undefined;
+  /** The finished stroke, exit taper applied, or undefined if it had no samples. Pass the release samples so end-duration responses see stationary holds. */
+  finish(id: string, release?: readonly InkInput[]): InkStroke | undefined;
   /** Cancels and releases any GPU targets and intermediate buffers without producing a stroke. */
   dispose(): void;
   /** The world box the stroke covers so far, for a host's dirty rectangle. */
@@ -51,9 +51,9 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   const brush = INK_BRUSHES[options.brush];
   const nibAngle = options.nibAngle ?? 0;
   const maxSide = Math.max(64, options.maxSide ?? 4096);
-  const look = { brush: options.brush, nibAngle, color: options.color, seed: options.seed };
+  const look = { brush: options.brush, nibAngle, color: options.color, seed: options.seed, size: options.size };
   const builder = createStrokeBuilder(brush, options.size, { minDistance: 0.6 / Math.max(1e-3, options.scale) });
-  const reach = brush.paint.kind === "stamped" ? 0.6 : 0.5;
+  const reach = brushReach(brush);
 
   let area: Rect | undefined;
   let scale = options.scale;
@@ -65,6 +65,16 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let dirty = false;
   let tailed = false;
   let targetDisposed = false;
+  let lastContact: InkInput | undefined;
+  const ingest = (input: InkInput): void => {
+    if ((input.pressure ?? 0) > 0) lastContact = input;
+    builder.add(input);
+  };
+  const releaseInput = (input: InkInput): InkInput => {
+    const contact = lastContact;
+    if (input.pressure !== 0 || contact?.pressure === undefined) return input;
+    return { ...input, pressure: contact.pressure, ...(contact.kind === undefined ? {} : { kind: contact.kind }) };
+  };
   const gpuTarget: InkGpuTarget | undefined = options.gpu?.createTarget();
   const releaseGpuTarget = (): void => {
     if (targetDisposed) return;
@@ -102,6 +112,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
     };
     const old = coverage;
     const fresh = make();
+    prepareCoverage(fresh);
     if (old !== undefined && nextScale === scale) {
       fresh.ctx.setTransform(1, 0, 0, 1, 0, 0);
       fresh.ctx.drawImage(old.ctx.canvas as InkCanvas, Math.round((old.x - next.x) * scale), Math.round((old.y - next.y) * scale));
@@ -122,7 +133,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   return {
     get bounds() { return samplesBounds([...builder.samples, ...builder.tail()], reach); },
     add(...inputs) {
-      for (const input of inputs) builder.add(input);
+      for (const input of inputs) ingest(input);
     },
     draw(ctx) {
       const samples = builder.samples;
@@ -136,9 +147,9 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       }
       if (painted < samples.length) {
         if (onGpu()) {
-          gpuTarget!.cover(look, samples, painted, samples.length, walker);
+          gpuTarget!.cover(look, samples, painted, samples.length, walker, false, false);
         } else if (coverage !== undefined) {
-          paintCoverage(coverage, factory, look, samples, painted, samples.length, walker);
+          paintCoverage(coverage, factory, look, samples, painted, samples.length, walker, false);
         }
         painted = samples.length;
         dirty = true;
@@ -147,7 +158,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       // The tail's dabs carry on from the settled ones without advancing them.
       const tailWalker = () => walker?.fork(samples.length - 1);
       if (onGpu()) {
-        if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true);
+        if (tail !== undefined) gpuTarget!.cover(look, tail, 1, tail.length, tailWalker(), true, true);
         // The output canvas is shared with every other target, so the colour pass runs each frame.
         gpuRaster = gpuTarget!.finish(look);
         dirty = false;
@@ -159,7 +170,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
           target.globalCompositeOperation = "copy";
           target.drawImage(coverage.ctx.canvas as InkCanvas, 0, 0);
           target.globalCompositeOperation = "source-over";
-          if (tail !== undefined) paintCoverage(colour.layer, factory, look, tail, 1, tail.length, tailWalker());
+          if (tail !== undefined) paintCoverage(colour.layer, factory, look, tail, 1, tail.length, tailWalker(), true);
           finishLayer(colour.layer, factory, look, area);
         }
       }
@@ -174,7 +185,8 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       }
       ctx.restore();
     },
-    finish(id) {
+    finish(id, release) {
+      if (release !== undefined) for (const input of release) ingest(releaseInput(input));
       releaseGpuTarget();
       const samples = builder.finish();
       if (samples.length === 0) return undefined;

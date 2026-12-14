@@ -10,6 +10,7 @@ export interface InkPointerEvent {
   readonly tiltX?: number;
   readonly tiltY?: number;
   readonly altitudeAngle?: number;
+  readonly azimuthAngle?: number;
   getCoalescedEvents?(): InkPointerEvent[];
 }
 
@@ -19,8 +20,9 @@ const RIGHT = Math.PI / 2;
 function tiltOf(event: InkPointerEvent): number | undefined {
   if (event.pointerType !== "pen") return undefined;
   if (typeof event.altitudeAngle === "number" && Number.isFinite(event.altitudeAngle)) return Math.max(0, RIGHT - event.altitudeAngle);
+  if (typeof event.tiltX !== "number" && typeof event.tiltY !== "number") return undefined;
   const x = ((event.tiltX ?? 0) * Math.PI) / 180, y = ((event.tiltY ?? 0) * Math.PI) / 180;
-  if (x === 0 && y === 0) return undefined;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
   return Math.atan(Math.hypot(Math.tan(x), Math.tan(y)));
 }
 
@@ -44,6 +46,8 @@ export function inkInputsFromPointer(event: InkPointerEvent, toWorld: (clientX: 
     const point = toWorld(sample.clientX, sample.clientY);
     const pressure = pressureOf(sample);
     const tilt = tiltOf(sample);
-    return { x: point.x, y: point.y, time: sample.timeStamp, ...(pressure === undefined ? {} : { pressure }), ...(tilt === undefined ? {} : { tilt }) };
+    const azimuth = sample.pointerType === "pen" && typeof sample.azimuthAngle === "number" && Number.isFinite(sample.azimuthAngle) ? sample.azimuthAngle : undefined;
+    const kind = sample.pointerType === "pen" ? "stylus" as const : sample.pointerType === "touch" && pressure !== undefined ? "forceTouch" as const : "touch" as const;
+    return { x: point.x, y: point.y, time: sample.timeStamp, kind, ...(pressure === undefined ? {} : { pressure }), ...(tilt === undefined ? {} : { tilt }), ...(azimuth === undefined ? {} : { azimuth }) };
   });
 }

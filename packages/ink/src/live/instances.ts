@@ -9,15 +9,21 @@ export interface InkInstances {
   readonly count: number;
 }
 
-/** Floats per dab: x, y, half length, half width, rotation, alpha, variant. */
-export const STAMP_STRIDE = 7;
+/** Floats per dab: x, y, half length, half width, rotation, alpha, variant, threshold, mask offset and texture range. */
+export const STAMP_STRIDE = 12;
 /** Floats per swept segment: both ends, then both radii. */
 export const SEGMENT_STRIDE = 6;
 
-/** Packs dabs and segments into one reused array, the layout both GPU rasterisers draw from. */
+/** Dab instances split by particle system so each can use its own texture and blend mode. */
+export interface InkStampPasses extends InkInstances {
+  readonly primary: InkInstances;
+  readonly secondary?: InkInstances;
+}
+
+/** Packs dabs and segments into reused arrays, the layout both GPU rasterisers draw from. */
 export interface InkInstancePacker {
   /** The dabs `walker` lays up to sample `end`. */
-  stamps(samples: readonly InkSample[], end: number, walker: InkStampWalker): InkInstances;
+  stamps(samples: readonly InkSample[], end: number, walker: InkStampWalker, terminal?: boolean): InkStampPasses;
   /** The segments ending at samples [from, end), each from the sample before it. */
   segments(samples: readonly InkSample[], from: number, end: number): InkInstances;
   /** Every erasure path as round segments. */
@@ -25,35 +31,45 @@ export interface InkInstancePacker {
 }
 
 export function createInstancePacker(): InkInstancePacker {
-  let scratch = new Float32Array(4096);
-  const reserve = (floats: number): Float32Array => {
-    if (scratch.length < floats) scratch = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
-    return scratch;
+  const scratch = [new Float32Array(4096), new Float32Array(4096)] as [Float32Array, Float32Array];
+  const reserve = (floats: number, layer: 0 | 1 = 0): Float32Array => {
+    if (scratch[layer].length < floats) scratch[layer] = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
+    return scratch[layer];
   };
-  const growPreserve = (floats: number, preserve: number) => {
-    if (scratch.length < floats) {
+  const growPreserve = (floats: number, preserve: number, layer: 0 | 1): Float32Array => {
+    if (scratch[layer].length < floats) {
       const next = new Float32Array(2 ** Math.ceil(Math.log2(floats)));
-      if (preserve > 0) next.set(scratch.subarray(0, preserve));
-      scratch = next;
+      if (preserve > 0) next.set(scratch[layer].subarray(0, preserve));
+      scratch[layer] = next;
     }
-    return scratch;
+    return scratch[layer];
   };
   return {
-    stamps(samples, end, walker) {
-      let off = 0;
-      let data = scratch;
+    stamps(samples, end, walker, terminal = true) {
+      const offsets: [number, number] = [0, 0];
+      const data: [Float32Array, Float32Array] = [scratch[0], scratch[1]];
       walker.walk(samples, end, (s) => {
-        if (off + STAMP_STRIDE > data.length) data = growPreserve(off + STAMP_STRIDE, off);
-        data[off] = s.x;
-        data[off + 1] = s.y;
-        data[off + 2] = s.length / 2;
-        data[off + 3] = s.width / 2;
-        data[off + 4] = s.rotation;
-        data[off + 5] = s.alpha < 1 ? s.alpha : 1;
-        data[off + 6] = s.variant;
-        off += STAMP_STRIDE;
-      });
-      return { data, count: off / STAMP_STRIDE };
+        const layer = s.layer;
+        const off = offsets[layer];
+        const target = growPreserve(off + STAMP_STRIDE, off, layer);
+        data[layer] = target;
+        target[off] = s.x;
+        target[off + 1] = s.y;
+        target[off + 2] = s.length / 2;
+        target[off + 3] = s.width / 2;
+        target[off + 4] = s.rotation;
+        target[off + 5] = s.alpha < 1 ? s.alpha : 1;
+        target[off + 6] = s.variant;
+        target[off + 7] = s.threshold;
+        target[off + 8] = s.maskX;
+        target[off + 9] = s.maskY;
+        target[off + 10] = s.uvStart;
+        target[off + 11] = s.uvEnd;
+        offsets[layer] = off + STAMP_STRIDE;
+      }, terminal);
+      const packLayer = (layer: 0 | 1): InkInstances => ({ data: data[layer], count: offsets[layer] / STAMP_STRIDE });
+      const primary = packLayer(0);
+      return offsets[1] === 0 ? { ...primary, primary } : { ...primary, primary, secondary: packLayer(1) };
     },
     segments(samples, from, end) {
       const start = Math.max(0, from);

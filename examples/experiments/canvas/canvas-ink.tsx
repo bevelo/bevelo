@@ -15,6 +15,7 @@ import {
   selectionOutline,
   requestInkGpu,
   snapToRuler,
+  strokeFillBarrier,
   strokesTouchedBy,
   transformStrokes,
   type BrushId,
@@ -45,7 +46,7 @@ import type { Experiment } from "../types";
 
 type Tool = BrushId | "fill" | "lasso" | "erase-pixel" | "erase-object";
 
-const COLORS = ["#1c1c1e", "#d0312d", "#f08a24", "#f4c430", "#2e9e5b", "#2f6fdf", "#7b4bc4", "#ffffff"] as const;
+const COLORS = ["#1c1c1e", "#d0312d", "#f08a24", "#4b5563", "#2e9e5b", "#2f6fdf", "#7b4bc4", "#ffffff"] as const;
 
 interface Camera {
   readonly x: number;
@@ -239,7 +240,7 @@ function InkBoard(): JSX.Element {
     event.currentTarget.setPointerCapture(event.pointerId);
     const at = toWorld(event.clientX, event.clientY);
     if (tool === "fill") {
-      const region = fillRegion(at, strokes.current.map((s) => ({ path: s.samples })));
+      const region = fillRegion(at, strokes.current.map(strokeFillBarrier));
       if (region !== undefined) fills.current = [...fills.current, { id: newId("f"), color, opacity: 0.9, ...region }];
       schedule();
       return;
@@ -296,9 +297,9 @@ function InkBoard(): JSX.Element {
     schedule();
   };
 
-  const onPointerUp = () => {
+  const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>) => {
     if (live.current !== undefined) {
-      const done = live.current.finish(newId("s"));
+      const done = live.current.finish(newId("s"), snapped(inkInputsFromPointer(event.nativeEvent, toWorld)));
       live.current = undefined;
       if (done !== undefined) strokes.current = [...strokes.current, done];
     }

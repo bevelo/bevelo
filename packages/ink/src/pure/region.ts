@@ -1,4 +1,5 @@
-import type { Point, Rect } from "./types";
+import { strokeCapSpans } from "./geometry";
+import type { InkStroke, Point, Rect } from "./types";
 
 /** Something a fill cannot cross: a polyline with a width at each point. Stroke samples qualify. */
 export interface InkBarrier {
@@ -9,6 +10,23 @@ export interface InkBarrier {
 export interface InkRegion {
   readonly rings: readonly (readonly Point[])[];
   readonly bounds: Rect;
+}
+
+/** The barrier a stroke presents to a fill, including terminal sections beyond its sample centres. */
+export function strokeFillBarrier(stroke: InkStroke): InkBarrier {
+  const caps = strokeCapSpans(stroke);
+  const farthest = (startCap: boolean) => caps.filter((cap) => cap.start === startCap).sort((a, b) =>
+    (b.b.x - b.a.x) ** 2 + (b.b.y - b.a.y) ** 2 - ((a.b.x - a.a.x) ** 2 + (a.b.y - a.a.y) ** 2),
+  )[0];
+  const start = farthest(true);
+  const end = farthest(false);
+  return {
+    path: [
+      ...(start === undefined ? [] : [{ ...start.b, width: 0 }]),
+      ...stroke.samples,
+      ...(end === undefined ? [] : [{ ...end.b, width: 0 }]),
+    ],
+  };
 }
 
 /** How `fillRegion` searches. Lengths are world units. */
@@ -54,29 +72,30 @@ function barrierBounds(barrier: InkBarrier, extra: number): Rect {
 function rasterize(grid: Grid, barrier: InkBarrier, extra: number): void {
   const path = barrier.path;
   const { cell, columns, rows, cells } = grid;
-  const capsule = (ax: number, ay: number, bx: number, by: number, radius: number): void => {
-    const x0 = Math.max(0, Math.floor((Math.min(ax, bx) - radius - grid.x) / cell));
-    const x1 = Math.min(columns - 1, Math.floor((Math.max(ax, bx) + radius - grid.x) / cell));
-    const y0 = Math.max(0, Math.floor((Math.min(ay, by) - radius - grid.y) / cell));
-    const y1 = Math.min(rows - 1, Math.floor((Math.max(ay, by) + radius - grid.y) / cell));
-    const dx = bx - ax, dy = by - ay;
+  const capsule = (a: Point & { readonly width: number }, b: Point & { readonly width: number }, slack: number): void => {
+    const radius = Math.max(a.width, b.width) / 2 + slack;
+    const x0 = Math.max(0, Math.floor((Math.min(a.x, b.x) - radius - grid.x) / cell));
+    const x1 = Math.min(columns - 1, Math.floor((Math.max(a.x, b.x) + radius - grid.x) / cell));
+    const y0 = Math.max(0, Math.floor((Math.min(a.y, b.y) - radius - grid.y) / cell));
+    const y1 = Math.min(rows - 1, Math.floor((Math.max(a.y, b.y) + radius - grid.y) / cell));
+    const dx = b.x - a.x, dy = b.y - a.y;
     const length2 = dx * dx + dy * dy;
-    const r2 = radius * radius;
     for (let row = y0; row <= y1; row += 1) {
       const py = grid.y + (row + 0.5) * cell;
       for (let column = x0; column <= x1; column += 1) {
         const px = grid.x + (column + 0.5) * cell;
-        const t = length2 === 0 ? 0 : Math.min(1, Math.max(0, ((px - ax) * dx + (py - ay) * dy) / length2));
-        const ex = px - (ax + dx * t), ey = py - (ay + dy * t);
-        if (ex * ex + ey * ey <= r2) cells[row * columns + column] = 1;
+        const t = length2 === 0 ? 0 : Math.min(1, Math.max(0, ((px - a.x) * dx + (py - a.y) * dy) / length2));
+        const ex = px - (a.x + dx * t), ey = py - (a.y + dy * t);
+        const width = a.width + (b.width - a.width) * t;
+        const r = width / 2 + slack;
+        if (ex * ex + ey * ey <= r * r) cells[row * columns + column] = 1;
       }
     }
   };
-  if (path.length === 1) capsule(path[0]!.x, path[0]!.y, path[0]!.x, path[0]!.y, path[0]!.width / 2 + extra);
+  if (path.length === 1) capsule(path[0]!, path[0]!, extra);
   for (let index = 1; index < path.length; index += 1) {
-    const a = path[index - 1]!, b = path[index]!;
     // Half a cell of slack so a hairline between two cell centres still blocks the fill.
-    capsule(a.x, a.y, b.x, b.y, Math.max(a.width, b.width) / 2 + extra + cell * 0.5);
+    capsule(path[index - 1]!, path[index]!, extra + cell * 0.5);
   }
 }
 

@@ -1,13 +1,14 @@
 // Public surface of @bevelo/ink.
 //
 // Pure (no DOM, no clock, no randomness): the brushes, the stroke builder, stamps, geometry, the
-// spatial index, document edits, and fill and selection regions. Live: textures, the Canvas2D and
-// WebGL2 painters, the cached renderer, live strokes and pointer input.
+// spatial index, document edits, and fill and selection regions. Live: textures, raster planning,
+// the Canvas2D, WebGL2 and WebGPU painters, the cached renderer, live strokes and pointer input.
 //
 // @experimental — may change in any minor release.
 
 export type { BrushId, InkErasure, InkFill, InkInput, InkMatrix, InkRuler, InkSample, InkStroke, Point, Rect } from "./pure/types";
 export type { InkBrush, InkBrushPaint, InkGrain, InkNib, InkStampTexture } from "./pure/brushes";
+export type { InkBezierResponse, InkPiecewiseResponse, InkResponse, InkResponseChannel, InkResponseState } from "./pure/responses";
 export { INK_BRUSHES, INK_BRUSH_ORDER, isBrushId } from "./pure/brushes";
 export type { InkStrokeBuilder, InkStrokeBuilderOptions } from "./pure/stroke";
 export { buildSamples, createStrokeBuilder } from "./pure/stroke";
@@ -25,7 +26,7 @@ export {
   ungroupStrokes,
 } from "./pure/document";
 export type { InkBarrier, InkFillOptions, InkOutlineOptions, InkRegion } from "./pure/region";
-export { fillRegion, selectionOutline } from "./pure/region";
+export { fillRegion, selectionOutline, strokeFillBarrier } from "./pure/region";
 export { hash01 } from "./pure/random";
 
 export type { InkCanvas, InkCanvasFactory, InkContext } from "./live/surface";

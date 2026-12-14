@@ -1,4 +1,5 @@
-import { INK_BRUSHES, outlineNib, type InkNib } from "./brushes";
+import { INK_BRUSHES, outlineNib, type InkBrush, type InkNib, type InkStampLayer } from "./brushes";
+import type { InkResponse } from "./responses";
 import type { InkMatrix, InkRuler, InkSample, InkStroke, Point, Rect } from "./types";
 
 /**
@@ -98,16 +99,92 @@ export function sweepInkStroke(sink: InkPathSink, stroke: InkStroke): void {
   sweepStroke(sink, stroke.samples, outlineNib(INK_BRUSHES[stroke.brush]), stroke.nibAngle);
 }
 
+const responseUpperBound = (response: InkResponse): number => {
+  if (response.kind === "piecewise") {
+    return Math.max(...response.outputStops, ...(response.maxOutputStops ?? []), 1);
+  }
+  return Math.max(...response.output, ...(response.maxOutput ?? []), 1);
+};
+
+/**
+ * How far beyond a sample centre the brush can paint, as a multiple of its width. Randomly
+ * rotated dabs are bounded by their diagonal: their corners, not just their horizontal radius,
+ * decide how much raster the stroke needs.
+ */
+export function brushReach(brush: InkBrush): number {
+  if (brush.paint.kind !== "stamped") return 0.5;
+  const paint = brush.paint;
+  let aspect = 1;
+  for (const response of brush.dynamics.aspectRatio ?? []) aspect *= responseUpperBound(response);
+  const layerReach = (layer: InkStampLayer): number => {
+    const fixed = layer.spin === "fixed" || layer.spin === "user";
+    const widthRatio = fixed ? layer.stretch : 1;
+    const lengthRatio = layer.tileLengthRatio !== undefined
+      ? Math.max(layer.tileLengthRatio, layer.smallTileLengthRatio ?? 0) / 16
+      : fixed ? aspect : layer.stretch * aspect;
+    return Math.hypot(widthRatio, lengthRatio) / 2 + layer.scatter;
+  };
+  return Math.max(
+    0.6,
+    layerReach(paint),
+    paint.secondary === undefined ? 0 : layerReach(paint.secondary),
+    paint.capStartLengthRatio ?? 0,
+    paint.capEndLengthRatio ?? 0,
+  );
+}
+
+/** One terminal ribbon section as a round-ended span, for hit tests and fill barriers. */
+export interface InkCapSpan {
+  readonly a: Point;
+  readonly b: Point;
+  readonly radius: number;
+  readonly start: boolean;
+}
+
+/** The painted terminal sections reaching beyond the first or last sample centre. */
+export function strokeCapSpans(stroke: InkStroke): readonly InkCapSpan[] {
+  const brush = INK_BRUSHES[stroke.brush];
+  if (brush.paint.kind !== "stamped" || stroke.samples.length === 0) return [];
+  const spans: InkCapSpan[] = [];
+  const addLayer = (layer: InkStampLayer, layerIndex: 0 | 1): void => {
+    const widthOf = (sample: InkSample) => layerIndex === 1 ? sample.width2 ?? sample.width : sample.width;
+    const add = (start: boolean): void => {
+      const ratio = start ? layer.capStartLengthRatio : layer.capEndLengthRatio;
+      const variant = start ? layer.capStartVariant : layer.capEndVariant;
+      if (ratio === undefined || variant === undefined) return;
+      const sample = start ? stroke.samples[0]! : stroke.samples.at(-1)!;
+      const width = widthOf(sample);
+      const length = width * ratio;
+      const overlap = Math.min(0.5, width * 0.04);
+      const reach = length - overlap;
+      if (!(reach > 0)) return;
+      const angle = start ? stroke.samples[1]?.angle ?? sample.angle : sample.angle;
+      const direction = start ? -1 : 1;
+      spans.push({
+        a: sample,
+        b: { x: sample.x + Math.cos(angle) * reach * direction, y: sample.y + Math.sin(angle) * reach * direction },
+        radius: width / 2,
+        start,
+      });
+    };
+    add(true);
+    add(false);
+  };
+  addLayer(brush.paint, 0);
+  if (brush.paint.secondary !== undefined) addLayer(brush.paint.secondary, 1);
+  return spans;
+}
+
 /** The box the painted stroke stays inside, before erasures. */
 export function strokeBounds(stroke: InkStroke): Rect {
-  return samplesBounds(stroke.samples, INK_BRUSHES[stroke.brush].paint.kind === "stamped" ? 0.6 : 0.5);
+  return samplesBounds(stroke.samples, brushReach(INK_BRUSHES[stroke.brush]));
 }
 
 /** The box of `samples`, each grown by `reach` times its width. */
 export function samplesBounds(samples: readonly InkSample[], reach: number): Rect {
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
   for (const sample of samples) {
-    const r = sample.width * reach;
+    const r = sample.width * reach + (sample.edgeWidth ?? 0);
     if (sample.x - r < minX) minX = sample.x - r;
     if (sample.y - r < minY) minY = sample.y - r;
     if (sample.x + r > maxX) maxX = sample.x + r;
@@ -188,14 +265,38 @@ export function pathTouchesStroke(path: readonly Point[], radius: number, stroke
   const bounds = strokeBounds(stroke);
   const reach = samplesBounds(path.map((point) => ({ ...point, time: 0, width: 0, alpha: 0, angle: 0 })), 0);
   if (!rectsIntersect({ x: reach.x - radius, y: reach.y - radius, width: reach.width + radius * 2, height: reach.height + radius * 2 }, bounds)) return false;
-  const samples = stroke.samples;
-  for (let p = 0; p < path.length; p += 1) {
-    const a = path[Math.max(0, p - 1)]!, b = path[p]!;
+  const brush = INK_BRUSHES[stroke.brush];
+  const nib = outlineNib(brush);
+  const rotation = nib.kind === "oval" ? (nib.angle === "user" ? stroke.nibAngle : nib.fixedAngle) : 0;
+  const aspect = nib.kind === "oval" ? Math.max(1e-3, nib.aspect) : 1;
+  const cos = Math.cos(rotation), sin = Math.sin(rotation);
+  // A swept oval becomes a round capsule in its own scaled frame. Affine-transforming both
+  // segments keeps their intersections unchanged and stops a wide oval being hit-tested as a disc.
+  const frame = (point: Point): Point => brush.paint.kind === "swept" && nib.kind === "oval"
+    ? { x: point.x * cos + point.y * sin, y: (-point.x * sin + point.y * cos) / aspect }
+    : point;
+  const samples = stroke.samples.map((sample) => ({ ...sample, ...frame(sample) }));
+  const caps = strokeCapSpans(stroke).map((cap) => ({ a: frame(cap.a), b: frame(cap.b), radius: cap.radius }));
+  const framedPath = path.map(frame);
+  const segmentsNear = (a: Point, b: Point, c: Point, d: Point, distance: number): boolean =>
+    distanceToSegment(c, a, b) <= distance || distanceToSegment(d, a, b) <= distance ||
+    distanceToSegment(a, c, d) <= distance || distanceToSegment(b, c, d) <= distance || segmentsCross(a, b, c, d);
+  for (let p = 0; p < framedPath.length; p += 1) {
+    const a = framedPath[Math.max(0, p - 1)]!, b = framedPath[p]!;
     for (let index = 0; index < samples.length; index += 1) {
       const s = samples[index]!;
       const t = samples[Math.min(samples.length - 1, index + 1)]!;
       const limit = radius + Math.max(s.width, t.width) / 2;
-      if (distanceToSegment(s, a, b) <= limit || distanceToSegment(t, a, b) <= limit || distanceToSegment(a, s, t) <= limit || segmentsCross(a, b, s, t)) return true;
+      if (segmentsNear(a, b, s, t, limit)) return true;
+    }
+    for (const cap of caps) {
+      const length = Math.hypot(cap.b.x - cap.a.x, cap.b.y - cap.a.y);
+      const steps = Math.max(2, Math.ceil(length / Math.max(1, cap.radius * 0.5)));
+      for (let step = 0; step <= steps; step += 1) {
+        const t = step / steps;
+        const centre = { x: cap.a.x + (cap.b.x - cap.a.x) * t, y: cap.a.y + (cap.b.y - cap.a.y) * t };
+        if (distanceToSegment(centre, a, b) <= radius + cap.radius * (1 - t)) return true;
+      }
     }
   }
   return false;

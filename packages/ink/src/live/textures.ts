@@ -1,9 +1,10 @@
 import { hash01 } from "../pure/random";
 import { STAMP_VARIANTS } from "../pure/stamps";
-import type { InkGrain, InkStampTexture } from "../pure/brushes";
+import type { InkGrain, InkMaskTexture, InkStampTexture } from "../pure/brushes";
 import { context2d, type InkCanvas, type InkCanvasFactory } from "./surface";
+import { VECTOR_RIBBONS, type VectorRibbonSection } from "./vector-ribbons";
 
-// Procedural textures: the paper's tooth and the dabs the stamped brushes lay. They are generated
+// Paper tooth, particle textures and vector ribbon atlases. They are generated
 // once per factory from fixed seeds, so every stroke on every machine gets the same grain.
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
@@ -87,61 +88,89 @@ function bands(t: number, seed: number): number {
   return knot(i) + (knot(i + 1) - knot(i)) * s;
 }
 
-/** Dab textures, one atlas per kind: `STAMP_VARIANTS` squares side by side. */
-const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 48, wax: 128, wash: 128, felt: 64, reed: 128 };
+/** Dab textures, one atlas per kind: square variants side by side. */
+const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 48, wax: 128, wash: 128, washCore: 96, felt: 64, reed: 128, penRibbon: 256, pencilRibbon: 256, crayonRibbon: 256, basicRibbon: 256, basicRoundedRibbon: 256, basicSquareRibbon: 256, chalkRibbon: 256, dryRibbon: 256, featheredRibbon: 256 };
+const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: STAMP_VARIANTS, wash: STAMP_VARIANTS, washCore: 1, felt: STAMP_VARIANTS, reed: 6, penRibbon: 5, pencilRibbon: 6, crayonRibbon: 6, basicRibbon: 1, basicRoundedRibbon: 3, basicSquareRibbon: 3, chalkRibbon: 8, dryRibbon: 1, featheredRibbon: 1 };
 
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
-  const seed = 100 + variant * 17 + { graphite: 0, wax: 1000, wash: 2000, felt: 3000, reed: 4000 }[kind];
+  const seed = 100 + variant * 17 + { graphite: 0, wax: 1000, wash: 2000, washCore: 2500, felt: 3000, reed: 4000, penRibbon: 5000, pencilRibbon: 6000, crayonRibbon: 8000, basicRibbon: 9000, basicRoundedRibbon: 10000, basicSquareRibbon: 11000, chalkRibbon: 12000, dryRibbon: 13000, featheredRibbon: 14000 }[kind];
   const rim = tiledNoise(64, 8, seed);
-  const grain = tiledNoise(size, kind === "graphite" ? 12 : 20, seed + 1);
-  const rows = kind === "wax" ? tiledNoise(size, 6, seed + 2) : grain;
+  const grain = tiledNoise(size, kind === "graphite" ? 10 : 18, seed + 1);
+  const broad = tiledNoise(size, kind === "wax" ? 5 : 7, seed + 2);
+  const fine = tiledNoise(size, 48, seed + 3);
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
+  const washPhase2 = hash01(seed, 71, 8) * Math.PI * 2;
+  const washPhase3 = hash01(seed, 72, 8) * Math.PI * 2;
+  const washPhase5 = hash01(seed, 73, 8) * Math.PI * 2;
+  const washPhase7 = hash01(seed, 74, 8) * Math.PI * 2;
+  const washPhase11 = hash01(seed, 75, 8) * Math.PI * 2;
+  const washLobes = (angle: number) => 1 + 0.19 * Math.cos(angle * 2 + washPhase2) + 0.12 * Math.cos(angle * 3 + washPhase3) + 0.07 * Math.cos(angle * 5 + washPhase5) + 0.04 * Math.cos(angle * 7 + washPhase7) + 0.025 * Math.cos(angle * 11 + washPhase11);
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;
     const r = Math.hypot(u, v) * 2;
     const angle = Math.atan2(v, u);
     const at = y * size + x;
-    if (kind === "felt" || kind === "reed") {
-      // A held nib: x runs along its edge, y across its thickness. Each column is one fibre of the
-      // tip, mostly shared by every variant, so the dabs laid as it moves draw faint lines along
-      // the stroke; the ends are soft so the stroke's outline stays smooth.
-      const line = hash01(kind === "felt" ? 3000 : 4000, x, 9) * 0.65 + grain[at]! * 0.35;
-      const across = Math.abs(v) * 2;
-      if (kind === "felt") {
-        const ends = smooth(clamp01((0.5 - Math.abs(u)) * 12));
-        return ends * smooth(clamp01((1 - across) * 4)) * (0.72 + line * 0.28);
-      }
-      // A cut reed: a crisp edge, and a few broad bands along its width that hold less ink, so the
-      // ribbon shows soft lighter stripes. The bands are smooth: per-pixel noise here turns into
-      // dotted lines once dabs are laid side by side.
-      const ends = smooth(clamp01((0.5 - Math.abs(u)) * 24));
-      const band = bands(x / size, kind === "reed" ? 4000 + variant * 0.15 : 0);
-      const fibre = hash01(4000, x, 9);
-      return ends * smooth(clamp01((1 - across) * 3)) * (0.42 + 0.43 * smooth(clamp01((band - 0.25) / 0.4)) + 0.15 * fibre);
+    if (kind === "felt") {
+      // A dense rounded highlighter particle: flat in the middle, softly capped at its ends, with
+      // only low-frequency fibre unevenness. The stroke shape comes from the particle rectangle.
+      const end = smooth(clamp01((0.5 - Math.abs(u)) * 7));
+      const side = smooth(clamp01((0.5 - Math.abs(v)) * 18));
+      const fibre = 0.86 + 0.1 * broad[at]! + 0.04 * grain[at]!;
+      return end * (0.55 + 0.45 * side) * fibre;
+    }
+    if (kind === "reed") {
+      // Each reed atlas row is one variant of a single fibre across the nib. It is bright and
+      // continuous along its length, but its edges tear into ragged holes instead of staying straight.
+      const centre = (hash01(seed, 0, 24) - 0.5) * 0.08;
+      const tear = (bands(x / size, seed) - 0.5) * 0.16;
+      const fibre = smooth(clamp01((0.34 + tear - Math.abs(v - centre)) * 8));
+      const end = smooth(clamp01((0.5 - Math.abs(u)) * 18));
+      const pores = smooth(clamp01((grain[at]! * 0.7 + fine[at]! * 0.3 - 0.18) / 0.5));
+      return fibre * end * (0.72 + 0.28 * pores);
     }
     if (kind === "graphite") {
-      // A loose clump of grains: most of the disc is empty, so many dabs build a broken line.
-      const edge = clamp01((0.92 + (rimAt(angle) - 0.5) * 0.3 - r) * 6);
-      const clump = clamp01((grain[at]! - 0.2) * 2);
-      return edge * clump * (0.55 + hash01(seed, at, 3) * 0.45);
+      // Sparse graphite grains in a small cell. Most pixels are empty; pressure and overlap, not a
+      // solid disc, build the line.
+      const edge = clamp01((0.9 + (rimAt(angle) - 0.5) * 0.24 - r) * 5);
+      const cluster = smooth(clamp01((broad[at]! - 0.32) / 0.3));
+      const speck = smooth(clamp01((grain[at]! * 0.62 + fine[at]! * 0.38 - 0.58) / 0.2));
+      return edge * cluster * speck * (0.45 + hash01(seed, at, 3) * 0.55);
     }
     if (kind === "wax") {
-      // A crayon tip pressed flat: a soft disc with a ragged rim, its deposit mottled in blotches of
-      // a few sizes. It has no direction, so laid at random angles the stroke builds an even,
-      // blotchy body, lighter towards its edge where fewer dabs reach.
-      const nick = (hash01(seed, Math.floor((angle + Math.PI) * 14), 7) - 0.5) * 0.12;
-      const edge = smooth(clamp01((0.88 + (rimAt(angle) - 0.5) * 0.2 + nick - r) * 12));
-      const blotch = smooth(clamp01((grain[at]! * 0.7 + rows[at]! * 0.3 - 0.25) / 0.5));
-      return edge * (0.35 + 0.65 * blotch);
+      // Crayon deposit is clumpy rather than a soft disc: broad wax flecks, torn holes and a
+      // ragged rim. Many closely spaced, randomly rotated impressions merge into a continuous body.
+      const nick = (hash01(seed, Math.floor((angle + Math.PI) * 18), 7) - 0.5) * 0.18;
+      const edge = smooth(clamp01((0.88 + (rimAt(angle) - 0.5) * 0.28 + nick - r) * 10));
+      // Broad scored wax marks. The fixed diagonal coordinates are harmless because each stamp is
+      // randomly rotated; what matters is that the holes are long torn shapes, not uniform specks.
+      const along = u * 0.82 + v * 0.57;
+      const across = -u * 0.57 + v * 0.82;
+      const wave = 0.5 + 0.5 * Math.cos((along * 1.45 + (broad[at]! - 0.5) * 1.25 + across * 0.28) * Math.PI * 2);
+      const streak = smooth(clamp01((wave - 0.34) / 0.38));
+      const clot = smooth(clamp01((broad[at]! * 0.86 + grain[at]! * 0.14 - 0.42) / 0.28));
+      const pit = smooth(clamp01((fine[at]! - 0.34) / 0.4));
+      return edge * streak * clot * (0.48 + 0.52 * pit);
     }
-    // Watercolour: an even, soft-edged disc with a wavering boundary. Pigment builds up where dabs
-    // overlap, so a slow turn or a stroke crossing itself comes out darker, as a wet wash does.
-    const boundary = 0.9 + (rimAt(angle) - 0.5) * 0.06;
-    const inside = smooth(clamp01((boundary - r) * 4.5));
-    return inside * (0.75 + grain[at]! * 0.25) * (0.85 + hash01(seed, at, 6) * 0.15);
+    if (kind === "washCore") {
+      // Watercolour's secondary particle is the dense pool underneath the granular primary wash:
+      // nearly solid through the centre, with only a slightly uneven perimeter.
+      const boundary = 0.88 + (rimAt(angle) - 0.5) * 0.1 + (broad[at]! - 0.5) * 0.06 + (grain[at]! - 0.5) * 0.025;
+      const inside = smooth(clamp01((boundary - r) * 14));
+      return inside * (0.94 + 0.06 * grain[at]!);
+    }
+    // Watercolour: a dense, uneven pool with a cauliflower rim. Its centre stays strong while the
+    // boundary breaks into lobes, so overlapping washes darken without becoming a hard-edged disc.
+    // The pool is not circular: a few large lobes and smaller hairs break the outline.
+    // Because every stamp is randomly rotated, those lobes keep overlaps from reading as scallops.
+    const squash = Math.hypot(u * 1.16, v * 0.88) / Math.max(1e-6, Math.hypot(u, v));
+    const boundary = 0.76 * washLobes(angle) + (rimAt(angle) - 0.5) * 0.19 + (broad[at]! - 0.5) * 0.09 + (grain[at]! - 0.5) * 0.06;
+    const inside = smooth(clamp01((boundary - r * squash) * 18));
+    const core = 0.86 + 0.1 * smooth(clamp01((grain[at]! - 0.2) / 0.55)) + 0.04 * broad[at]!;
+    const rimProximity = smooth(clamp01((r - 0.58) / 0.22));
+    const fibres = 1 - 0.28 * rimProximity * smooth(clamp01((fine[at]! - 0.28) / 0.48));
+    return inside * core * fibres;
   };
 }
-
 /** Per-factory texture cache, so a test's fake canvases never leak into real painting. */
 const caches = new WeakMap<InkCanvasFactory, Map<string, InkCanvas>>();
 
@@ -185,14 +214,68 @@ export function paperKey(grain: InkGrain | undefined): string {
   return `paper:${depth}:${softness}`;
 }
 
-/** The atlas for a dab texture, and the side of one variant in it. */
-export function dabAtlas(factory: InkCanvasFactory, kind: InkStampTexture): { readonly canvas: InkCanvas; readonly size: number } {
-  const size = DAB_SIZE[kind];
-  const canvas = cached(factory, `dab:${kind}`, () => {
-    const variants = Array.from({ length: STAMP_VARIANTS }, (_, variant) => dabAlpha(kind, variant, size));
-    return toCanvas(factory, size * STAMP_VARIANTS, size, (x, y) => variants[Math.floor(x / size)]!(x % size, y));
+
+/** A repeating world-space particle mask, white where the mask leaves pigment untouched. */
+export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, depth = 1): InkCanvas {
+  const level = Math.round(Math.min(1, Math.max(0, depth)) * 100) / 100;
+  return cached(factory, `mask:${kind}:${level}`, () => {
+    const broad = tiledNoise(PAPER, 5, kind === "crayonMask" ? 510 : 610);
+    const middle = tiledNoise(PAPER, 21, kind === "crayonMask" ? 511 : 611);
+    const fine = tiledNoise(PAPER, 83, kind === "crayonMask" ? 512 : 612);
+    return toCanvas(factory, PAPER, PAPER, (x, y) => {
+      const at = y * PAPER + x;
+      if (kind === "crayonMask") {
+        const cloudy = broad[at]! * 0.42 + middle[at]! * 0.34 + fine[at]! * 0.24;
+        const pits = smooth(clamp01((cloudy - 0.18) / 0.62));
+        return (1 - level) + level * (0.015 + 0.43 * pits * pits);
+      }
+      const u = x / PAPER, v = y / PAPER;
+      const stripe = (angle: number, frequency: number, phase: number) => {
+        const wave = Math.cos((u * Math.cos(angle) + v * Math.sin(angle)) * frequency * Math.PI * 2 + phase);
+        return smooth(clamp01((wave + 0.25) / 1.1));
+      };
+      const fibres = Math.min(
+        stripe(0.22, 37, 0.4),
+        stripe(-0.31, 43, 1.7),
+        stripe(1.08, 29, 2.8),
+        stripe(-1.24, 23, 0.9),
+      );
+      const uneven = broad[at]! * 0.45 + middle[at]! * 0.35 + fine[at]! * 0.2;
+      return (1 - level) + level * clamp01(0.1 + fibres * 0.52 + (uneven - 0.5) * 0.22);
+    });
   });
-  return { canvas, size };
+}
+
+/** The atlas for a dab texture, and the side of one variant in it. */
+export function dabAtlas(factory: InkCanvasFactory, kind: InkStampTexture): { readonly canvas: InkCanvas; readonly size: number; readonly variants: number } {
+  const size = DAB_SIZE[kind];
+  const count = DAB_VARIANTS[kind];
+  const canvas = cached(factory, `dab:${kind}`, () => {
+    if (Object.hasOwn(VECTOR_RIBBONS, kind)) {
+      const ribbon = VECTOR_RIBBONS[kind as keyof typeof VECTOR_RIBBONS];
+      const sections: VectorRibbonSection[] = [...ribbon.sections, ...ribbon.smallSections];
+      if ("startSection" in ribbon) sections.push(ribbon.startSection);
+      if ("endSection" in ribbon) sections.push(ribbon.endSection);
+      const vector = factory(size * count, size);
+      const ctx = context2d(vector);
+      ctx.fillStyle = "#fff";
+      sections.forEach((section, variant) => {
+        const [x, y, width, height] = section.bounds;
+        ctx.setTransform(size / width, 0, 0, size / height, variant * size - x * size / width, -y * size / height);
+        ctx.fill(new Path2D(section.path));
+      });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return vector;
+    }
+    const variants = Array.from({ length: count }, (_, variant) => dabAlpha(kind, variant, size));
+    return toCanvas(factory, size * count, size, (x, y) => variants[Math.floor(x / size)]!(x % size, y));
+  });
+  return { canvas, size, variants: count };
+}
+
+/** How many variants a procedural dab atlas carries. */
+export function dabVariantCount(kind: InkStampTexture): number {
+  return DAB_VARIANTS[kind];
 }
 
 /** World units one paper texel covers is a brush setting; this is the texel count of the tile. */

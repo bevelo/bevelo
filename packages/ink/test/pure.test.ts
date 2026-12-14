@@ -2,9 +2,10 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildSamples, createSpatialIndex, createStampWalker, createStrokeBuilder, erasePixels, expandToGroups, fillRegion, groupStrokes,
   hash01, hitStroke, INK_BRUSH_ORDER, INK_BRUSHES, isBrushId, lassoTakesStroke, recolorStrokes, removeStrokes, selectionOutline,
-  snapToRuler, strokeBounds, strokesTouchedBy, sweepStroke, transformFills, transformStrokes, ungroupStrokes,
+  snapToRuler, strokeBounds, strokeFillBarrier, strokesTouchedBy, sweepStroke, transformFills, transformStrokes, ungroupStrokes,
   type InkInput, type InkPathSink, type InkStroke, type Point,
 } from "../src/index";
+import { combineResponses, responseValue, type InkBezierResponse } from "../src/pure/responses";
 
 const line = (from: Point, to: Point, steps = 20, pressure?: number): InkInput[] =>
   Array.from({ length: steps + 1 }, (_, i) => ({
@@ -29,10 +30,41 @@ const square = (size: number, gap = 0): InkStroke[] => [
 
 describe("brushes", () => {
   it("lists every brush once and recognises ids", () => {
-    expect(new Set(INK_BRUSH_ORDER).size).toBe(8);
+    expect(new Set(INK_BRUSH_ORDER).size).toBe(Object.keys(INK_BRUSHES).length);
     for (const id of INK_BRUSH_ORDER) expect(INK_BRUSHES[id].id).toBe(id);
     expect(isBrushId("crayon")).toBe(true);
     expect(isBrushId("airbrush")).toBe(false);
+  });
+});
+
+
+describe("descriptor responses", () => {
+  const state = { force: 0, altitude: 0, velocity: 0, direction: 0, durationToStart: 0, durationToEnd: 0, inkAzimuth: 0, weight: 0 };
+  const smooth: readonly (readonly [number, number])[] = [[0, 0], [0.25, 0], [0.75, 1], [1, 1]];
+  const bezier = (overrides: Partial<InkBezierResponse>): InkBezierResponse => ({ kind: "bezier-points", input: "force", points: smooth, output: [0.4, 1], ...overrides });
+
+  it("maps curve progress into the output range instead of scaling from zero", () => {
+    expect(responseValue(bezier({}), state)).toBeCloseTo(0.4, 6);
+    expect(responseValue(bezier({}), { ...state, force: 1 })).toBeCloseTo(1, 6);
+  });
+
+  it("uses fixed input domains and wide-weight output ranges", () => {
+    const response = bezier({ input: "durationToEnd", maxInput: [0, 0.4], maxOutput: [0.2, 0.8] });
+    expect(responseValue(response, { ...state, durationToEnd: 0.4, weight: -1 })).toBeCloseTo(1, 6);
+    expect(responseValue(response, { ...state, durationToEnd: 0.4, weight: 1 })).toBeCloseTo(0.8, 6);
+  });
+
+  it("multiplies descriptor responses by default and follows non-monotonic curves in parameter order", () => {
+    const half = bezier({ output: [0.5, 0.5] });
+    expect(combineResponses([half, half], state)).toBeCloseTo(0.25, 6);
+    const looping = bezier({ input: "velocity", points: [[0, 1], [0.25, 1], [0, 0], [1, 0]], output: [0, 1] });
+    expect(responseValue(looping, { ...state, velocity: 0.01 })).toBeGreaterThan(0.95);
+  });
+
+  it("starts explicit additive responses at zero", () => {
+    const quarter = bezier({ output: [0.25, 0.25], combine: "add" });
+    expect(combineResponses([quarter], state)).toBeCloseTo(0.25, 6);
+    expect(combineResponses([quarter, quarter], state)).toBeCloseTo(0.5, 6);
   });
 });
 
@@ -43,6 +75,26 @@ describe("stroke builder", () => {
     expect(samples.length).toBeGreaterThan(5);
     for (const s of samples) for (const v of [s.x, s.y, s.width, s.alpha, s.angle]) expect(Number.isFinite(v)).toBe(true);
     expect(samples.at(-1)).toMatchObject({ x: 100, y: 40 });
+  });
+
+  it("keeps pressure visible in fast watercolor and varies pencil opacity", () => {
+    const fast = line({ x: 0, y: 0 }, { x: 1600, y: 0 }, 40, 0.8);
+    const water = buildSamples(fast, INK_BRUSHES.watercolor, 40);
+    expect(water.filter((sample) => sample.alpha > 0.01).length).toBeGreaterThan(20);
+    const pencilInputs = (pressure: number) => line({ x: 0, y: 0 }, { x: 60, y: 0 }, 20, pressure).map((input) => ({ ...input, tilt: 0 }));
+    const light = buildSamples(pencilInputs(0.2), INK_BRUSHES.pencil, 3).at(-1)!;
+    const heavy = buildSamples(pencilInputs(0.8), INK_BRUSHES.pencil, 3).at(-1)!;
+    expect(heavy.alpha).toBeGreaterThan(light.alpha);
+    expect(light.edgeWidth ?? 0).toBe(0);
+  });
+
+  it("maps reed azimuth through one full turn at every width", () => {
+    const response = INK_BRUSHES.calligraphy.dynamics.azimuth?.[0];
+    if (response === undefined) throw new Error("reed azimuth response");
+    const values = [-1, 0, 1].map((weight) => responseValue(response, { force: 0, altitude: 0, velocity: 0, direction: 0, durationToStart: 0, durationToEnd: 0, inkAzimuth: 0.5, weight }));
+    expect(values[0]).toBeCloseTo(values[1]!, 8);
+    expect(values[0]).toBeCloseTo(values[2]!, 8);
+    expect(values[0]).toBeCloseTo(Math.PI, 3);
   });
 
   it("never revises a sample once added, so a live stroke paints each once", () => {
@@ -74,10 +126,25 @@ describe("stroke builder", () => {
     expect(mid(hard)).toBeGreaterThan(mid(light));
   });
 
-  it("tapers the pen's exit but not the fineliner's", () => {
+
+  it("treats missing stylus tilt as an absent response instead of upright input", () => {
+    const move = line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5).map((input) => ({ ...input, kind: "stylus" as const }));
+    const missing = buildSamples(move, INK_BRUSHES.crayon, 30);
+    const upright = buildSamples(move.map((input) => ({ ...input, tilt: 0 })), INK_BRUSHES.crayon, 30);
+    const mid = (samples: typeof missing) => samples[Math.floor(samples.length / 2)]!.width;
+    expect(mid(missing)).toBeGreaterThan(mid(upright));
+  });
+
+  it("maps normalized force-touch pressure onto the pencil force domain", () => {
+    const move = line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 1).map((input) => ({ ...input, kind: "forceTouch" as const }));
+    const samples = buildSamples(move, INK_BRUSHES.pencil, 8);
+    expect(samples[Math.floor(samples.length / 2)]!.alpha).toBeGreaterThan(0.6);
+  });
+
+  it("keeps ribbon pen and fineliner exits blunt", () => {
     const pen = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6), INK_BRUSHES.pen, 6);
     const fine = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6), INK_BRUSHES.fineliner, 6);
-    expect(pen.at(-1)!.width).toBeLessThan(pen[Math.floor(pen.length / 2)]!.width);
+    expect(pen.at(-1)!.width).toBeCloseTo(pen[Math.floor(pen.length / 2)]!.width, 5);
     expect(fine.at(-1)!.width).toBeCloseTo(fine[Math.floor(fine.length / 2)]!.width, 5);
   });
 });
@@ -118,6 +185,38 @@ describe("geometry", () => {
     expect(lassoTakesStroke(ring.map((p) => ({ x: p.x + 200, y: p.y })), s)).toBe(false);
   });
 
+  it("handles one-point hits, empty lassos and lasso crossings", () => {
+    const dot = stroke("dot", [{ x: 0, y: 0, time: 0, pressure: 0.5 }]);
+    expect(hitStroke({ x: 1, y: 0 }, dot)).toBe(true);
+    expect(lassoTakesStroke([], dot)).toBe(false);
+    const crossing = stroke("crossing", line({ x: -10, y: 10 }, { x: 60, y: 10 }));
+    const ring = [{ x: 0, y: 0 }, { x: 50, y: 0 }, { x: 50, y: 50 }, { x: 0, y: 50 }];
+    expect(lassoTakesStroke(ring, crossing)).toBe(true);
+  });
+
+
+  it("hit-tests a swept oval in its own frame instead of as a disc", () => {
+    const s = stroke("oval", line({ x: 0, y: 0 }, { x: 160, y: 0 }, 40, 0.5), "fountain", 6);
+    const width = s.samples[Math.floor(s.samples.length / 2)]!.width;
+    expect(strokesTouchedBy([s], [{ x: 80, y: width * 0.3 }], 0)).toEqual([]);
+    expect(strokesTouchedBy([s], [{ x: 80, y: width * 0.08 }], 0)).toEqual(["oval"]);
+  });
+
+  it("bounds randomly rotated particles by their diagonal and their edge scatter", () => {
+    const water = stroke("water-bound", line({ x: 0, y: 0 }, { x: 10, y: 0 }, 2, 0.5), "watercolor", 40);
+    const squareDab = { ...water, samples: [{ x: 0, y: 0, time: 0, width: 40, alpha: 1, angle: 0 }] };
+    expect(strokeBounds(squareDab).height).toBeGreaterThanOrEqual(40 * Math.SQRT2 - 0.01);
+    const pencil = stroke("pencil-bound", line({ x: 0, y: 0 }, { x: 10, y: 0 }, 2, 0.5), "pencil", 10);
+    const edged = { ...pencil, samples: [{ x: 0, y: 0, time: 0, width: 10, edgeWidth: 30, alpha: 1, angle: 0 }] };
+    expect(strokeBounds(edged).height).toBeGreaterThanOrEqual(72);
+  });
+
+  it("hit-tests terminal ribbon caps beyond the last sample", () => {
+    const s = stroke("capped", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
+    const width = s.samples.at(-1)!.width;
+    expect(strokesTouchedBy([s], [{ x: 100 + width * 1.2, y: 0 }], 0)).toEqual(["capped"]);
+  });
+
   it("snaps to a ruler's edge only within the threshold", () => {
     const ruler = { center: { x: 0, y: 0 }, angle: 0, length: 400 };
     const near = snapToRuler({ x: 10, y: 3 }, ruler, 8);
@@ -141,9 +240,46 @@ describe("stamps", () => {
     expect(once.length).toBeGreaterThan(20);
   });
 
+
+  it("keeps dual-particle emission independent of input batching", () => {
+    const paint = INK_BRUSHES.watercolor.paint;
+    if (paint.kind !== "stamped") throw new Error("watercolor stamps");
+    const samples = buildSamples(line({ x: 0, y: 0 }, { x: 180, y: 30 }, 50, 0.5), INK_BRUSHES.watercolor, 40);
+    const once: unknown[] = [];
+    createStampWalker(paint, 7).walk(samples, samples.length, (s) => once.push(s), true);
+    const chunked: unknown[] = [];
+    const walker = createStampWalker(paint, 7);
+    walker.walk(samples, 17, (s) => chunked.push(s), false);
+    walker.walk(samples, samples.length, (s) => chunked.push(s), true);
+    expect(chunked).toEqual(once);
+  });
+
+  it("uses a zero stylus azimuth instead of the default nib angle", () => {
+    const paint = INK_BRUSHES.calligraphy.paint;
+    if (paint.kind !== "stamped") throw new Error("calligraphy stamps");
+    const sample = { x: 0, y: 0, time: 0, width: 20, alpha: 1, angle: 0, azimuth: 0 };
+    const stamps: { rotation: number }[] = [];
+    createStampWalker(paint, 7, Math.PI / 4).walk([sample], 1, (s) => stamps.push({ rotation: s.rotation }));
+    expect(stamps.some((s) => Math.abs(s.rotation) < 1e-6)).toBe(true);
+  });
+
   it("is a pure function of the seed", () => {
     expect(hash01(3, 4, 5)).toBe(hash01(3, 4, 5));
     expect(hash01(3, 4, 5)).not.toBe(hash01(4, 4, 5));
+  });
+
+  it("uses small ribbon sections and emits terminal caps only at the end", () => {
+    const paint = INK_BRUSHES.chalk.paint;
+    if (paint.kind !== "stamped") throw new Error("chalk stamps");
+    const samples = [0, 1, 2].map((i) => ({ x: i * 8, y: 0, time: i, width: 4, alpha: 1, angle: 0 }));
+    const open: { variant: number; uvStart: number }[] = [];
+    createStampWalker(paint, 2).walk(samples, samples.length, (s) => open.push({ variant: s.variant, uvStart: s.uvStart }), false);
+    const closed: { variant: number; uvStart: number }[] = [];
+    createStampWalker(paint, 2).walk(samples, samples.length, (s) => closed.push({ variant: s.variant, uvStart: s.uvStart }), true);
+    expect(open.some((s) => s.variant === 6)).toBe(true);
+    expect(open.some((s) => s.variant === 7)).toBe(false);
+    expect(closed.some((s) => s.variant === 7)).toBe(true);
+    expect(closed.some((s) => s.variant >= 3 && s.variant < 6 && s.uvStart >= 0)).toBe(true);
   });
 });
 
@@ -192,6 +328,9 @@ describe("document edits", () => {
     expect(moved!.size).toBe(a.size * 2);
     expect(moved!.samples[0]!.x).toBeCloseTo(a.samples[0]!.x * 2 + 10, 6);
     expect(moved!.erasures![0]!.path[0]).toEqual({ x: 60, y: 0 });
+    const water = stroke("water", line({ x: 0, y: 0 }, { x: 50, y: 0 }, 20, 0.5), "watercolor", 40);
+    const [scaledWater] = transformStrokes([water], ["water"], { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 });
+    expect(scaledWater!.samples[0]!.width2).toBeCloseTo(water.samples[0]!.width2! * 2, 6);
     expect(strokeBounds(moved!).width).toBeGreaterThan(strokeBounds(a).width);
   });
 
@@ -222,6 +361,13 @@ describe("fill", () => {
     const far = stroke("far", line({ x: 5000, y: 5000 }, { x: 5100, y: 5000 }));
     const region = fillRegion({ x: 10, y: 10 }, barriers([...square(20), far]));
     expect(region?.bounds.width).toBeLessThan(24);
+  });
+
+
+  it("extends a stroke barrier into its terminal caps", () => {
+    const s = stroke("cap", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
+    const barrier = strokeFillBarrier(s);
+    expect(barrier.path.at(-1)!.x).toBeGreaterThan(100 + s.samples.at(-1)!.width);
   });
 
   it("refuses a click on ink", () => {

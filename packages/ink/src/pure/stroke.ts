@@ -1,4 +1,5 @@
 import type { InkBrush } from "./brushes";
+import { combineResponses, type InkResponseState } from "./responses";
 import type { InkInput, InkSample } from "./types";
 
 /** How a builder filters its input. */
@@ -39,9 +40,6 @@ const smoothstep = (edge0: number, edge1: number, value: number): number => {
 };
 const clamp01 = (value: number): number => Math.min(1, Math.max(0, value));
 
-/** Speeds, in world units per millisecond, between which a brush thins from none to fully. */
-const SLOW = 0.3;
-const FAST = 3.5;
 /** The narrowest a taper pinches a stroke, as a fraction of its width there. */
 const TAPER_FLOOR = 0.18;
 /** Pressure a mouse is treated as having: the brush's nominal width and deposit. */
@@ -56,11 +54,35 @@ const LOOKAHEAD_INPUTS = 12;
 /** Taps of the smoothing window and their weights, a triangle centred on the input. */
 const TAPS = [-4, -3, -2, -1, 0, 1, 2, 3, 4] as const;
 
+interface WidthResult {
+  readonly width: number;
+  readonly width2: number;
+  readonly alpha: number;
+  readonly threshold: number;
+  readonly edgeWidth: number;
+  readonly aspectRatio: number;
+  readonly azimuth: number;
+}
+
+interface EvaluatedSample {
+  readonly input: InkInput;
+  readonly distance: number;
+  readonly angle: number;
+  readonly speed: number;
+  readonly result: WidthResult;
+}
+
 /** A builder for one stroke of `brush` at nominal width `size`. */
 export function createStrokeBuilder(brush: InkBrush, size: number, options: InkStrokeBuilderOptions = {}): InkStrokeBuilder {
   const minDistance = Math.max(0, options.minDistance ?? 0.35);
-  const reach = REACH_MIN + brush.smoothing * REACH_SPAN;
+  const legacyReach = REACH_MIN + brush.smoothing * REACH_SPAN;
+  const inputKind = (input: InkInput) => input.kind ?? (input.tilt !== undefined || input.pressure !== undefined || input.azimuth !== undefined ? "stylus" : "touch");
+  const reachFor = (input: InkInput): number => {
+    const exact = brush.inputSmoothing;
+    return exact === undefined ? legacyReach : inputKind(input) === "stylus" ? exact.stylus : exact.touch;
+  };
   const samples: InkSample[] = [];
+  const evaluated: EvaluatedSample[] = [];
   // Every input, with its time made relative to the first and never decreasing, and its distance along the path.
   const raw: { readonly x: number; readonly y: number; readonly t: number; readonly s: number; readonly input: InkInput }[] = [];
   let emitted = 0;
@@ -117,8 +139,9 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
   // one drawn slowly stays sharp.
   const smoothed = (index: number): { x: number; y: number } => {
     const here = raw[index]!;
-    const moving = raw.length > 1 && raw.at(-1)!.t > 0 ? (distanceAt(here.t + REACH_TIME) - distanceAt(here.t - REACH_TIME)) / 2 : reach;
-    const half = Math.min(reach, moving, here.s, raw.at(-1)!.s - here.s);
+    const reachHere = reachFor(here.input);
+    const moving = raw.length > 1 && raw.at(-1)!.t > 0 ? (distanceAt(here.t + REACH_TIME) - distanceAt(here.t - REACH_TIME)) / 2 : reachHere;
+    const half = Math.min(reachHere, moving, here.s, raw.at(-1)!.s - here.s);
     if (!(half > 0)) return here;
     let x = 0, y = 0, total = 0;
     for (const tap of TAPS) {
@@ -131,25 +154,70 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
     return { x: x / total, y: y / total };
   };
 
-  const widthAt = (input: InkInput, distance: number, angle: number): { width: number; alpha: number } => {
+  const velocityAt = (index: number): number => {
+    const smoothing = brush.inputSmoothing?.velocity;
+    if (smoothing === undefined || raw.length < 2) return speed;
+    const here = raw[index]!;
+    const windowMs = smoothing * 1000;
+    const from = Math.max(0, here.t - windowMs);
+    const to = Math.min(raw.at(-1)!.t, here.t + windowMs);
+    const elapsed = to - from;
+    return elapsed > 0 ? (distanceAt(to) - distanceAt(from)) / elapsed : 0;
+  };
+
+  const widthAt = (input: InkInput, distance: number, angle: number, speedValue: number, durationToEnd = 1): WidthResult => {
     const pressure = clamp01(input.pressure ?? NO_PRESSURE);
-    const lean = Math.sin(clamp01((input.tilt ?? 0) / (Math.PI / 2)) * (Math.PI / 2)) ** 2;
-    const pressureFactor = Math.max(0.1, 1 + brush.pressureWidth * (pressure * 2 - 1));
-    const speedFactor = 1 - brush.speedThinning * smoothstep(SLOW, FAST, speed);
-    const tiltFactor = 1 + brush.tiltWidth * lean;
-    // Down the page the nib is pressed and spread; going up it skates on one tine.
-    const stroke = brush.downstroke === undefined ? 1 : 1 - brush.downstroke * (1 - smoothstep(-0.35, 0.75, Math.sin(angle)));
+    const turn = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    // Direction input is perpendicular to travel: a horizontal rightward stroke is pi/2.
+    const narrowest = brush.sizes[0] ?? size;
+    const widest = brush.sizes.at(-1) ?? size;
+    const weight = widest === narrowest ? 0 : clamp01((size - narrowest) / (widest - narrowest)) * 2 - 1;
+    const state: InkResponseState = {
+      force: pressure,
+      altitude: clamp01((input.tilt ?? 0) / (Math.PI / 2)),
+      velocity: speedValue * 1000,
+      direction: (turn + Math.PI / 2) % (Math.PI * 2) / (Math.PI * 2),
+      durationToStart: Math.max(0, (input.time - start) / 1000),
+      durationToEnd,
+      inkAzimuth: (((input.azimuth ?? 0) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2),
+      weight,
+    };
+    const inputKind = input.kind ?? (input.tilt !== undefined || input.pressure !== undefined || input.azimuth !== undefined ? "stylus" : "touch");
+    // Altitude applies only when the input actually carries tilt. Treating a missing channel as
+    // upright would make every stylus without tilt data artificially narrow.
+    const available = (responses: typeof brush.dynamics.radius) => responses?.filter((response) =>
+      (input.tilt !== undefined || response.input !== "altitude") &&
+      (input.pressure !== undefined || response.input !== "force") &&
+      (input.azimuth !== undefined || response.input !== "inkAzimuth") &&
+      (response.inputKinds === undefined || response.inputKinds.includes(inputKind)));
+    const response = combineResponses(available(brush.dynamics.radius), state, 1, true);
+    const response2 = brush.dynamics.radius2 === undefined ? response : combineResponses(available(brush.dynamics.radius2), state, 1, true);
+    const deposit = combineResponses(available(brush.dynamics.opacity), state, 1);
+    const threshold = combineResponses(available(brush.dynamics.threshold), state, 0);
+    const edgeWidth = combineResponses(available(brush.dynamics.edgeWidth), state, 0);
+    const aspectRatio = combineResponses(available(brush.dynamics.aspectRatio), state, 1);
+    const azimuth = combineResponses(available(brush.dynamics.azimuth), state, input.azimuth ?? 0);
     const entry = brush.taper.start > 0 ? TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, brush.taper.start * size, distance) : 1;
-    const alpha = clamp01(1 - brush.pressureAlpha * (1 - Math.min(1, pressure / 0.7))) * (1 - (brush.tiltWidth > 0 ? 0.5 * lean : 0));
-    return { width: Math.max(0.05, size * brush.widthScale * pressureFactor * speedFactor * tiltFactor * stroke * entry), alpha };
+    return {
+      width: Math.max(0.05, size * brush.widthScale * response * entry),
+      width2: Math.max(0.05, size * brush.widthScale * response2 * entry),
+      alpha: clamp01(brush.baseAlpha * deposit),
+      threshold: clamp01(threshold),
+      edgeWidth: Math.max(0, edgeWidth * size),
+      aspectRatio: Math.max(0.01, aspectRatio),
+      azimuth,
+    };
   };
 
   const push = (x: number, y: number, input: InkInput): void => {
     const previous = samples.at(-1);
     const angle = previous === undefined ? Math.PI / 2 : Math.atan2(y - previous.y, x - previous.x);
-    const { width, alpha } = widthAt(input, arc, angle);
+    const result = widthAt(input, arc, angle, speed);
+    const { width, width2, alpha, threshold, edgeWidth, aspectRatio, azimuth } = result;
     const smoothedWidth = previous === undefined ? width : previous.width + (width - previous.width) * 0.5;
-    samples.push({ x, y, time: input.time - start, width: smoothedWidth, alpha, angle });
+    const smoothedWidth2 = previous === undefined ? width2 : (previous.width2 ?? previous.width) + (width2 - (previous.width2 ?? previous.width)) * 0.5;
+    samples.push({ x, y, time: input.time - start, width: smoothedWidth, width2: smoothedWidth2, alpha, angle, threshold, edgeWidth, aspectRatio, ...(input.azimuth === undefined ? {} : { azimuth }) });
+    evaluated.push({ input, distance: arc, angle, speed, result });
   };
 
   const emit = (index: number): void => {
@@ -162,8 +230,7 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
     const { x, y } = smoothed(index);
     const distance = Math.hypot(x - previous.x, y - previous.y);
     if (distance < minDistance) return;
-    const elapsed = Math.max(1, raw[index]!.t - previous.time);
-    speed += (distance / elapsed - speed) * 0.35;
+    speed = brush.inputSmoothing === undefined ? speed + (distance / Math.max(1, raw[index]!.t - previous.time) - speed) * 0.35 : velocityAt(index);
     arc += distance;
     push(x, y, input);
   };
@@ -176,18 +243,23 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
   };
 
   // Ends `out` exactly on the last input.
-  const close = (out: InkSample[]): void => {
+  const close = (out: InkSample[]): EvaluatedSample | undefined => {
     const last = out.at(-1);
-    if (last === undefined || lastInput === undefined) return;
+    if (last === undefined || lastInput === undefined) return undefined;
     const gap = Math.hypot(lastInput.x - last.x, lastInput.y - last.y);
-    if (gap <= 1e-3) return;
+    if (gap <= 1e-3) return undefined;
     arc += gap;
     const angle = Math.atan2(lastInput.y - last.y, lastInput.x - last.x);
-    const { width, alpha } = widthAt(lastInput, arc, angle);
+    const result = widthAt(lastInput, arc, angle, speed);
+    const { width, width2, alpha, threshold, edgeWidth, aspectRatio, azimuth } = result;
+    const lastWidth2 = last.width2 ?? last.width;
     out.push({
       x: lastInput.x, y: lastInput.y, time: Math.max(last.time, lastInput.time - start),
-      width: last.width + (width - last.width) * 0.5, alpha, angle,
+      width: last.width + (width - last.width) * 0.5,
+      width2: lastWidth2 + (width2 - lastWidth2) * 0.5,
+      alpha, angle, threshold, edgeWidth, aspectRatio, ...(lastInput.azimuth === undefined ? {} : { azimuth }),
     });
+    return { input: lastInput, distance: arc, angle, speed, result };
   };
 
   return {
@@ -203,7 +275,7 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       const latest = raw.at(-1)!;
       const ready = (index: number): boolean => {
         const pending = raw[index]!;
-        return index === 0 || latest.s >= pending.s + reach || latest.t >= pending.t + REACH_TIME || raw.length - 1 - index >= LOOKAHEAD_INPUTS;
+        return index === 0 || latest.s >= pending.s + reachFor(pending.input) || latest.t >= pending.t + REACH_TIME || raw.length - 1 - index >= LOOKAHEAD_INPUTS;
       };
       while (emitted < raw.length && ready(emitted)) {
         emit(emitted);
@@ -216,14 +288,39 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       flush();
       close(samples);
       const ahead = samples.splice(kept.length);
+      evaluated.length = kept.length;
       ({ emitted, speed, arc } = kept);
       return ahead;
     },
     finish() {
       flush();
       const out = [...samples];
-      close(out);
+      const closing = close(out);
+      const finalEvaluated = [...evaluated];
+      if (closing !== undefined) finalEvaluated.push(closing);
       if (out.length > 1) out[0] = { ...out[0]!, angle: out[1]!.angle };
+      // End-dependent inputs are unknowable while drawing. Once the final time exists, revise each
+      // sample's responses by the ratio their raw evaluation changes, preserving the live width smoothing.
+      const totalTime = Math.max(0, ((lastInput?.time ?? start) - start) / 1000);
+      for (let index = 0; index < out.length; index += 1) {
+        const sample = out[index]!;
+        const meta = finalEvaluated[index];
+        if (meta === undefined) continue;
+        const secondsToEnd = Math.max(0, totalTime - sample.time / 1000);
+        const revised = widthAt(meta.input, meta.distance, meta.angle, meta.speed, secondsToEnd);
+        const widthRatio = revised.width / Math.max(1e-6, meta.result.width);
+        const widthRatio2 = revised.width2 / Math.max(1e-6, meta.result.width2);
+        out[index] = {
+          ...sample,
+          width: sample.width * widthRatio,
+          width2: (sample.width2 ?? sample.width) * widthRatio2,
+          alpha: revised.alpha,
+          threshold: revised.threshold,
+          edgeWidth: revised.edgeWidth,
+          aspectRatio: revised.aspectRatio,
+          ...(sample.azimuth === undefined ? {} : { azimuth: revised.azimuth }),
+        };
+      }
       const exit = brush.taper.end * size;
       if (exit > 0 && out.length > 1) {
         let fromEnd = 0;
@@ -234,7 +331,8 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
             fromEnd += Math.hypot(next.x - sample.x, next.y - sample.y);
           }
           if (fromEnd >= exit) break;
-          out[index] = { ...sample, width: sample.width * (TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, exit, fromEnd)) };
+          const taper = TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, exit, fromEnd);
+          out[index] = { ...sample, width: sample.width * taper, width2: (sample.width2 ?? sample.width) * taper };
         }
       }
       return out;

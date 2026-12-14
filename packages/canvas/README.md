@@ -2,7 +2,7 @@
 
 A canvas engine over a document port. The host supplies the document (any store that
 answers `list`, `get`, `has`, `set` and `subscribe`) and a renderer; the engine owns the
-camera, culling, hit testing and dirty-rect repaints. A tool layer (`createCanvasSession`)
+camera, culling, hit testing, dirty-rect repaints and optional WebGPU/WebGL2 backend dispatch. A tool layer (`createCanvasSession`)
 turns pointer input into document writes for select, pen, shapes, text, connectors and
 more. There is no storage, no sync, no frame loop and no history: those stay with the host.
 
@@ -35,6 +35,15 @@ engine.hitAt({ x: 60, y: 60 });               // "a"
 
 `memoryDocument` is the canonical implementation of the port; an adapter over a real
 store can run the same conformance suite (`test/conformance.ts`).
+
+
+## Renderer architecture
+
+GPU rendering is split the same way at every backend boundary. A scene render pipe encodes elements
+into batch data and decides whether a frame is a full upload, a retained reuse or a small set of
+instance-buffer patches. Backend executors consume that plan and own only device/context state,
+textures, buffers, shaders, pipelines and draw submission. Capability probing and fallback selection
+stay outside both layers, so renderer behavior does not diverge between WebGPU, WebGL2 and Canvas2D.
 
 ## Stability
 

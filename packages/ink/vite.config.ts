@@ -22,8 +22,8 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "json-summary"],
       include: ["src/**/*.ts"],
-      // The WebGL2 and WebGPU rasterisers need a real GPU device; node has none to run them on.
-      exclude: ["src/live/gpu.ts", "src/live/webgpu.ts"],
+      // GPU backends need a real device. Embedded ribbon geometry is asset data, not logic.
+      exclude: ["src/live/gpu.ts", "src/live/webgpu.ts", "src/live/backends/**", "src/live/vector-ribbons.ts"],
     },
   },
 });
