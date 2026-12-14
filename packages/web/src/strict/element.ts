@@ -366,7 +366,7 @@ export function partChild(
   return {
     tag,
     ...(part.portal === true ? { portal: true } : {}),
-    key: addressKey === undefined ? `${name}:${addressObj?.scope ?? ""}` : `${name}:${addressKey}`,
+    key: JSON.stringify([name, addressKey ?? null, addressObj?.id ?? null, addressObj?.scope ?? null]),
     attrs: { ...part.attrs, ...attrs },
     on: on as never,
     children: children as readonly Child[],

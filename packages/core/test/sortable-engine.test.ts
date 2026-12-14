@@ -138,6 +138,64 @@ describe("sortable list on createDnd", () => {
     view.unbind();
   });
 
+  it("uses row labels in announcements", () => {
+    const view = mountList(["a", "b"], { itemLabel: (id: string) => (id === "a" ? "Alpha row" : id) });
+    const [a] = view.rows;
+    key(a!, " ");
+    expect(view.announcer.textContent).toContain("Picked up Alpha row");
+    view.instance.api.cancel();
+    view.unbind();
+  });
+
+  it("does not lift a row listed in disabledIds", () => {
+    const view = mountList(["a", "b"], { disabledIds: ["a"] });
+    const [a, b] = view.rows;
+    key(a!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    key(b!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    view.instance.api.cancel();
+    view.unbind();
+  });
+
+  it("keeps every row disabled when the root is disabled", () => {
+    const view = mountList(["a", "b"], { disabled: true, disabledIds: [] });
+    const [a, b] = view.rows;
+    key(a!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    key(b!, " ");
+    expect(view.root.getAttribute("data-state")).toBe("idle");
+    view.unbind();
+  });
+
+  it("honors the host hysteresis before leaving the prior slot", async () => {
+    const view = mountList(["a", "b", "c"], { hysteresis: 30 });
+    const [a] = view.rows;
+    pointer(a!, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 30);
+    pointer(document, "pointermove", 20, 80);
+    await frame();
+    expect(view.instance.get().order).toEqual(["a", "b", "c"]);
+    pointer(document, "pointermove", 20, 115);
+    await frame();
+    expect(view.instance.get().order).toEqual(["b", "c", "a"]);
+    pointer(document, "pointerup", 20, 115);
+    view.unbind();
+  });
+
+  it("uses the host preview strategy", () => {
+    const preview = vi.fn(inPlacePreview);
+    const view = mountList(["a", "b"], { preview });
+    const [a] = view.rows;
+    pointer(a!, "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 30);
+    expect(view.root.getAttribute("data-state")).toBe("dragging");
+    expect(preview).toHaveBeenCalledOnce();
+    view.instance.api.cancel();
+    pointer(document, "pointerup", 20, 30);
+    view.unbind();
+  });
+
   it("starts a pointer drag only from the handle when handleOnly is set", () => {
     const view = mountList(["a", "b"], { handleOnly: true });
     const [a] = view.rows;
@@ -325,6 +383,47 @@ describe("sortable board on createDnd", () => {
     await frame();
     expect(view.instance.get().phase).toBe("idle");
     again();
+  });
+
+  it("reads vertical containers as one focus sequence", () => {
+    const instance = sortableBoardStrictPrimitive({
+      containers: [{ id: "shown", items: ["a", "b"] }, { id: "hidden", items: ["c"] }],
+      containerFlow: "vertical",
+      label: "Groups",
+      id: "groups",
+    });
+    expect(instance.api.keyDown({ key: "ArrowDown", id: "b" }).focusItem).toBe("c");
+    expect(instance.api.keyDown({ key: "ArrowUp", id: "c" }).focusItem).toBe("b");
+    expect(instance.api.keyDown({ key: "Home", id: "c" }).focusItem).toBe("a");
+    expect(instance.api.keyDown({ key: "End", id: "a" }).focusItem).toBe("c");
+    instance.dispose();
+  });
+
+  it("continues a vertical container keyboard drag past a container edge", () => {
+    const view = mountBoard({ containerFlow: "vertical" });
+    key(view.row("b"), " ");
+    key(view.row("b"), "ArrowDown");
+    expect(view.instance.get().overContainerId).toBe("right");
+    key(view.row("b"), "Escape");
+    view.unbind();
+  });
+
+  it("uses card labels in board announcements", () => {
+    const view = mountBoard({ itemLabel: (id: string) => (id === "a" ? "Alpha card" : id) });
+    key(view.row("a"), " ");
+    expect(view.announcer.textContent).toContain("Picked up Alpha card");
+    key(view.row("a"), "Escape");
+    view.unbind();
+  });
+
+  it("does not lift a card listed in disabledIds", () => {
+    const view = mountBoard({ disabledIds: ["a"] });
+    key(view.row("a"), " ");
+    expect(view.instance.get().phase).toBe("idle");
+    key(view.row("b"), " ");
+    expect(view.instance.get().phase).toBe("dragging");
+    key(view.row("b"), "Escape");
+    view.unbind();
   });
 
   it("collapses the selection to an unselected card it lifts", () => {

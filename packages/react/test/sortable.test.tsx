@@ -177,6 +177,54 @@ describe("Sortable", () => {
     view.unmount();
   });
 
+  it("renders rich row content and exposes handle props without primitive wiring", () => {
+    const richItems = [
+      { id: "a", label: "Alpha", detail: "first" },
+      { id: "b", label: "Beta", detail: "second" },
+      { id: "c", label: "Gamma", detail: "third" },
+    ];
+    const view = render(
+      <Sortable
+        items={richItems}
+        handleOnly
+        reducedMotion
+        renderItem={(item, state, { handleProps }) => (
+          <>
+            <span {...handleProps} className="grip">
+              grip
+            </span>
+            <span>{item.label}:{item.detail}:{String(state.index)}</span>
+          </>
+        )}
+      />,
+    );
+    const handle = row(view.container, "a").querySelector<HTMLElement>('[data-part="handle"]');
+    expect(handle).not.toBeNull();
+    expect(handle?.getAttribute("data-handle-for")).toBe("a");
+    expect(handle?.className).toBe("grip");
+    expect(row(view.container, "a").textContent).toContain("Alpha:first:0");
+
+    stubLayout(view.container);
+    pointer("pointerdown", row(view.container, "a"), { clientX: 20, clientY: 20 });
+    pointer("pointermove", row(view.container, "a"), { clientX: 20, clientY: 40 });
+    expect(list(view.container).getAttribute("data-state")).toBe("idle");
+    pointer("pointerup", row(view.container, "a"), { clientX: 20, clientY: 40 });
+
+    pointer("pointerdown", handle!, { clientX: 20, clientY: 20 });
+    pointer("pointermove", handle!, { clientX: 20, clientY: 40 });
+    expect(list(view.container).getAttribute("data-state")).toBe("dragging");
+    key(row(view.container, "a"), "Escape");
+    view.unmount();
+  });
+
+  it("uses item labels in keyboard announcements", () => {
+    const view = render(<Sortable {...base()} />);
+    key(row(view.container, "a"), " ");
+    expect(view.container.querySelector('[data-part="announcer"]')?.textContent).toContain("Picked up Alpha");
+    key(row(view.container, "a"), "Escape");
+    view.unmount();
+  });
+
   it("describes the list and every row with the instructions element", () => {
     const view = render(<Sortable {...base({ id: "sections" })} />);
     const element = instructions(view.container);

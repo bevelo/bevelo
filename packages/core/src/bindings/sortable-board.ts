@@ -9,7 +9,7 @@
 
 import { animateSettle } from "@bevelo/dnd/animate-settle";
 import { clonePreview, inPlacePreview } from "@bevelo/dnd/dom";
-import type { SettleStrategy } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
 import type { PrimitiveInstance } from "../primitive";
 import type {
   PrimitiveSortableBoardApi,
@@ -170,8 +170,12 @@ export function bindSortableBoard(root: HTMLElement, ctx: SortableBoardBindingCo
       activationDelayMs: options.activationDelayMs,
       activationDelayTolerance: options.activationDelayTolerance,
       autoScroll: options.autoScroll,
+      itemLabel: options.itemLabel,
+      itemDisabled: options.disabledIds === undefined ? undefined : (id) => options.disabledIds?.includes(id) === true,
+      hysteresis: options.hysteresis,
+      mainAxisSequence: options.containerFlow === "vertical",
       selected: options.multiSelect === true ? () => ctx.options().selectedIds ?? [] : undefined,
-      preview: options.dragOverlay === false ? inPlacePreview : clonePreview,
+      preview: (options.preview as PreviewStrategy | undefined) ?? (options.dragOverlay === false ? inPlacePreview : clonePreview),
       settle: still ? undefined : motion ?? (duration > 0 ? animateSettle({ duration }) : undefined),
       commitTimeoutMs: options.patienceMs ?? 500,
       messages: options.announcements,

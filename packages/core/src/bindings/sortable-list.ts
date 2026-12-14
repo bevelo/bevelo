@@ -8,6 +8,7 @@
 import { animateSettle } from "@bevelo/dnd/animate-settle";
 import { applyListDrop } from "@bevelo/dnd/apply";
 import { inPlacePreview } from "@bevelo/dnd/dom";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import type { PrimitiveBoundContext } from "../primitive";
 import type {
   PrimitiveSortableStrictApi,
@@ -54,8 +55,11 @@ export function bindSortableList(root: HTMLElement, ctx: SortableListBindingCont
       activationDelayMs: options.activationDelayMs,
       activationDelayTolerance: options.activationDelayTolerance,
       autoScroll: options.autoScroll,
+      itemLabel: options.itemLabel,
+      itemDisabled: options.disabledIds === undefined ? undefined : (id) => options.disabledIds?.includes(id) === true,
+      hysteresis: options.hysteresis,
       selected: multi ? () => ctx.options().selectedIds ?? [] : undefined,
-      preview: inPlacePreview,
+      preview: (options.preview as PreviewStrategy | undefined) ?? inPlacePreview,
       settle: duration > 0 && options.reducedMotion !== true ? animateSettle({ duration, easing: "ease" }) : undefined,
       commitTimeoutMs: options.patienceMs ?? 500,
       messages: options.announcements,

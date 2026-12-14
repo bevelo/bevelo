@@ -13,6 +13,7 @@ import type {
   PrimitiveSortableStrictState,
   PrimitiveSortableStrictRootPartState,
 } from "@bevelo/core/primitives/sortable-strict";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
 
@@ -32,6 +33,10 @@ const OPTION_KEYS = [
   "selectedIds",
   "onSelectionChange",
   "announcements",
+  "itemLabel",
+  "disabledIds",
+  "hysteresis",
+  "preview",
   "orientation",
   "activationDistance",
   "settleDurationMs",
@@ -66,7 +71,7 @@ export function useStrictSortableHandle(): StrictHandle {
 // root reads every option through the same defaults either way.
 type MaybeOptions<T> = { readonly [K in keyof T]: T[K] | undefined };
 
-export type SortableStrictRootProps = MaybeOptions<Omit<PrimitiveSortableStrictOptions, "onSortChange" | "onSelectionChange">> & {
+export type SortableStrictRootProps = MaybeOptions<Omit<PrimitiveSortableStrictOptions<PreviewStrategy>, "onSortChange" | "onSelectionChange">> & {
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */

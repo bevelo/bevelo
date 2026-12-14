@@ -13,7 +13,7 @@ import type {
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState,
 } from "@bevelo/core/primitives/sortable-board-strict";
-import type { SettleStrategy } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle, HeadlessPartRender, HeadlessPropsSource, PartOptions } from "./headless";
 
@@ -36,6 +36,11 @@ const OPTION_KEYS = [
   "selectedIds",
   "onSelectionChange",
   "announcements",
+  "itemLabel",
+  "disabledIds",
+  "hysteresis",
+  "preview",
+  "containerFlow",
   "activationDistance",
   "settleDurationMs",
   "patienceMs",
@@ -63,7 +68,7 @@ function useBoard(part: string): BoardHandle {
 }
 
 
-export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions, "onBoardChange" | "onSelectionChange"> & {
+export type SortableBoardStrictRootProps = Omit<PrimitiveSortableBoardOptions<PreviewStrategy>, "onBoardChange" | "onSelectionChange"> & {
   readonly onBoardChange?: ((containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void) | undefined;
   readonly onSelectionChange?: ((ids: string[]) => void) | undefined;
   /** Edge scrolling while a pointer drag is active. */

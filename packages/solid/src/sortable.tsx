@@ -19,13 +19,21 @@
 
 import { For, splitProps } from "solid-js";
 import type { JSX } from "solid-js";
-import type { PrimitiveSortableStrictRootPartState, SortableItem } from "@bevelo/core";
+import type {
+  AttrValue,
+  PrimitiveSortableStrictItemPartState,
+  PrimitiveSortableStrictOptions,
+  PrimitiveSortableStrictRootPartState,
+  SortableItem,
+} from "@bevelo/core";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import type { HeadlessPartRender } from "./headless";
 import {
   SortableStrictRoot,
   SortableStrictInstructions,
   SortableStrictAnnouncer,
   SortableStrictItem,
+  useStrictSortableHandle,
 } from "./sortable-strict";
 
 /** A frame source, structurally the motion package's `Scheduler`. */
@@ -38,30 +46,34 @@ type SortableScheduler = {
 /** The root part's state, as a render function sees it. */
 export type SortablePartState = PrimitiveSortableStrictRootPartState;
 
-export type SortableProps = {
+/** One row part's state, as `renderItem` sees it. */
+export type SortableRowState = Omit<PrimitiveSortableStrictItemPartState, "id"> & { readonly id: string };
+
+/** Rendering helpers the facade derives for one row. */
+export interface SortableRowRenderContext {
+  /** Spread these props on the row's handle element when `handleOnly` is used. */
+  readonly handleProps: Readonly<Record<string, AttrValue>>;
+}
+
+/** Renders one row's content inside its sortable item part. */
+export type SortableRenderItem<Item extends SortableItem> = (
+  item: Item,
+  state: SortableRowState,
+  context: SortableRowRenderContext,
+) => JSX.Element;
+
+export type SortableProps<Item extends SortableItem = SortableItem> = Omit<
+  PrimitiveSortableStrictOptions<PreviewStrategy>,
+  "items" | "onSortChange"
+> & {
   /** The rows, in the order to render them; the host owns this order. */
-  items?: readonly SortableItem[];
+  items?: readonly Item[];
   /** Called once per drag with the id order the drag settled on. */
   onReorder?: (ids: string[]) => void;
-  /** The axis the list runs along. */
-  orientation?: "vertical" | "horizontal";
-  /** Pointer travel, in pixels, that turns a press into a drag. */
-  activationDistance?: number;
-  disabled?: boolean;
-  /** Accessible name for the list. */
-  label?: string;
-  /** Id prefix for the instructions element. Pass it for a stable server id. */
-  id?: string;
-  /** The keyboard contract announced through aria-describedby. */
-  keyboardInstructions?: string;
-  /** Whether the rows a drag displaces animate to their new slots instead of jumping. */
-  animateGaps?: boolean;
-  /** How long a gap closing takes, in milliseconds. 0 means instant. */
-  gapDurationMs?: number;
+  /** Renders rich row content inside the item part. */
+  renderItem?: SortableRenderItem<Item>;
   /** Accepted for compatibility; the motion is declarative and no frame source is read. */
   scheduler?: SortableScheduler;
-  /** Overrides the platform's reduced-motion answer. */
-  reducedMotion?: boolean;
   class?: string;
   className?: string;
   style?: JSX.CSSProperties | string;
@@ -77,6 +89,7 @@ export type SortableProps = {
 const HOST_KEYS = [
   "items",
   "onReorder",
+  "renderItem",
   "orientation",
   "activationDistance",
   "disabled",
@@ -89,14 +102,31 @@ const HOST_KEYS = [
   "reducedMotion",
 ] as const;
 
+function SortableFacadeRow<Item extends SortableItem>(props: {
+  readonly item: Item;
+  readonly renderItem?: SortableRenderItem<Item> | undefined;
+}): JSX.Element {
+  const sortable = useStrictSortableHandle();
+  return (
+    <SortableStrictItem itemId={props.item.id}>
+      {(state) => {
+        if (props.renderItem === undefined) return props.item.label;
+        const handleProps = sortable.part("handle", { id: props.item.id })?.attrs ?? {};
+        return props.renderItem(props.item, state as SortableRowState, { handleProps });
+      }}
+    </SortableStrictItem>
+  );
+}
+
 /**
  * A sortable list: items reorder by pointer or keyboard and the gap is closed
  * with motion.
  */
-export function Sortable(props: SortableProps): JSX.Element {
+export function Sortable<Item extends SortableItem = SortableItem>(props: SortableProps<Item>): JSX.Element {
   const [local, element] = splitProps(props, HOST_KEYS);
-  const items = (): readonly SortableItem[] => local.items ?? [];
+  const items = (): readonly Item[] => local.items ?? [];
   const ids = () => items().map((item) => item.id);
+  const itemLabel = (id: string): string => props.itemLabel?.(id) ?? items().find((item) => item.id === id)?.label ?? id;
 
   // Solid props are reactive getters: each option is read through `local` at the
   // JSX site so the compiler keeps the getter, and a host update reaches the
@@ -105,6 +135,7 @@ export function Sortable(props: SortableProps): JSX.Element {
   return (
     <SortableStrictRoot
       items={ids()}
+      itemLabel={itemLabel}
       onSortChange={local.onReorder}
       orientation={local.orientation}
       activationDistance={local.activationDistance}
@@ -122,9 +153,7 @@ export function Sortable(props: SortableProps): JSX.Element {
       <SortableStrictInstructions />
       <SortableStrictAnnouncer />
       <For each={items()}>
-        {(item) => (
-          <SortableStrictItem itemId={item.id}>{item.label}</SortableStrictItem>
-        )}
+        {(item) => <SortableFacadeRow item={item} renderItem={local.renderItem} />}
       </For>
     </SortableStrictRoot>
   );

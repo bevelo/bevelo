@@ -6,6 +6,7 @@ import { flushSync, mount, unmount } from "svelte";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import VirtualList from "../src/virtual-list.svelte";
 import SortablePartsHarness from "./sortable-parts-harness.svelte";
+import SortableFacadeHarness from "./sortable-facade-harness.svelte";
 import BoardPartsHarness from "./sortable-board-parts-harness.svelte";
 
 if (typeof globalThis.PointerEvent === "undefined") {
@@ -120,6 +121,34 @@ describe("VirtualList on Svelte", () => {
     api.scrollToIndex(50, "center");
     await frame();
     expect(list.scrollTop).toBe(50 * 20 - 100 + 10);
+  });
+});
+
+describe("Sortable facade on Svelte", () => {
+  it("renders rich row content, exposes handle props and announces item labels", () => {
+    const host = target();
+    app = mount(SortableFacadeHarness, {
+      target: host,
+      props: {
+        items: [
+          { id: "a", label: "Alpha", detail: "first" },
+          { id: "b", label: "Beta", detail: "second" },
+        ],
+      },
+    });
+    flushSync();
+    const root = host.querySelector<HTMLElement>('[role="list"]') as HTMLElement;
+    const a = row(root, "a");
+    const grip = a.querySelector<HTMLElement>('[data-part="handle"]');
+    expect(grip?.getAttribute("data-handle-for")).toBe("a");
+    expect(grip?.className).toBe("grip");
+    expect(a.textContent).toContain("Alpha:first:0");
+
+    key(a, " ");
+    flushSync();
+    expect(root.querySelector('[data-part="announcer"]')?.textContent).toContain("Picked up Alpha");
+    key(a, "Escape");
+    flushSync();
   });
 });
 

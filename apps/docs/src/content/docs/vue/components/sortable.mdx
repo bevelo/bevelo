@@ -9,7 +9,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Usage
 
-`items` is the `SortableItem` list — each holds an `id` and render content. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `@reorder` reports the reordered id array.
+`items` is the `SortableItem` list — each holds an `id`, a `label` and any row data the renderer needs. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `@reorder` reports the reordered id array.
 
 ```vue
 <Sortable label="Playlist" :items="tracks" orientation="vertical" @reorder="reordered" />
@@ -36,6 +36,22 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
 
+## Rich Rows
+
+The `item` slot replaces a row's content without exposing the drag primitive. It receives `item`, `index`, `state` and `handleProps`; bind `handleProps` on the row's grip when `handleOnly` is set. The row keeps focus and keyboard interaction.
+
+```vue
+<Sortable label="Playlist" :items="tracks" :handle-only="true" @reorder="reordered">
+  <template #item="{ item, state, handleProps }">
+    <span v-bind="handleProps">⠿</span>
+    <span>{{ item.label }}</span>
+    <span>{{ item.duration }}</span>
+  </template>
+</Sortable>
+```
+
+`state` reports facts such as `index`, `dragging`, `over` and `tabbable`; `itemLabel` overrides the name used in announcements, `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview.
+
 ## Compose the List
 
 `SortableRootPart` takes the strict options (`items` as an id list, `@sort-change`, `handleOnly`, `label`) and the host places `SortableInstructionsPart`, `SortableAnnouncerPart`, `SortableItemPart` and `SortableHandlePart` itself. Item and handle take the row's stable `itemId` (with `index` as the compatibility fallback); every part takes `tag`. The instructions part renders the keyboard instructions text unless you pass your own, and the root's binding writes each announcement into the announcer.
@@ -53,7 +69,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Boards
 
-`StrictSortableBoard` moves rows between containers. Write the board as markup in the default slot: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup, and `@board-change` reports the committed containers.
+`StrictSortableBoard` moves rows between containers. Set `container-flow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as markup in the default slot: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup, and `@board-change` reports the committed containers.
 
 ```vue
 <StrictSortableBoard :containers="board" label="Board" @board-change="(next) => (board = next)">

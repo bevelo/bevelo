@@ -58,7 +58,7 @@ export interface HeadlessHandle<Options extends PrimitiveOptions, State, Api> {
    */
   readonly live: { current: boolean };
   /** Reads the revision, then the part: calling inside a render tracks it. */
-  part(name: string, address?: number | { index?: number; scope?: string; portal?: boolean }): ReturnType<PrimitiveInstance<Options, State, Api>["part"]>;
+  part(name: string, address?: number | { index?: number; id?: string; scope?: string; portal?: boolean }): ReturnType<PrimitiveInstance<Options, State, Api>["part"]>;
   /** The instance's revision, for a reader that needs the raw signal. */
   readonly revision: Ref<number>;
   /** Reads the revision, then the root part's state: calling inside a render tracks it. */

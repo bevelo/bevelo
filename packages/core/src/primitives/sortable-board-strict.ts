@@ -23,7 +23,7 @@ export interface PrimitiveSortableBoardContainerInput {
   readonly items: readonly string[];
 }
 
-export type PrimitiveSortableBoardOptions = {
+export type PrimitiveSortableBoardOptions<Preview = unknown> = {
   /** The board the host controls. Present, the host owns the order and must apply `onBoardChange`. */
   containers?: readonly PrimitiveSortableBoardContainerInput[];
   /** The starting board when the host does not control it; drops then commit locally. */
@@ -38,6 +38,16 @@ export type PrimitiveSortableBoardOptions = {
   onSelectionChange?: (ids: string[]) => void;
   /** Screen-reader copy, over @bevelo/dnd's English messages. */
   announcements?: Partial<DragMessages>;
+  /** Resolves a row's accessible name in announcements. Default: the row id. */
+  itemLabel?: (id: string) => string;
+  /** Rows that render and take part in geometry but cannot start a drag. */
+  disabledIds?: readonly string[];
+  /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
+  hysteresis?: number;
+  /** Adapter-specific strategy that chooses what follows the pointer. Default: `dragOverlay` chooses a clone or the pressed row. */
+  preview?: Preview;
+  /** How containers are arranged. Vertical containers read as one top-to-bottom sequence. */
+  containerFlow?: "horizontal" | "vertical";
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */
@@ -210,7 +220,20 @@ function focusTarget(
   focusedId: string | undefined,
   key: string,
   rtl: boolean | undefined,
+  flow: "horizontal" | "vertical" | undefined,
 ): string | undefined {
+  if (flow === "vertical") {
+    const ids = containers.flatMap((container) => container.items);
+    const first = ids[0];
+    if (first === undefined) return undefined;
+    const at = ids.indexOf(focusedId ?? first);
+    const index = at < 0 ? 0 : at;
+    if (key === "ArrowDown") return ids[Math.min(ids.length - 1, index + 1)];
+    if (key === "ArrowUp") return ids[Math.max(0, index - 1)];
+    if (key === "Home") return first;
+    if (key === "End") return ids[ids.length - 1];
+    return undefined;
+  }
   const at = locate(containers, focusedId) ?? locate(containers, containers[0]?.items[0]);
   if (at === undefined) return containers[0]?.items[0];
   const container = containers[at.containerIndex];
@@ -276,6 +299,11 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     patienceMs: "number",
     activationDelayMs: "number",
     activationDelayTolerance: "number",
+    itemLabel: "callback",
+    disabledIds: "list",
+    hysteresis: "number",
+    preview: "value",
+    containerFlow: "string",
     handleOnly: "boolean",
     dragOverlay: "boolean",
     animateGaps: "boolean",
@@ -372,7 +400,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       keyDown(input) {
         if (options().disabled === true || get().phase !== "idle") return { preventDefault: false };
-        const next = focusTarget(board(), input.id ?? get().focusedId, input.key, input.rtl);
+        const next = focusTarget(board(), input.id ?? get().focusedId, input.key, input.rtl, options().containerFlow);
         if (next === undefined) return { preventDefault: false };
         set({ focusedId: next });
         return { preventDefault: true, focusItem: next };

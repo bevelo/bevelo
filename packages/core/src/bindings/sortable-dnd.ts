@@ -48,6 +48,14 @@ export interface SortableEngineSettings {
   readonly rtl?: boolean | undefined;
   /** Extra coordinator plugins the host intentionally pays for, such as tree zones. */
   readonly plugins?: DndPlugins | undefined;
+  /** Resolves a row's accessible name in announcements. */
+  readonly itemLabel?: ((id: string) => string) | undefined;
+  /** Whether one row may start a drag. */
+  readonly itemDisabled?: ((id: string) => boolean) | undefined;
+  /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
+  readonly hysteresis?: number | undefined;
+  /** Keyboard steps past a zone edge continue into the adjacent zone. */
+  readonly mainAxisSequence?: boolean | undefined;
 }
 
 export interface SortableEngineHost {
@@ -105,7 +113,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
 
   const pluginsOf = (current: SortableEngineSettings, virtual: boolean): DndPlugins => {
     const list: DndPlugins[number][] = [];
-    if (current.board) list.push(boardZones());
+    if (current.board) list.push(boardZones(current.mainAxisSequence === true ? { mainAxisOverflow: "sequence" } : undefined));
     if (virtual) list.push(virtualZones());
     if (current.plugins !== undefined) list.push(...current.plugins);
     if (current.selected !== undefined) list.push(selection(current.selected));
@@ -122,6 +130,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
     preview: current.preview,
     ...(current.settle === undefined ? {} : { settle: current.settle }),
     commitTimeoutMs: current.commitTimeoutMs,
+    ...(current.hysteresis === undefined ? {} : { hysteresis: current.hysteresis }),
     rtl: current.rtl === true,
     messages: false as const,
     activation(event: PointerEvent) {
@@ -154,7 +163,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
     const next = dnd.state.get();
     const before = previous;
     previous = next;
-    const message = announcement(before, next, messages, String);
+    const message = announcement(before, next, messages, (key) => settings.itemLabel?.(key) ?? key);
     host.change(next, message);
     const live = message === undefined ? undefined : host.announcer();
     if (live !== undefined && message !== undefined) say(live, message);
@@ -201,10 +210,11 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
         const id = el.getAttribute("data-id");
         if (id === null || present.has(id)) continue;
         present.add(id);
+        const disabled = settings.disabled === true || settings.itemDisabled?.(id) === true;
         const known = rows.get(id);
-        if (known !== undefined && known.el === el && known.disabled === settings.disabled) continue;
+        if (known !== undefined && known.el === el && known.disabled === disabled) continue;
         known?.off();
-        rows.set(id, { el, disabled: settings.disabled, off: dnd.item(id, el, { disabled: settings.disabled }) });
+        rows.set(id, { el, disabled, off: dnd.item(id, el, { disabled }) });
       }
     }
     for (const [id, known] of rows) {

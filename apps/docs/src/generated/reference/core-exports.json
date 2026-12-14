@@ -25037,7 +25037,7 @@
       "name": "PartAddress",
       "layer": "kernel",
       "signature": "type PartAddress",
-      "text": "Which repetition of a part a caller means. A part name is a role, not an identity: a rating renders one star part per star and a listbox one option part per row. `index` picks one of them and `scope` lets the caller group repetitions it already knows about (a row, a panel) without the kernel learning what a row is. Neither is interpreted by the kernel; both reach the slot callbacks unchanged.",
+      "text": "Which repetition of a part a caller means. A part name is a role, not an identity: a rating renders one star part per star and a listbox one option part per row. `index` picks one of them, `id` names a stable repetition and `scope` lets the caller group repetitions it already knows about (a row, a panel) without the kernel learning what a row is. None is interpreted by the kernel; all reach the slot callbacks unchanged.",
       "type": true,
       "experimental": false,
       "members": [
@@ -25045,6 +25045,11 @@
           "name": "index?",
           "type": "number",
           "text": "0-based position among the parts with this name."
+        },
+        {
+          "name": "id?",
+          "type": "string",
+          "text": "A stable repetition identity the slot may use instead of position."
         },
         {
           "name": "scope?",
@@ -39951,7 +39956,7 @@
     {
       "name": "PrimitiveSortableBoardOptions",
       "layer": "kernel",
-      "signature": "type PrimitiveSortableBoardOptions",
+      "signature": "type PrimitiveSortableBoardOptions<Preview>",
       "text": "",
       "type": true,
       "experimental": false,
@@ -39990,6 +39995,31 @@
           "name": "announcements?",
           "type": "Partial<DragMessages>",
           "text": "Screen-reader copy, over"
+        },
+        {
+          "name": "itemLabel?",
+          "type": "(id: string) => string",
+          "text": "Resolves a row's accessible name in announcements. Default: the row id."
+        },
+        {
+          "name": "disabledIds?",
+          "type": "readonly string[]",
+          "text": "Rows that render and take part in geometry but cannot start a drag."
+        },
+        {
+          "name": "hysteresis?",
+          "type": "number",
+          "text": "Pointer overlap required before hit testing leaves the prior slot, in pixels."
+        },
+        {
+          "name": "preview?",
+          "type": "Preview",
+          "text": "Adapter-specific strategy that chooses what follows the pointer. Default: `dragOverlay` chooses a clone or the pressed row."
+        },
+        {
+          "name": "containerFlow?",
+          "type": "\"horizontal\" | \"vertical\"",
+          "text": "How containers are arranged. Vertical containers read as one top-to-bottom sequence."
         },
         {
           "name": "animateGaps?",
@@ -40244,6 +40274,56 @@
       ]
     },
     {
+      "name": "PrimitiveSortableStrictItemPartState",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableStrictItemPartState",
+      "text": "One row part's state, as render functions and row snippets see it.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "id",
+          "type": "string | undefined",
+          "text": ""
+        },
+        {
+          "name": "index",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "phase",
+          "type": "\"idle\" | \"dragging\" | \"settling\"",
+          "text": ""
+        },
+        {
+          "name": "dragging",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "travelling",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "selected",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "over",
+          "type": "boolean",
+          "text": ""
+        },
+        {
+          "name": "tabbable",
+          "type": "boolean",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "PrimitiveSortableStrictKeyInput",
       "layer": "kernel",
       "signature": "type PrimitiveSortableStrictKeyInput",
@@ -40266,7 +40346,7 @@
     {
       "name": "PrimitiveSortableStrictOptions",
       "layer": "kernel",
-      "signature": "type PrimitiveSortableStrictOptions",
+      "signature": "type PrimitiveSortableStrictOptions<Preview>",
       "text": "",
       "type": true,
       "experimental": false,
@@ -40300,6 +40380,26 @@
           "name": "announcements?",
           "type": "Partial<DragMessages>",
           "text": "Screen-reader copy, over"
+        },
+        {
+          "name": "itemLabel?",
+          "type": "(id: string) => string",
+          "text": "Resolves a row's accessible name in announcements. Default: the row id."
+        },
+        {
+          "name": "disabledIds?",
+          "type": "readonly string[]",
+          "text": "Rows that render and take part in geometry but cannot start a drag."
+        },
+        {
+          "name": "hysteresis?",
+          "type": "number",
+          "text": "Pointer overlap required before hit testing leaves the prior slot, in pixels."
+        },
+        {
+          "name": "preview?",
+          "type": "Preview",
+          "text": "Adapter-specific strategy that chooses what follows the pointer. Default: the pressed row itself."
         },
         {
           "name": "animateGaps?",

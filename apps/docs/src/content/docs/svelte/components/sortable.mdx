@@ -9,7 +9,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Usage
 
-`items` is the `SortableItem` list — each holds an `id` and render content. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array.
+`items` is the `SortableItem` list — each holds an `id`, a `label` and any row data the renderer needs. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array.
 
 ```svelte
 <Sortable label="Playlist" items={tracks} orientation="vertical" onReorder={reordered} />
@@ -36,9 +36,25 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
 
+## Rich Rows
+
+The `item` snippet replaces a row's content without exposing the drag primitive. It receives the item, the row state and helpers; spread `helpers.handleProps` on the row's grip when `handleOnly` is set. The row keeps focus and keyboard interaction.
+
+```svelte
+<Sortable label="Playlist" items={tracks} handleOnly={true} onReorder={reordered}>
+  {#snippet item(track, state, helpers)}
+    <span {...helpers.handleProps}>⠿</span>
+    <span>{track.label}</span>
+    <span>{track.duration}</span>
+  {/snippet}
+</Sortable>
+```
+
+`state` reports facts such as `index`, `dragging`, `over` and `tabbable`; `itemLabel` overrides the name used in announcements, `disabledIds` keeps rows measured but unable to lift, and `hysteresis` or `preview` tune pointer targeting and the drag preview.
+
 ## Compose the List
 
-`PartsRoot` and `PartsPart` with `sortableStrictPrimitive` let the host place every part. The root takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`); `item` and `handle` parts take the row's `index`, and `as` picks the element. A part's `children` snippet receives the part's state, which is how the instructions part renders its text.
+`PartsRoot` and `PartsPart` with `sortableStrictPrimitive` let the host place every part. The root takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`); `item` and `handle` parts take the row's stable `itemId` (with `index` as the compatibility fallback), and `as` picks the element. A part's `children` snippet receives the part's state, which is how the instructions part renders its text.
 
 ```svelte
 <PartsRoot factory={sortableStrictPrimitive} as="ul" items={ids} label="Sections" handleOnly={true} onSortChange={(next) => (ids = next)}>
@@ -47,8 +63,8 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
   </PartsPart>
   <PartsPart factory={sortableStrictPrimitive} name="announcer" />
   {#each ids as id, index (id)}
-    <PartsPart factory={sortableStrictPrimitive} name="item" as="li" {index}>
-      <PartsPart factory={sortableStrictPrimitive} name="handle" {index}>⠿</PartsPart>
+    <PartsPart factory={sortableStrictPrimitive} name="item" as="li" itemId={id}>
+      <PartsPart factory={sortableStrictPrimitive} name="handle" itemId={id}>⠿</PartsPart>
       {id}
     </PartsPart>
   {/each}
@@ -57,7 +73,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Boards
 
-`StrictSortableBoard` moves rows between containers. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit.
+`StrictSortableBoard` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit.
 
 ```svelte
 <StrictSortableBoard bind:containers label="Board">

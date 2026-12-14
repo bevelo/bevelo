@@ -9,7 +9,7 @@ import type { ComponentPublicInstance, PropType } from "vue";
 import { bindSortableBoard, syncSortableBoardParts } from "@bevelo/core/bindings/sortable-board";
 import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
 import type { PrimitiveSortableBoardContainerInput, PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
-import type { SettleStrategy } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
 
 /** Host-composed strict board. Rows and containers are light Vue markup inside the default slot. */
 export const StrictSortableBoard = defineComponent({
@@ -23,6 +23,11 @@ export const StrictSortableBoard = defineComponent({
     settleDurationMs: { type: Number, default: 0 },
     activationDelayMs: { type: Number, default: 0 },
     activationDelayTolerance: { type: Number, required: false },
+    itemLabel: { type: Function as PropType<(id: string) => string>, required: false },
+    disabledIds: { type: Array as PropType<readonly string[]>, required: false },
+    hysteresis: { type: Number, required: false },
+    preview: { type: Function as PropType<PreviewStrategy>, required: false },
+    containerFlow: { type: String as PropType<"horizontal" | "vertical">, required: false },
     handleOnly: { type: Boolean, default: false },
     dragOverlay: { type: Boolean, default: true },
     disabled: { type: Boolean, default: false },
@@ -56,6 +61,11 @@ export const StrictSortableBoard = defineComponent({
       settleDurationMs: props.settleDurationMs,
       activationDelayMs: props.activationDelayMs,
       ...(props.activationDelayTolerance === undefined ? {} : { activationDelayTolerance: props.activationDelayTolerance }),
+      ...(props.itemLabel === undefined ? {} : { itemLabel: props.itemLabel }),
+      ...(props.disabledIds === undefined ? {} : { disabledIds: props.disabledIds }),
+      ...(props.hysteresis === undefined ? {} : { hysteresis: props.hysteresis }),
+      ...(props.preview === undefined ? {} : { preview: props.preview }),
+      ...(props.containerFlow === undefined ? {} : { containerFlow: props.containerFlow }),
       handleOnly: props.handleOnly,
       dragOverlay: props.dragOverlay,
       disabled: props.disabled,

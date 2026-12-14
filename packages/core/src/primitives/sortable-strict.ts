@@ -21,7 +21,7 @@ import { itemStyle } from "../bindings/sortable-dnd";
 
 export type PrimitiveSortableStrictOrientation = "vertical" | "horizontal";
 
-export type PrimitiveSortableStrictOptions = {
+export type PrimitiveSortableStrictOptions<Preview = unknown> = {
   /** The row ids in rendered order; the host owns this order. */
   items?: readonly string[];
   /** Called once per drop that changes the order, with the order to render. */
@@ -34,6 +34,14 @@ export type PrimitiveSortableStrictOptions = {
   onSelectionChange?: (ids: string[]) => void;
   /** Screen-reader copy, over @bevelo/dnd's English messages. */
   announcements?: Partial<DragMessages>;
+  /** Resolves a row's accessible name in announcements. Default: the row id. */
+  itemLabel?: (id: string) => string;
+  /** Rows that render and take part in geometry but cannot start a drag. */
+  disabledIds?: readonly string[];
+  /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
+  hysteresis?: number;
+  /** Adapter-specific strategy that chooses what follows the pointer. Default: the pressed row itself. */
+  preview?: Preview;
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */
@@ -69,6 +77,18 @@ export type PrimitiveSortableStrictRootPartState = {
   readonly order: readonly string[];
   readonly orientation: PrimitiveSortableStrictOrientation;
   readonly disabled: boolean;
+};
+
+/** One row part's state, as render functions and row snippets see it. */
+export type PrimitiveSortableStrictItemPartState = {
+  readonly id: string | undefined;
+  readonly index: number;
+  readonly phase: "idle" | "dragging" | "settling";
+  readonly dragging: boolean;
+  readonly travelling: boolean;
+  readonly selected: boolean;
+  readonly over: boolean;
+  readonly tabbable: boolean;
 };
 
 export type PrimitiveSortableStrictState = {
@@ -209,6 +229,10 @@ export const sortableStrictPrimitive = definePrimitive<
     patienceMs: "number",
     activationDelayMs: "number",
     activationDelayTolerance: "number",
+    itemLabel: "callback",
+    disabledIds: "list",
+    hysteresis: "number",
+    preview: "value",
     handleOnly: "boolean",
     animateGaps: "boolean",
     gapDurationMs: "number",
@@ -398,7 +422,7 @@ export const sortableStrictPrimitive = definePrimitive<
           ];
         },
         when: (_current, opts, address) => itemAt(opts, address) !== undefined,
-        state: (current, opts, address) => {
+        state: (current, opts, address): PrimitiveSortableStrictItemPartState => {
           const index = address.index ?? 0;
           const id = itemAt(opts, address);
           return {

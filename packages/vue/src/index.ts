@@ -232,7 +232,7 @@ export type { SidebarProps } from "./sidebar";
 export { Slider } from "./slider";
 export type { SliderProps } from "./slider";
 export { Sortable } from "./sortable";
-export type { SortableProps } from "./sortable";
+export type { SortableItemSlotProps, SortableProps, SortableRowState } from "./sortable";
 export { StrictSortableBoard } from "./sortable-board-strict";
 export type { StrictSortableBoardProps } from "./sortable-board-strict";
 export { SortableEngine } from "./sortable-engine";
