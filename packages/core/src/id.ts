@@ -30,7 +30,7 @@
 export const ID_PREFIX = "bevelo";
 
 /** The document's counters, one per component name. */
-const counters = new Map<string, number>();
+const counters = /* @__PURE__ */ new Map<string, number>();
 
 /**
  * The id one instance generates for `component`: built from `seed` when the

@@ -313,8 +313,8 @@ function tabStopIndex(
 
 // One formatter per locale: a header renders a heading and twelve month names,
 // and constructing Intl objects inside a part read would do that on every patch.
-const headingFormatters = new Map<string, Intl.DateTimeFormat | null>();
-const monthFormatters = new Map<string, Intl.DateTimeFormat | null>();
+const headingFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat | null>();
+const monthFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat | null>();
 
 function formatterFor(
   cache: Map<string, Intl.DateTimeFormat | null>,
@@ -348,7 +348,7 @@ function headingText(month: CivilDate, locale: string): string {
   return formatter.format(new Date(Date.UTC(month.year, month.month - 1, 1)));
 }
 
-const dayFormatters = new Map<string, Intl.DateTimeFormat | null>();
+const dayFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat | null>();
 
 /** A day's accessible name, its full date: "Friday, October 16, 2026". */
 function dayLabel(date: CivilDate, locale: string): string {
@@ -374,7 +374,7 @@ function monthName(month: number, locale: string): string {
   return formatter.format(new Date(Date.UTC(2024, month - 1, 1)));
 }
 
-export const calendarPrimitive = definePrimitive<
+export const calendarPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCalendarOptions,
   PrimitiveCalendarState,
   PrimitiveCalendarApi

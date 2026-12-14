@@ -177,7 +177,7 @@ interface Engine {
   detachKeys: (() => void) | undefined;
 }
 
-const engines = new WeakMap<object, Engine>();
+const engines = /* @__PURE__ */ new WeakMap<object, Engine>();
 /** Drawers in sheet mode that are open, bottom first. */
 const openSheets: Engine[] = [];
 

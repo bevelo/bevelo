@@ -123,7 +123,7 @@ interface Separators {
   readonly decimal: string;
 }
 
-const separators = new Map<string, Separators | null>();
+const separators = /* @__PURE__ */ new Map<string, Separators | null>();
 
 /**
  * A locale's own group and decimal separators, learned from `Intl` instead of

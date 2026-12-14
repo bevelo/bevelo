@@ -331,7 +331,7 @@ type Gesture = {
   event: unknown;
 };
 
-export const sliderPrimitive = definePrimitive<
+export const sliderPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSliderOptions,
   PrimitiveSliderState,
   PrimitiveSliderApi

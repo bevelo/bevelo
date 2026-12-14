@@ -129,7 +129,7 @@ function typeOf(value: OtpType | undefined): OtpType {
 const flag = (on: boolean): "" | undefined => (on ? "" : undefined);
 
 // The slots change with every key and caret move; each state draws them once.
-const drawn = new WeakMap<PrimitiveOtpFieldState, OtpSlotData[]>();
+const drawn = /* @__PURE__ */ new WeakMap<PrimitiveOtpFieldState, OtpSlotData[]>();
 function slotsOf(state: PrimitiveOtpFieldState): OtpSlotData[] {
   let slots = drawn.get(state);
   if (slots === undefined) {
@@ -198,7 +198,7 @@ function controlStyle(state: PrimitiveOtpFieldState): string {
 
 type Slots = Record<string, SlotDefinition<PrimitiveOtpFieldOptions, PrimitiveOtpFieldState, PrimitiveOtpFieldApi>>;
 
-export const otpFieldPrimitive = definePrimitive<PrimitiveOtpFieldOptions, PrimitiveOtpFieldState, PrimitiveOtpFieldApi>({
+export const otpFieldPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveOtpFieldOptions, PrimitiveOtpFieldState, PrimitiveOtpFieldApi>({
   name: "otp-input",
   defaults: {
     length: 6,

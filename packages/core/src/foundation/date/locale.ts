@@ -33,14 +33,14 @@ import type { WeekPolicy } from "./week";
  * CLDR's `weekData.minDays: 4` regions — the ones whose week 1 must contain four
  * days, so week numbers agree with ISO there.
  */
-const FOUR_DAY_REGIONS = new Set(
+const FOUR_DAY_REGIONS = /* @__PURE__ */ new Set(
   "AD AN AT AX BE BG CH CZ DE DK EE ES FI FJ FO FR GB GF GG GI GP GR HU IE IM IS IT JE LI LT LU MC MQ NL NO PL PT RE RU SE SJ SK SM VA WF YT".split(
     " ",
   ),
 );
 
 /** Intl numbers Monday as 1 through Sunday as 7; this package numbers Sunday 0. */
-const WEEKDAY_BY_NAME = new Map<string, Weekday>([
+const WEEKDAY_BY_NAME = /* @__PURE__ */ new Map<string, Weekday>([
   ["sun", 0],
   ["mon", 1],
   ["tue", 2],
@@ -57,8 +57,8 @@ interface RuntimeWeekInfo {
   readonly minimalDays?: number;
 }
 
-const policyCache = new Map<string, WeekPolicy>();
-const weekendCache = new Map<string, readonly Weekday[]>();
+const policyCache = /* @__PURE__ */ new Map<string, WeekPolicy>();
+const weekendCache = /* @__PURE__ */ new Map<string, readonly Weekday[]>();
 
 function localeOf(tag: string): Intl.Locale | undefined {
   if (typeof Intl === "undefined" || typeof Intl.Locale !== "function") {

@@ -162,7 +162,7 @@ function itemAt(
   return index === undefined ? undefined : items[index];
 }
 
-export const radioPrimitive = definePrimitive<
+export const radioPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveRadioOptions,
   PrimitiveRadioState,
   PrimitiveRadioApi

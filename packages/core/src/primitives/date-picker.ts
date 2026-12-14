@@ -29,6 +29,7 @@
 //
 // @stable
 
+import { listen } from "@bevelo/runtime/events";
 import {
   bindDatePickerInput,
   bindDatePickerTrigger,
@@ -83,7 +84,7 @@ export function datePickerText(date: CivilDate | null | undefined, locale: strin
   return formatDateInput(date, locale) ?? formatISODate(date);
 }
 
-const fullDateFormatters = new Map<string, Intl.DateTimeFormat | null>();
+const fullDateFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat | null>();
 
 /** A date in words, like "Tuesday, October 20, 2026", as a calendar day's name reads. */
 export function datePickerDateName(date: CivilDate, locale: string): string {
@@ -228,7 +229,7 @@ export type PrimitiveDatePickerApi = {
 
 let instanceCounter = 0;
 
-const panelHeadingFormatters = new Map<string, Intl.DateTimeFormat | null>();
+const panelHeadingFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat | null>();
 
 function formatPanelHeading(month: CivilDate, locale: string): string {
   let formatter = panelHeadingFormatters.get(locale);
@@ -281,10 +282,10 @@ function bindPickerInput(
   };
   report();
   const unsubscribe = ctx.subscribe(report);
-  input.ownerDocument.addEventListener("reset", onReset, true);
+  const stopReset = listen(input.ownerDocument, "reset", onReset, true);
   return () => {
     unsubscribe();
-    input.ownerDocument.removeEventListener("reset", onReset, true);
+    stopReset();
     unregister();
     if (!input.isConnected) {
       setComponentValidity(input, "");
@@ -292,7 +293,7 @@ function bindPickerInput(
   };
 }
 
-export const datePickerPrimitive = definePrimitive<
+export const datePickerPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveDatePickerOptions,
   PrimitiveDatePickerState,
   PrimitiveDatePickerApi

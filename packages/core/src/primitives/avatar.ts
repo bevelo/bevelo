@@ -101,7 +101,7 @@ function startStatus(status: AvatarStatus | undefined, src: string): AvatarStatu
   return status ?? (src === NO_SRC ? "error" : "loading");
 }
 
-export const avatarPrimitive = definePrimitive<
+export const avatarPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAvatarOptions,
   PrimitiveAvatarState,
   PrimitiveAvatarApi

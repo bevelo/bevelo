@@ -111,7 +111,7 @@ const EMPTY_COLUMNS: readonly TableColumn[] = [];
 const EMPTY_IDS: readonly string[] = [];
 
 /** The keys the row cursor owns. Left/Right stay the browser's in a table. */
-const GRID_KEYS: ReadonlySet<string> = new Set([
+const GRID_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "ArrowUp",
   "ArrowDown",
   "Home",
@@ -310,7 +310,7 @@ function keyDown(
 }
 
 
-export const tablePrimitive = definePrimitive<
+export const tablePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTableOptions,
   PrimitiveTableState,
   PrimitiveTableApi

@@ -6,6 +6,7 @@ import {
   autoscrollVelocity,
   axisSize,
   axisStart,
+  clamp,
   defaultAutoscroll,
   emptyTrack,
   intersection,
@@ -159,6 +160,12 @@ describe("axis helpers and rect maths", () => {
     expect(pointInPolygon({ x: 5, y: 7 }, concave)).toBe(false);
     expect(pointInPolygon({ x: 20, y: 5 }, concave)).toBe(false);
     expect(pointInPolygon({ x: 1, y: 1 }, [{ x: 0, y: 0 }, { x: 2, y: 2 }])).toBe(false);
+  });
+
+  it("clamps numbers into the given bounds", () => {
+    expect(clamp(-5, 0, 10)).toBe(0);
+    expect(clamp(4, 0, 10)).toBe(4);
+    expect(clamp(25, 0, 10)).toBe(10);
   });
 });
 

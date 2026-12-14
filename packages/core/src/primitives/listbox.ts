@@ -320,7 +320,7 @@ function onLink(event: unknown): boolean {
   return typeof target?.matches === "function" && target.matches("a[href]");
 }
 
-export const listboxPrimitive = definePrimitive<
+export const listboxPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveListboxOptions,
   PrimitiveListboxState,
   PrimitiveListboxApi

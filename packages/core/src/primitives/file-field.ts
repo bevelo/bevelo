@@ -214,7 +214,7 @@ export function describeFileChange(change: FileFieldChange): string | null {
 }
 
 // Files have no natural key, so each gets one the first time it's seen.
-const fileKeys = new WeakMap<object, string>();
+const fileKeys = /* @__PURE__ */ new WeakMap<object, string>();
 let fileCount = 0;
 
 /** A key for a file that stays the same while the file lives, for lists keyed by file. */
@@ -277,7 +277,7 @@ const HIDDEN_INPUT_STYLE =
 
 type Slots = Record<string, SlotDefinition<PrimitiveFileFieldOptions, PrimitiveFileFieldState, PrimitiveFileFieldApi>>;
 
-export const fileFieldPrimitive = definePrimitive<PrimitiveFileFieldOptions, PrimitiveFileFieldState, PrimitiveFileFieldApi>({
+export const fileFieldPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveFileFieldOptions, PrimitiveFileFieldState, PrimitiveFileFieldApi>({
   name: "file-input",
   defaults: {
     accept: "",

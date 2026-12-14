@@ -275,7 +275,7 @@ function boardWith(
   return board.map((container) => next[container.id] === container.items ? container : { id: container.id, items: next[container.id] ?? [] });
 }
 
-export const sortableBoardStrictPrimitive = definePrimitive<
+export const sortableBoardStrictPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState,
   PrimitiveSortableBoardApi

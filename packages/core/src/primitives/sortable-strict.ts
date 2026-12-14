@@ -210,7 +210,7 @@ function orderFor(ids: readonly string[], state: DragState<"move">): readonly st
   return result === null ? ids : applyListDrop(ids, result, { key: String });
 }
 
-export const sortableStrictPrimitive = definePrimitive<
+export const sortableStrictPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
   PrimitiveSortableStrictApi

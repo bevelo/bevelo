@@ -44,7 +44,7 @@ function stateOf(options: PrimitiveSpinnerOptions): PrimitiveSpinnerState {
   };
 }
 
-export const spinnerPrimitive = definePrimitive<
+export const spinnerPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSpinnerOptions,
   PrimitiveSpinnerState,
   PrimitiveSpinnerApi

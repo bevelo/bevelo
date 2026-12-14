@@ -43,7 +43,7 @@ const READ_ATTRIBUTES = [
 /** Tags a native label can name. The property exists on exactly these; scanning the
  * document for `label[for]` for any other element would cost a layout-free query per
  * name and never find one. */
-const LABELABLE = new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
+const LABELABLE = /* @__PURE__ */ new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
 
 /** How deep a described subtree goes. The computation gives up at the same depth, so
  * describing further would only spend memory on a name nobody reads. */

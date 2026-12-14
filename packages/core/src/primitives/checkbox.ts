@@ -193,7 +193,7 @@ function boxAttributes(
   };
 }
 
-export const checkboxPrimitive = definePrimitive<
+export const checkboxPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCheckboxOptions,
   PrimitiveCheckboxState,
   PrimitiveCheckboxApi

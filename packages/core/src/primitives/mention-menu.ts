@@ -378,7 +378,7 @@ function rowAttributes(entry: MentionEntry): Record<string, AttrValue> {
   };
 }
 
-export const mentionMenuPrimitive = definePrimitive<
+export const mentionMenuPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveMentionMenuOptions,
   PrimitiveMentionMenuState,
   PrimitiveMentionMenuApi

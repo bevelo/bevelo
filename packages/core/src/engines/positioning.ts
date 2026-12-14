@@ -51,6 +51,7 @@ import {
 } from "../foundation/popups/axis";
 import { solvePosition } from "../foundation/popups/position";
 import { solveSize } from "../foundation/popups/size";
+import { listen } from "@bevelo/runtime/events";
 import { readViewportMetrics, visibleRect } from "@bevelo/dom";
 import { createMoveWatch } from "./anchor-moves";
 
@@ -785,7 +786,7 @@ export function positionElement(
   const moves = createMoveWatch(doc, update);
   let watchedTarget: PositionAnchorTarget | undefined;
   let watchedElement: Element | undefined;
-  let rootsWatched: ShadowRoot[] = [];
+  let rootStops: (() => void)[] = [];
   // Follows whichever anchor the options name now: an element's own resize is
   // how a hidden anchor is noticed, and a scroll inside a shadow root it sits in
   // never reaches the window. A rectangle object has neither fact; the floating
@@ -797,28 +798,26 @@ export function positionElement(
     if (watchedElement !== undefined) {
       observer?.unobserve(watchedElement);
     }
-    for (const root of rootsWatched) {
-      root.removeEventListener("scroll", update, true);
+    for (const stop of rootStops) {
+      stop();
     }
     watchedTarget = target;
     watchedElement = isElementAnchor(target) ? target : undefined;
     if (watchedElement !== undefined) {
       observer?.observe(watchedElement);
     }
-    rootsWatched = [
+    const rootsWatched = [
       ...(watchedElement === undefined ? [] : shadowRootsAbove(watchedElement)),
       ...shadowRootsAbove(floating),
     ];
-    for (const root of rootsWatched) {
-      root.addEventListener("scroll", update, { capture: true, passive: true });
-    }
+    rootStops = rootsWatched.map((root) => listen(root, "scroll", update, { capture: true, passive: true }));
   }
 
   update();
 
   const view = doc.defaultView;
-  view?.addEventListener("scroll", update, { capture: true, passive: true });
-  view?.addEventListener("resize", update);
+  const stopViewScroll = view ? listen(view, "scroll", update, { capture: true, passive: true }) : undefined;
+  const stopViewResize = view ? listen(view, "resize", update) : undefined;
 
   return {
     update,
@@ -829,11 +828,12 @@ export function positionElement(
       destroyed = true;
       observer?.disconnect();
       moves.stop();
-      view?.removeEventListener("scroll", update, true);
-      view?.removeEventListener("resize", update);
-      for (const root of rootsWatched) {
-        root.removeEventListener("scroll", update, true);
+      stopViewScroll?.();
+      stopViewResize?.();
+      for (const stop of rootStops) {
+        stop();
       }
+      rootStops = [];
     },
     placement: () => current,
   };

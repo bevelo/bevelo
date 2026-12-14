@@ -278,7 +278,7 @@ function hasIcon(
   return icons !== undefined && Object.prototype.hasOwnProperty.call(icons, option);
 }
 
-export const autocompletePrimitive = definePrimitive<
+export const autocompletePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAutocompleteOptions,
   PrimitiveAutocompleteState,
   PrimitiveAutocompleteApi

@@ -123,7 +123,7 @@ function screenState(options: PrimitiveEmptyStateOptions): PrimitiveEmptyStateSt
   };
 }
 
-export const emptyStatePrimitive = definePrimitive<
+export const emptyStatePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveEmptyStateOptions,
   PrimitiveEmptyStateState
 >({

@@ -59,7 +59,7 @@ function derive(options: PrimitiveSkeletonOptions): PrimitiveSkeletonState {
   return { shape, lines, width, height, animated: options.animated !== false, style };
 }
 
-export const skeletonPrimitive = definePrimitive<
+export const skeletonPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSkeletonOptions,
   PrimitiveSkeletonState
 >({

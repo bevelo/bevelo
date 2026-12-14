@@ -57,7 +57,7 @@ function statusOf(item: TimelineItem | undefined): TimelineStatus {
   return item?.status ?? "pending";
 }
 
-export const timelinePrimitive = definePrimitive<
+export const timelinePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTimelineOptions,
   PrimitiveTimelineState,
   PrimitiveTimelineApi

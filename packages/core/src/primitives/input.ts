@@ -53,7 +53,7 @@ export type InputChangeRequest = {
 };
 
 /** The events whose change a host canceled, so the control goes back at once. */
-const refused = new WeakSet<object>();
+const refused = /* @__PURE__ */ new WeakSet<object>();
 
 /** The input types the component accepts, in its documented order. */
 export const INPUT_TYPE_NAMES = [
@@ -197,7 +197,7 @@ function targetStringValue(event: unknown): { target: { value: unknown }; text: 
   return { target: target as { value: unknown }, text: target.value };
 }
 
-export const inputPrimitive = definePrimitive<
+export const inputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveInputOptions,
   PrimitiveInputState,
   PrimitiveInputApi

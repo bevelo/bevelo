@@ -237,7 +237,7 @@ function seedLayout(
 /** How long a controlled host has to pass a layout back before a gesture completes without it. */
 const OWNER_TIMEOUT = 100;
 
-export const resizablePrimitive = definePrimitive<
+export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveResizableOptions,
   PrimitiveResizableState,
   PrimitiveResizableApi

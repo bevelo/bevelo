@@ -276,7 +276,7 @@ function tabStopOf(
   return items[0]?.id;
 }
 
-export const navigationMenuPrimitive = definePrimitive<
+export const navigationMenuPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveNavigationMenuOptions,
   PrimitiveNavigationMenuState,
   PrimitiveNavigationMenuApi

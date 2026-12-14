@@ -409,7 +409,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 // press on the trigger apart from an outside press; neither side knows the
 // other's element, the registry keys both on the one api they share.
 
-const anchorRegistry = new WeakMap<object, HTMLElement>();
+const anchorRegistry = /* @__PURE__ */ new WeakMap<object, HTMLElement>();
 
 /** Registers the trigger element the sibling panel positions against. */
 export function bindAnchoredTrigger<Options extends PrimitiveOptions, State, Api>(

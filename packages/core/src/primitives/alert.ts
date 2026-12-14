@@ -56,7 +56,7 @@ export type PrimitiveAlertApi = {
 const DEFAULT_CLOSE_LABEL = "Dismiss";
 
 
-export const alertPrimitive = definePrimitive<
+export const alertPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAlertOptions,
   PrimitiveAlertState,
   PrimitiveAlertApi

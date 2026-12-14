@@ -79,6 +79,14 @@ export function rectContains(rect: Rect, point: Point): boolean {
 }
 
 /**
+ * @experimental
+ * Clamps a numeric value into `[min, max]`.
+ */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/**
  * @stable
  * Moves a point to the nearest position inside the rect.
  */
@@ -88,8 +96,8 @@ export function clampPoint(point: Point, rect: Rect): Point {
   const top = Math.min(rect.y, rect.y + rect.height);
   const bottom = Math.max(rect.y, rect.y + rect.height);
   return {
-    x: Math.min(Math.max(point.x, left), right),
-    y: Math.min(Math.max(point.y, top), bottom),
+    x: clamp(point.x, left, right),
+    y: clamp(point.y, top, bottom),
   };
 }
 

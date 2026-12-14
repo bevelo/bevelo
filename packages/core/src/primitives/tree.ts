@@ -327,7 +327,7 @@ function keyDown(
   if (handled) preventInputDefault(event);
 }
 
-export const treePrimitive = definePrimitive<
+export const treePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTreeOptions,
   PrimitiveTreeState,
   PrimitiveTreeApi

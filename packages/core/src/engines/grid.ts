@@ -141,7 +141,7 @@ export interface GridFocus {
 }
 
 /** The keys the engine owns. Anything else is the host's. */
-const MOVEMENT_KEYS: ReadonlySet<string> = new Set([
+const MOVEMENT_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "ArrowLeft",
   "ArrowRight",
   "ArrowUp",

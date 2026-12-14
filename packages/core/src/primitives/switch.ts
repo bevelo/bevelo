@@ -161,7 +161,7 @@ function controlListeners(
   };
 }
 
-export const switchPrimitive = definePrimitive<
+export const switchPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSwitchOptions,
   PrimitiveSwitchState,
   PrimitiveSwitchApi

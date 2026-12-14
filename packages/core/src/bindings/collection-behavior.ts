@@ -14,7 +14,7 @@ import type { CivilDate } from "@bevelo/date";
 import { tablePressBelongsToRow, treeGridPressBelongsToRow } from "@bevelo/dom";
 import type { PrimitiveBoundContext, PrimitiveOptions } from "../primitive";
 
-const roots = new WeakMap<object, HTMLElement>();
+const roots = /* @__PURE__ */ new WeakMap<object, HTMLElement>();
 
 function bindRootNode<Options extends PrimitiveOptions, State extends Record<string, unknown>, Api extends object>(
   el: Element,
@@ -154,7 +154,7 @@ interface DatePickerNodes {
   trigger?: HTMLElement;
 }
 
-const datePickerRegistry = new WeakMap<object, DatePickerNodes>();
+const datePickerRegistry = /* @__PURE__ */ new WeakMap<object, DatePickerNodes>();
 
 function datePickerNodesFor(api: object): DatePickerNodes {
   let entry = datePickerRegistry.get(api);

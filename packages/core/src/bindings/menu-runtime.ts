@@ -126,7 +126,7 @@ function createSafeArea(): SafeArea {
   };
 }
 
-const runtimes = new WeakMap<object, MenuRuntime>();
+const runtimes = /* @__PURE__ */ new WeakMap<object, MenuRuntime>();
 
 /** The one runtime every slot of a menu instance coordinates through. */
 export function menuRuntime(api: object): MenuRuntime {

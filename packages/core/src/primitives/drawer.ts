@@ -294,7 +294,7 @@ function bindDrawerSheetRoot(
   };
 }
 
-export const drawerPrimitive = definePrimitive<
+export const drawerPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveDrawerOptions,
   PrimitiveDrawerState,
   PrimitiveDrawerApi

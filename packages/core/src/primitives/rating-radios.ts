@@ -197,7 +197,7 @@ function scoreOfTarget(event: unknown): number | undefined {
   return Number.isFinite(score) ? score : undefined;
 }
 
-export const ratingRadiosPrimitive = definePrimitive<
+export const ratingRadiosPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveRatingRadiosOptions,
   PrimitiveRatingRadiosState,
   PrimitiveRatingRadiosApi

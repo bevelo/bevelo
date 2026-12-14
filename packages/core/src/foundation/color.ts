@@ -139,7 +139,7 @@ const NAMED_SOURCE =
   "turquoise:40e0d0 violet:ee82ee wheat:f5deb3 white:ffffff whitesmoke:f5f5f5 yellow:ffff00 " +
   "yellowgreen:9acd32";
 
-const NAMED = new Map<string, string>();
+const NAMED = /* @__PURE__ */ new Map<string, string>();
 for (const entry of NAMED_SOURCE.split(" ")) {
   const [name, digits] = entry.split(":");
   if (name !== undefined && digits !== undefined) {

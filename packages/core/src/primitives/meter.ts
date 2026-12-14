@@ -85,7 +85,7 @@ function derive(options: PrimitiveMeterOptions): PrimitiveMeterState {
   };
 }
 
-export const meterPrimitive = definePrimitive<
+export const meterPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveMeterOptions,
   PrimitiveMeterState,
   PrimitiveMeterApi

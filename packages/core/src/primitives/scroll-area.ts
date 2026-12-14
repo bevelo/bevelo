@@ -272,7 +272,7 @@ function axisOf(address: PartAddress): Axis {
   return address.index === 0 ? "x" : "y";
 }
 
-export const scrollAreaPrimitive = definePrimitive<
+export const scrollAreaPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveScrollAreaOptions,
   PrimitiveScrollAreaState,
   PrimitiveScrollAreaApi

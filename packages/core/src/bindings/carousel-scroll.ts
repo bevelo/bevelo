@@ -130,7 +130,7 @@ function swallowNextClick(doc: Document): void {
   setTimeout(off, 0);
 }
 
-const enforced = new WeakSet<Document | ShadowRoot>();
+const enforced = /* @__PURE__ */ new WeakSet<Document | ShadowRoot>();
 
 // A hidden part shows again when a class sets `display`, like controls laid
 // out in a row. One rule per document, in a low cascade layer but important,

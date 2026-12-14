@@ -176,7 +176,7 @@ function idFor(hostId: string | undefined, generated: string): string {
   return hostId !== undefined && hostId !== "" ? hostId : generated;
 }
 
-export const attachedTabsPrimitive = definePrimitive<
+export const attachedTabsPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAttachedTabsOptions,
   PrimitiveAttachedTabsState,
   PrimitiveAttachedTabsApi

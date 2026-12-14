@@ -188,7 +188,7 @@ interface ChartView {
  * cached on the three identities it depends on. Every one of them is immutable
  * and replaced on change, which makes the cache exact rather than stale.
  */
-const viewCache = new WeakMap<
+const viewCache = /* @__PURE__ */ new WeakMap<
   object,
   {
     readonly expanded: readonly string[];
@@ -236,7 +236,7 @@ function rowName(row: WaterfallRow, format: (milliseconds: number) => string): s
   return words.join(", ");
 }
 
-export const waterfallChartPrimitive = definePrimitive<
+export const waterfallChartPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveWaterfallChartOptions,
   PrimitiveWaterfallChartState,
   PrimitiveWaterfallChartApi

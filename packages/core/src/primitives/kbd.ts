@@ -49,7 +49,7 @@ function derive(options: PrimitiveKbdOptions): PrimitiveKbdState {
   };
 }
 
-export const kbdPrimitive = definePrimitive<PrimitiveKbdOptions, PrimitiveKbdState>({
+export const kbdPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveKbdOptions, PrimitiveKbdState>({
   name: "kbd",
   defaults: { label: "", keys: [], separator: "+", size: "md" },
   options: {

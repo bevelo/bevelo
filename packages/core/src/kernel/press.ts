@@ -9,7 +9,7 @@
 //
 // @stable
 
-const trackedDocuments = new WeakSet<Document>();
+const trackedDocuments = /* @__PURE__ */ new WeakSet<Document>();
 let lastPressVirtual = false;
 
 /** Whether a pointer event is a screen reader's tap: a touch with no contact area and no pressure. */

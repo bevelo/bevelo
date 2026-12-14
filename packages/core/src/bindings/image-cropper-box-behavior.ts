@@ -27,7 +27,7 @@ interface CropBoxDom {
   image: HTMLImageElement | null;
 }
 
-const cropBoxElements = new WeakMap<object, CropBoxDom>();
+const cropBoxElements = /* @__PURE__ */ new WeakMap<object, CropBoxDom>();
 
 function elementsFor(api: PrimitiveImageCropperBoxApi): CropBoxDom {
   let found = cropBoxElements.get(api);

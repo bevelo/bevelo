@@ -230,7 +230,7 @@ export type PrimitiveToastOptions = {
   movementWithinRegion?: (input: unknown) => boolean;
 };
 
-export const toastPrimitive = definePrimitive<
+export const toastPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveToastOptions,
   PrimitiveToastState,
   PrimitiveToastApi

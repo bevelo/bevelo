@@ -123,7 +123,7 @@ function itemAt(
   return index === undefined ? undefined : items[index];
 }
 
-export const checkboxGroupPrimitive = definePrimitive<
+export const checkboxGroupPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCheckboxGroupOptions,
   PrimitiveCheckboxGroupState,
   PrimitiveCheckboxGroupApi

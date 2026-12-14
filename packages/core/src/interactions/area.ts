@@ -15,12 +15,13 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
 import { areaPoint } from "../foundation/direct-manipulation/area";
 import type { AreaPoint } from "../foundation/direct-manipulation/area";
-import { closestPart, directAttrs } from "./shared";
+import { bindPointerSession, closestPart, directAttrs } from "./shared";
 
 /** Options for {@link createArea}. */
 export interface AreaOptions<T> {
@@ -86,6 +87,7 @@ interface Session {
 export function createArea<T>(options: AreaOptions<T>): Area<T> {
   const dragging = atom(false);
   let session: Session | null = null;
+  let unbindSession: (() => void) | null = null;
   let disposed = false;
 
   const emit = (pad: Element, event: PointerEvent): void => {
@@ -93,9 +95,8 @@ export function createArea<T>(options: AreaOptions<T>): Area<T> {
   };
 
   const endSession = (s: Session): void => {
-    s.doc.removeEventListener("pointermove", onPointerMove, true);
-    s.doc.removeEventListener("pointerup", onPointerUp, true);
-    s.doc.removeEventListener("pointercancel", onPointerCancel, true);
+    unbindSession?.();
+    unbindSession = null;
     try {
       (s.pad as HTMLElement).releasePointerCapture?.(s.pointerId);
     } catch {
@@ -171,9 +172,11 @@ export function createArea<T>(options: AreaOptions<T>): Area<T> {
     dragging.set(true);
     emit(pad, event);
     const s = session;
-    s.doc.addEventListener("pointermove", onPointerMove, true);
-    s.doc.addEventListener("pointerup", onPointerUp, true);
-    s.doc.addEventListener("pointercancel", onPointerCancel, true);
+    unbindSession = bindPointerSession(s.doc, {
+      move: onPointerMove,
+      up: onPointerUp,
+      cancel: onPointerCancel,
+    });
     return true;
   };
 
@@ -192,9 +195,9 @@ export function createArea<T>(options: AreaOptions<T>): Area<T> {
         }
         start(event, pad, sink);
       };
-      scope.addEventListener("pointerdown", onPointerDown, true);
+      const stopDown = listen(scope, "pointerdown", onPointerDown, true);
       return () => {
-        scope.removeEventListener("pointerdown", onPointerDown, true);
+        stopDown();
         if (session !== null) {
           endSession(session);
         }

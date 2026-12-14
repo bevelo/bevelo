@@ -88,7 +88,7 @@ export function loaderPrimitiveDelay(delay: number | undefined): number {
   return delayOf(delay);
 }
 
-export const loaderPrimitive = definePrimitive<
+export const loaderPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveLoaderOptions,
   PrimitiveLoaderState,
   PrimitiveLoaderApi

@@ -138,7 +138,7 @@ const settings = (options: PrimitiveScrollAreaViewOptions): Pick<State, "type" |
   stickToEnd: options.stickToEnd ?? false,
 });
 
-export const scrollAreaViewPrimitive = definePrimitive<
+export const scrollAreaViewPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveScrollAreaViewOptions,
   PrimitiveScrollAreaViewState,
   PrimitiveScrollAreaViewApi

@@ -16,6 +16,7 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
@@ -94,6 +95,7 @@ export function createRepeat(options: RepeatOptions): Repeat {
       /** The pointer and button holding the repeat; only they may end it. */
       let activePointerId: number | undefined;
       let activeButton: number | undefined;
+      let stopBlur: (() => void) | undefined;
 
       const stop = (): void => {
         if (!active) {
@@ -107,7 +109,8 @@ export function createRepeat(options: RepeatOptions): Repeat {
           timer = undefined;
         }
         sink.set(element, "data-repeat-holding", undefined);
-        view?.removeEventListener("blur", stop);
+        stopBlur?.();
+        stopBlur = undefined;
         live.delete(stop);
         activeCount -= 1;
         if (activeCount === 0) {
@@ -141,7 +144,7 @@ export function createRepeat(options: RepeatOptions): Repeat {
         activeButton = e.button;
         repeats = 0;
         sink.set(element, "data-repeat-holding", "");
-        view?.addEventListener("blur", stop);
+        stopBlur = view ? listen(view, "blur", stop) : undefined;
         live.add(stop);
         activeCount += 1;
         if (activeCount === 1) {
@@ -181,20 +184,21 @@ export function createRepeat(options: RepeatOptions): Repeat {
         }
       };
 
-      element.addEventListener("pointerdown", onPointerDown);
-      element.addEventListener("pointerup", onPointerEnd);
-      element.addEventListener("pointercancel", onPointerEnd);
-      element.addEventListener("pointerleave", onPointerEnd);
-      element.addEventListener("contextmenu", onContextMenu);
+      const stopDown = listen(element, "pointerdown", onPointerDown);
+      const stopUp = listen(element, "pointerup", onPointerEnd);
+      const stopCancel = listen(element, "pointercancel", onPointerEnd);
+      const stopLeave = listen(element, "pointerleave", onPointerEnd);
+      const stopMenu = listen(element, "contextmenu", onContextMenu);
 
       return () => {
         stop();
-        element.removeEventListener("pointerdown", onPointerDown);
-        element.removeEventListener("pointerup", onPointerEnd);
-        element.removeEventListener("pointercancel", onPointerEnd);
-        element.removeEventListener("pointerleave", onPointerEnd);
-        element.removeEventListener("contextmenu", onContextMenu);
-        view?.removeEventListener("blur", stop);
+        stopDown();
+        stopUp();
+        stopCancel();
+        stopLeave();
+        stopMenu();
+        stopBlur?.();
+        stopBlur = undefined;
         sink.restore?.();
       };
     },

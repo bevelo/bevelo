@@ -94,7 +94,7 @@ type ObserverNode = ComputedNode<any> | EffectNode;
 let active: ObserverNode | null = null;
 let batchDepth = 0;
 let flushScheduled = false;
-const pending = new Set<EffectNode>();
+const pending = /* @__PURE__ */ new Set<EffectNode>();
 
 function attachSubEdge(dep: SourceNode, edge: Link): void {
   if (edge.subLinked) {

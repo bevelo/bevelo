@@ -275,7 +275,7 @@ export function keepHiddenPanelsHidden(el: Element): void {
 }
 
 
-export const tooltipPrimitive = definePrimitive<
+export const tooltipPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTooltipOptions,
   PrimitiveTooltipState,
   PrimitiveTooltipApi

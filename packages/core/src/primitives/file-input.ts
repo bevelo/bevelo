@@ -212,7 +212,7 @@ function captureAttribute(
   return capture === false ? undefined : capture;
 }
 
-export const fileInputPrimitive = definePrimitive<
+export const fileInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveFileInputOptions,
   PrimitiveFileInputState,
   PrimitiveFileInputApi

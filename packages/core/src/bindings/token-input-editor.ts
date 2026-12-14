@@ -146,7 +146,7 @@ interface Edit {
 }
 
 // Reasons a person caused, which a trigger menu follows.
-const USER_REASONS: ReadonlySet<TokenValueChangeReason> = new Set(["input-change", "paste", "drop", "cut"]);
+const USER_REASONS: ReadonlySet<TokenValueChangeReason> = /* @__PURE__ */ new Set(["input-change", "paste", "drop", "cut"]);
 
 const NO_VALUE: TokenSegments = [];
 const isToken = (segment: TokenSegment | undefined): segment is SegmentToken =>
@@ -163,7 +163,7 @@ const unescapeHtml = (text: string): string =>
   );
 
 // A value passed back as the same array keeps its normalized form, so tokens keep their ids and hosts.
-const normalized = new WeakMap<TokenSegments, TokenSegments>();
+const normalized = /* @__PURE__ */ new WeakMap<TokenSegments, TokenSegments>();
 function normalizedOnce(value: TokenSegments): TokenSegments {
   let result = normalized.get(value);
   if (result === undefined) {

@@ -98,7 +98,7 @@ interface Drag {
   stop: () => void;
 }
 
-const KEY_STEPS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
+const KEY_STEPS = /* @__PURE__ */ new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
 
 function finite(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;

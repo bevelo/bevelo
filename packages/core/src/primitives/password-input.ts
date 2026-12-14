@@ -126,7 +126,7 @@ function targetStringValue(event: unknown): { target: { value: unknown }; text: 
   return { target: target as { value: unknown }, text: target.value };
 }
 
-export const passwordInputPrimitive = definePrimitive<
+export const passwordInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitivePasswordInputOptions,
   PrimitivePasswordInputState,
   PrimitivePasswordInputApi

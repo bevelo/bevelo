@@ -128,7 +128,7 @@ export interface ToastQueueOptions {
   readonly max?: number | undefined;
 }
 
-const closers = new WeakMap<object, (id: string, reason: ToastDismissReason, event?: Event) => boolean>();
+const closers = /* @__PURE__ */ new WeakMap<object, (id: string, reason: ToastDismissReason, event?: Event) => boolean>();
 
 /** Closes a toast for a reason, unless its `onDismiss` cancels. Returns whether it closed. */
 export function closeQueuedToast(

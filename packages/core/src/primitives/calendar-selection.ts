@@ -258,7 +258,7 @@ export function calendarDayMarks(
   };
 }
 
-const monthYearFormatters = new Map<string, Intl.DateTimeFormat>();
+const monthYearFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
 
 function monthYearFormatter(locale: string, month: "long" | "short" | "numeric"): Intl.DateTimeFormat {
   const key = `${locale}|${month}`;
@@ -298,9 +298,9 @@ export interface CalendarWeekdayLabel {
   readonly weekend: boolean;
 }
 
-const weekdayFormatters = new Map<string, Intl.DateTimeFormat>();
-const weekdayEntriesCache = new Map<string, readonly { readonly label: string; readonly name: string }[]>();
-const longDateFormatters = new Map<string, Intl.DateTimeFormat>();
+const weekdayFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
+const weekdayEntriesCache = /* @__PURE__ */ new Map<string, readonly { readonly label: string; readonly name: string }[]>();
+const longDateFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
 // 2024-01-07 is a Sunday.
 const WEEKDAY_DATES = Array.from({ length: 7 }, (_, weekday) => new Date(Date.UTC(2024, 0, 7 + weekday)));
 

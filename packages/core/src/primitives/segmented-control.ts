@@ -145,7 +145,7 @@ function itemAt(
   return index === undefined ? undefined : items[index];
 }
 
-export const segmentedControlPrimitive = definePrimitive<
+export const segmentedControlPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSegmentedControlOptions,
   PrimitiveSegmentedControlState,
   PrimitiveSegmentedControlApi

@@ -386,7 +386,7 @@ export interface PrimitiveColorPickerPadPoint {
   readonly y: number;
 }
 
-export const colorPickerPrimitive = definePrimitive<
+export const colorPickerPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveColorPickerOptions,
   PrimitiveColorPickerState,
   PrimitiveColorPickerApi

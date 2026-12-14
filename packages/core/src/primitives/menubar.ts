@@ -118,7 +118,7 @@ function isOpen(options: PrimitiveMenubarOptions, item: MenubarItem): boolean {
   return expanded !== "" && expanded === item.value;
 }
 
-export const menubarPrimitive = definePrimitive<
+export const menubarPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveMenubarOptions,
   PrimitiveMenubarState,
   PrimitiveMenubarApi

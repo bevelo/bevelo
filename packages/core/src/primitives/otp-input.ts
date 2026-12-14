@@ -139,7 +139,7 @@ function typeOf(value: OtpType | undefined): OtpType {
   return value === "alphanumeric" ? "alphanumeric" : "numeric";
 }
 
-export const otpInputPrimitive = definePrimitive<
+export const otpInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveOtpInputOptions,
   PrimitiveOtpInputState,
   PrimitiveOtpInputApi

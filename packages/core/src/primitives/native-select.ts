@@ -145,7 +145,7 @@ function markerFor(caption: Description): Description | undefined {
   return candidate;
 }
 
-export const nativeSelectPrimitive = definePrimitive<
+export const nativeSelectPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveNativeSelectOptions,
   PrimitiveNativeSelectState,
   PrimitiveNativeSelectApi

@@ -133,7 +133,7 @@ function labelDescription(state: PrimitiveFieldState): Description {
   });
 }
 
-export const fieldPrimitive = definePrimitive<
+export const fieldPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveFieldOptions,
   PrimitiveFieldState,
   PrimitiveFieldApi

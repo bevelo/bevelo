@@ -12,10 +12,10 @@ interface TextTarget {
 }
 
 /** The controls with a composition in progress. The input method owns their text until it ends. */
-const composing = new WeakSet<object>();
+const composing = /* @__PURE__ */ new WeakSet<object>();
 
 /** The controls whose typed text a controlled host has been told of and not yet answered. */
-const awaiting = new WeakSet<object>();
+const awaiting = /* @__PURE__ */ new WeakSet<object>();
 
 /** Whether the control's text is an input method's, or waits for its host, so nothing may write over it. */
 export const isTextHeld = (el: object): boolean => composing.has(el) || awaiting.has(el);

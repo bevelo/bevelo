@@ -11,6 +11,8 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
+
 /**
  * The last input that says anything about the user's hands.
  */
@@ -136,8 +138,8 @@ export function trackInputModality(
     }
   };
 
-  target?.addEventListener("keydown", onKey, true);
-  target?.addEventListener("pointerdown", onPointer, true);
+  const stopKey = target ? listen(target, "keydown", onKey, true) : undefined;
+  const stopPointer = target ? listen(target, "pointerdown", onPointer, true) : undefined;
 
   return {
     get current() {
@@ -148,8 +150,8 @@ export function trackInputModality(
       return () => listeners.delete(listener);
     },
     dispose() {
-      target?.removeEventListener("keydown", onKey, true);
-      target?.removeEventListener("pointerdown", onPointer, true);
+      stopKey?.();
+      stopPointer?.();
       listeners.clear();
     },
   };

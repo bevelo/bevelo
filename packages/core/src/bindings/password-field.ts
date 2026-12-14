@@ -25,7 +25,7 @@ interface FieldRecord {
   selection: Selection | undefined;
 }
 
-const fields = new WeakMap<PrimitivePasswordFieldApi, FieldRecord>();
+const fields = /* @__PURE__ */ new WeakMap<PrimitivePasswordFieldApi, FieldRecord>();
 
 const typeOf = (visible: boolean): string => (visible ? "text" : "password");
 

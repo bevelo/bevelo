@@ -312,7 +312,7 @@ interface NavigationRuntime {
   readonly elements: { nav: HTMLElement | null; viewport: HTMLElement | null; indicator: HTMLElement | null };
 }
 
-const runtimes = new WeakMap<object, NavigationRuntime>();
+const runtimes = /* @__PURE__ */ new WeakMap<object, NavigationRuntime>();
 
 function navigationRuntime(api: PrimitiveNavigationMenuApi, state: () => PrimitiveNavigationMenuState): NavigationRuntime {
   let runtime = runtimes.get(api);

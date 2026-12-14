@@ -13,7 +13,7 @@ export type {
 } from "./types";
 export type { AutoscrollPolicy, Axis, ItemTrack } from "./pure/geometry";
 export {
-  autoscrollVelocity, axisSize, axisStart, center, clampPoint, defaultAutoscroll, distanceBetween,
+  autoscrollVelocity, axisSize, axisStart, center, clamp, clampPoint, defaultAutoscroll, distanceBetween,
   emptyTrack, expandRect, intersection, intersectionArea, pointInPolygon, rectContains, rectsOverlap,
   samePoint, sameRect, slotAt, trackFromRects, translateRect,
 } from "./pure/geometry";

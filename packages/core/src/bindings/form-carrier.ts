@@ -76,7 +76,7 @@ export function afterFormReset(el: Element, event: Event, settle: (edited: boole
 }
 
 /** The `invalid` events of controls after the one that took focus. */
-const passedOver = new WeakSet<Event>();
+const passedOver = /* @__PURE__ */ new WeakSet<Event>();
 
 /**
  * Keeps focus on a hidden input's control when that input is the first invalid
@@ -156,7 +156,7 @@ export function bindFormCarrier(input: HTMLInputElement, hooks: FormCarrierHooks
   };
 }
 
-const controls = new WeakMap<object, HTMLElement>();
+const controls = /* @__PURE__ */ new WeakMap<object, HTMLElement>();
 
 /**
  * Records the element an instance's control renders, keyed by the instance's

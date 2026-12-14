@@ -77,11 +77,11 @@ export function normalizeTriggerText(text: string): string {
 
 // Characters after which a "word" trigger may start: the brackets and quotes
 // that open a phrase.
-const OPENERS = new Set(["(", "[", "{", '"', "'"]);
+const OPENERS = /* @__PURE__ */ new Set(["(", "[", "{", '"', "'"]);
 
 // A copy without the global or sticky flag, so testing one character never
 // depends on the last test's position.
-const stateless = new WeakMap<RegExp, RegExp>();
+const stateless = /* @__PURE__ */ new WeakMap<RegExp, RegExp>();
 function characterPattern(pattern: RegExp): RegExp {
   if (!pattern.global && !pattern.sticky) {
     return pattern;

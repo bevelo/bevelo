@@ -71,7 +71,7 @@ function groupState(options: PrimitiveButtonGroupOptions): PrimitiveButtonGroupS
   };
 }
 
-export const buttonGroupPrimitive = definePrimitive<
+export const buttonGroupPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveButtonGroupOptions,
   PrimitiveButtonGroupState,
   PrimitiveButtonGroupApi

@@ -135,7 +135,7 @@ interface DateSegmentTemplatePart {
 }
 
 const PROBE_DATE = new Date(Date.UTC(2026, 10, 2, 14, 30, 45));
-const segmentTemplates = new Map<string, readonly DateSegmentTemplatePart[]>();
+const segmentTemplates = /* @__PURE__ */ new Map<string, readonly DateSegmentTemplatePart[]>();
 
 function segmentTemplateFor(
   locale: string,

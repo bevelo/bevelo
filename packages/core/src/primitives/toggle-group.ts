@@ -199,7 +199,7 @@ function hasIcon(item: PrimitiveToggleGroupItem): boolean {
   return item.icon !== undefined && item.icon.length > 0;
 }
 
-export const toggleGroupPrimitive = definePrimitive<
+export const toggleGroupPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveToggleGroupOptions,
   PrimitiveToggleGroupState,
   PrimitiveToggleGroupApi

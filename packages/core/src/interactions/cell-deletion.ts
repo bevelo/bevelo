@@ -8,6 +8,7 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { cellBounds } from "../foundation/cells";
 import type { CellAddress, CellBounds, CellRange } from "../foundation/cells";
 import type { Cleanup } from "../signal";
@@ -133,12 +134,12 @@ export function createCellDeletion(options: CellDeletionOptions): CellDeletion {
         const keyboard = keyboardEventOf(event);
         if (keyboard !== undefined) deleteEvent(keyboard);
       };
-      scope.addEventListener("keydown", onKeyDown);
+      const stopKeyDown = listen(scope, "keydown", onKeyDown);
       let live = true;
       const cleanup = (): void => {
         if (!live) return;
         live = false;
-        scope.removeEventListener("keydown", onKeyDown);
+        stopKeyDown();
         cleanups.delete(cleanup);
         bound.delete(scope);
       };

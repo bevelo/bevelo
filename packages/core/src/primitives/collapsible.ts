@@ -174,7 +174,7 @@ function prefixOf(
   return options.id !== undefined && options.id !== "" ? options.id : state.autoId;
 }
 
-export const collapsiblePrimitive = definePrimitive<
+export const collapsiblePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCollapsibleOptions,
   PrimitiveCollapsibleState,
   PrimitiveCollapsibleApi

@@ -30,7 +30,7 @@ interface VirtualListController {
 }
 
 /** Live scrollers by primitive api, so the api can perform what it calculates. */
-const virtualListControllers = new WeakMap<PrimitiveVirtualListApi, VirtualListController>();
+const virtualListControllers = /* @__PURE__ */ new WeakMap<PrimitiveVirtualListApi, VirtualListController>();
 
 /**
  * Calls `report` in the read pass after each scroll and each box resize of

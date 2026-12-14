@@ -146,7 +146,7 @@ export type PrimitiveCarouselScrollApi = {
 };
 
 // Changes the user made, which stop rotation.
-const USER_REASONS = new Set<string>(["previous-press", "next-press", "item-press", "list-navigation", "swipe", "scroll"]);
+const USER_REASONS = /* @__PURE__ */ new Set<string>(["previous-press", "next-press", "item-press", "list-navigation", "swipe", "scroll"]);
 
 const NO_PAGES: readonly (readonly number[])[] = [];
 const NONE: readonly number[] = [];
@@ -210,7 +210,7 @@ function stepAttrs(state: PrimitiveCarouselScrollState, disabled: boolean, part:
   };
 }
 
-export const carouselScrollPrimitive = definePrimitive<
+export const carouselScrollPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCarouselScrollOptions,
   PrimitiveCarouselScrollState,
   PrimitiveCarouselScrollApi

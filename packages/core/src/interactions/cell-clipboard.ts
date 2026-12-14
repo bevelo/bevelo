@@ -9,6 +9,7 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { cellBounds, cellsToText, textToCells } from "../foundation/cells";
 import type { CellAddress, CellBounds, CellRange } from "../foundation/cells";
 import type { Cleanup } from "../signal";
@@ -226,14 +227,14 @@ export function createCellClipboard(options: CellClipboardOptions): CellClipboar
         const clipboard = clipboardEventOf(event);
         if (clipboard !== undefined) pasteEvent(clipboard);
       };
-      scope.addEventListener("copy", onCopy);
-      scope.addEventListener("paste", onPaste);
+      const stopCopy = listen(scope, "copy", onCopy);
+      const stopPaste = listen(scope, "paste", onPaste);
       let live = true;
       const cleanup = (): void => {
         if (!live) return;
         live = false;
-        scope.removeEventListener("copy", onCopy);
-        scope.removeEventListener("paste", onPaste);
+        stopCopy();
+        stopPaste();
         cleanups.delete(cleanup);
         bound.delete(scope);
       };

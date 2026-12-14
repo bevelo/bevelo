@@ -80,7 +80,7 @@ function copy(cell: CellAddress): CellAddress {
   return { row: cell.row, column: cell.column };
 }
 
-const GRID_MOVEMENT_KEYS: ReadonlySet<string> = new Set([
+const GRID_MOVEMENT_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "ArrowLeft",
   "ArrowRight",
   "ArrowUp",

@@ -150,7 +150,7 @@ function initialState(options: PrimitiveVirtualListOptions): PrimitiveVirtualLis
   return stateFor(options, 0, viewport, false);
 }
 
-export const virtualListPrimitive = definePrimitive<
+export const virtualListPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveVirtualListOptions,
   PrimitiveVirtualListState,
   PrimitiveVirtualListApi

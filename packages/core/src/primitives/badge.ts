@@ -40,7 +40,7 @@ export type PrimitiveBadgeState = {
   dot: boolean;
 };
 
-export const badgePrimitive = definePrimitive<
+export const badgePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveBadgeOptions,
   PrimitiveBadgeState
 >({

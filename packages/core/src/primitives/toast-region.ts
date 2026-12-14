@@ -14,6 +14,7 @@
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { ENDING_STYLE_ATTRIBUTE } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 import {
   activeElement,
   announce,
@@ -124,7 +125,7 @@ type ToastRegionInternals = {
   toastKeydown(event: KeyboardEvent, toastId: string): void;
 };
 
-const internals = new WeakMap<object, ToastRegionInternals>();
+const internals = /* @__PURE__ */ new WeakMap<object, ToastRegionInternals>();
 
 function internalsOf(api: object): ToastRegionInternals {
   return internals.get(api)!;
@@ -253,7 +254,7 @@ function createToastTimers(expire: (id: string) => boolean) {
 
 const ATTENTION_REASONS = ["item-hover", "focus-in", "window-blur", "page-hide"] as const;
 
-export const toastRegionPrimitive = definePrimitive<ToastRegionOptions, ToastRegionState, ToastRegionApi>({
+export const toastRegionPrimitive = /* @__PURE__ */ definePrimitive<ToastRegionOptions, ToastRegionState, ToastRegionApi>({
   name: "toast-region",
   defaults: {
     side: "bottom",
@@ -659,8 +660,7 @@ export const toastRegionPrimitive = definePrimitive<ToastRegionOptions, ToastReg
           if (typing && !/^F\d+$/iu.test(shortcut)) return;
           if (focus()) event.preventDefault();
         };
-        doc.addEventListener("keydown", onKey);
-        cleanups.push(() => doc.removeEventListener("keydown", onKey));
+        cleanups.push(listen(doc, "keydown", onKey));
         layout();
         return () => {
           for (const cleanup of cleanups) cleanup();
@@ -734,12 +734,10 @@ export const toastRegionPrimitive = definePrimitive<ToastRegionOptions, ToastReg
         mutations.observe(el, { subtree: true, childList: true, characterData: true, attributeFilter: ["class"] });
         measure();
         const onDown = (event: PointerEvent): void => startSwipe(el, toastId, event);
-        el.addEventListener("pointerdown", onDown);
-        cleanups.push(() => {
+        cleanups.push(listen(el, "pointerdown", onDown), () => {
           bound = false;
           resizes?.disconnect();
           mutations.disconnect();
-          el.removeEventListener("pointerdown", onDown);
           if (toastEls.get(toastId) === el) toastEls.delete(toastId);
         });
         layout();

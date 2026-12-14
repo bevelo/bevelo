@@ -135,7 +135,7 @@ export function formatList(
 // Building a segmenter is the expensive part and it holds no state, so one per
 // granularity lasts the module's life. `null` records a runtime without
 // `Intl.Segmenter`, so the fallback is not rediscovered on every call.
-const segmenters = new Map<"grapheme" | "word", Intl.Segmenter | null>();
+const segmenters = /* @__PURE__ */ new Map<"grapheme" | "word", Intl.Segmenter | null>();
 
 function segmenterFor(granularity: "grapheme" | "word"): Intl.Segmenter | null {
   const cached = segmenters.get(granularity);
@@ -226,7 +226,7 @@ export function paragraphs(text: string): string[] {
 // ---------------------------------------------------------------------------
 
 /** The short words a title leaves lowercase unless they start or end it. */
-const SMALL_WORDS: ReadonlySet<string> = new Set([
+const SMALL_WORDS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "a", "an", "and", "as", "at", "but", "by", "for", "in", "into", "nor", "of",
   "off", "on", "onto", "or", "over", "per", "the", "to", "up", "via", "vs", "with",
 ]);

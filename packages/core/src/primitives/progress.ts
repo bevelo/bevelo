@@ -81,7 +81,7 @@ function derive(options: PrimitiveProgressOptions): PrimitiveProgressState {
   };
 }
 
-export const progressPrimitive = definePrimitive<
+export const progressPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveProgressOptions,
   PrimitiveProgressState,
   PrimitiveProgressApi

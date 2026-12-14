@@ -67,7 +67,7 @@ function stateAt(
   return stepStateAt(index, currentIndex);
 }
 
-export const stepsPrimitive = definePrimitive<PrimitiveStepsOptions, PrimitiveStepsState>({
+export const stepsPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveStepsOptions, PrimitiveStepsState>({
   name: "steps",
   defaults: {
     items: NO_ITEMS,

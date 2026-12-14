@@ -53,7 +53,7 @@ export interface NameScope {
 
 /** Roles whose name can come from their contents, from ARIA's name-from table. The
  * rest take a name from an attribute, a label, an image's alt or a title only. */
-const NAME_FROM_CONTENTS: ReadonlySet<string> = new Set([
+const NAME_FROM_CONTENTS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "button",
   "cell",
   "checkbox",
@@ -84,7 +84,7 @@ const NAME_FROM_CONTENTS: ReadonlySet<string> = new Set([
  * wrong name, and the failure mode of an extra tag is a space the reader never
  * sees.
  */
-const BLOCK_TAGS: ReadonlySet<string> = new Set([
+const BLOCK_TAGS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "address", "article", "aside", "blockquote", "br", "dd", "details", "dialog",
   "div", "dl", "dt", "fieldset", "figcaption", "figure", "footer", "form", "h1",
   "h2", "h3", "h4", "h5", "h6", "header", "hr", "legend", "li", "main", "nav",

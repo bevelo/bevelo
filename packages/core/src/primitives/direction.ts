@@ -38,7 +38,7 @@ function normalizeDirection(value: PrimitiveDirection | undefined): PrimitiveDir
   return value === "rtl" ? "rtl" : "ltr";
 }
 
-export const directionPrimitive = definePrimitive<
+export const directionPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveDirectionOptions,
   PrimitiveDirectionState,
   PrimitiveDirectionApi
