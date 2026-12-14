@@ -131,7 +131,7 @@ const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, 
 
 // Piecewise tone anchors measured from the reference particle distribution; they shape the
 // generated noise without embedding that texture.
-const WAX_INPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.00392, 0.08235, 0.18431, 0.3098, 0.42353, 0.52157, 0.60784, 0.71373, 0.95294] as const;
+const WAX_INPUT = [0, 0, 0, 0, 0, 0.01569, 0.03137, 0.0549, 0.10588, 0.17255, 0.24314, 0.31373, 0.36863, 0.42353, 0.48627, 0.56863, 0.91765] as const;
 const WAX_OUTPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.003922, 0.03922, 0.1412, 0.2706, 0.3961, 0.5176, 0.6314, 0.7294, 0.9529] as const;
 
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
@@ -143,6 +143,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const fine = tiledNoise(size, Math.max(2, Math.round(48 * detail)), seed + 3);
   const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 8 : 6, kind === "reed" ? 3 : 2, seed + 4);
   const fibreLines = tiledNoiseXY(size, kind === "reed" ? 16 : 4, kind === "reed" ? 4 : 12, seed + 5);
+  const waxStreak = tiledNoiseXY(size, 12, 96, seed + 9);
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
   const washPhase2 = hash01(seed, 71, 8) * Math.PI * 2;
   const washPhase3 = hash01(seed, 72, 8) * Math.PI * 2;
@@ -177,21 +178,20 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const cloudyY = -centredX * twistSin + centredY * twistCos + size * 0.5;
       const cloudy = sampleNoise(fibredCloud, size, cloudyX, cloudyY) * 0.72 + sampleNoise(fibredCloud, size, size - cloudyY, cloudyX) * 0.28;
       const torn = (bands((along + 0.37) % 1, seed + 5) - 0.5) * 0.11 + (cloudy - 0.5) * 0.075 + (grain[at]! - 0.5) * 0.02 + (fine[at]! - 0.5) * 0.015;
-      const half = 0.43 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
+      const half = 0.39 + (bands((along + 0.73) % 1, seed + 9) - 0.5) * 0.05 + torn;
       const fibre = smooth(clamp01((half - Math.abs(v - centre)) * 11));
-      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.055;
-      const fibreTone = (fibreLines[at]! - 0.5) * 0.2 + (fine[at]! - 0.5) * 0.05 + (grain[at]! - 0.5) * 0.025;
-      const holes = smooth(clamp01((0.18 - (fine[at]! * 0.25 + fibreLines[at]! * 0.25 + fibredCloud[at]! * 0.5)) / 0.12));
+      const shadow = smooth(clamp01((0.72 - cloudy) / 0.45)) * 0.02;
+      const fibreTone = (fibreLines[at]! - 0.5) * 0.035 + (fine[at]! - 0.5) * 0.015 + (grain[at]! - 0.5) * 0.01;
       let groove = 0;
-      for (let grooveIndex = 0; grooveIndex < 36; grooveIndex += 1) {
+      for (let grooveIndex = 0; grooveIndex < 14; grooveIndex += 1) {
         const position = (hash01(seed, grooveIndex, 81) - 0.5) * 0.92;
         const width = 0.0015 + hash01(seed, grooveIndex, 82) * 0.004;
-        const depth = 0.03 + hash01(seed, grooveIndex, 83) * 0.15;
+        const depth = 0.012 + hash01(seed, grooveIndex, 83) * 0.055;
         const drift = (hash01(seed, grooveIndex, 84) - 0.5) * 0.035 * v;
         groove = Math.max(groove, smooth(clamp01((width - Math.abs(u - position - drift)) / width)) * depth * (0.55 + fibreLines[at]! * 0.45));
       }
       const end = 0.85 + 0.15 * smooth(clamp01((0.52 - Math.abs(u)) * 28));
-      return fibre * end * clamp01(0.91 - shadow + fibreTone - holes * 0.05 - groove);
+      return fibre * end * clamp01(0.95 - shadow + fibreTone - groove * 0.3);
     }
     if (kind === "graphite") {
       // Graphite is a small cluster of separate mineral grains. Each variant places those grains
@@ -199,19 +199,27 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       let graphite = 0;
       const grains = 4 + Math.floor(hash01(seed, 0, 41) * 3);
       for (let grainIndex = 0; grainIndex < grains; grainIndex += 1) {
-        const cx = (hash01(seed, grainIndex, 42) - 0.5) * 0.78;
-        const cy = (hash01(seed, grainIndex, 43) - 0.5) * 0.78;
-        const radius = 0.1 + hash01(seed, grainIndex, 44) * 0.14;
+        const cx = (hash01(seed, grainIndex, 42) - 0.5) * 0.52;
+        const cy = (hash01(seed, grainIndex, 43) - 0.5) * 0.52;
+        const radius = 0.09 + hash01(seed, grainIndex, 44) * 0.13;
         const wobble = (rimAt(angle + hash01(seed, grainIndex, 45) * Math.PI * 2) - 0.5) * 0.08;
         const distance = Math.hypot(u - cx, v - cy);
         const grainShape = smooth(clamp01((radius + wobble - distance) / (radius * 0.72)));
-        const strength = 0.58 + hash01(seed, grainIndex, 46) * 0.42;
+        const strength = 0.78 + hash01(seed, grainIndex, 46) * 0.22;
         const tooth = 0.66 + (fine[at]! - 0.5) * 0.38 + hash01(seed, at, grainIndex + 47) * 0.32;
         graphite = 1 - (1 - graphite) * (1 - grainShape * strength * clamp01(tooth));
       }
+      for (let satelliteIndex = 0; satelliteIndex < 4; satelliteIndex += 1) {
+        const cx = (hash01(seed, satelliteIndex, 52) - 0.5) * 1.0;
+        const cy = (hash01(seed, satelliteIndex, 53) - 0.5) * 1.0;
+        const radius = 0.045 + hash01(seed, satelliteIndex, 54) * 0.055;
+        const distance = Math.hypot(u - cx, v - cy);
+        const speck = smooth(clamp01((radius - distance) / (radius * 0.8)));
+        graphite = 1 - (1 - graphite) * (1 - speck * (0.48 + hash01(seed, satelliteIndex, 55) * 0.32));
+      }
       // Keep the measured sparse-cell distribution: mostly empty pixels, controlled mid-tones and
       // a small number of saturated grains.
-      return graphite < 0.54 ? graphite * 0.69 : 0.373 + (graphite - 0.54) * 0.58 / 0.46;
+      return clamp01((graphite < 0.54 ? graphite * 0.69 : 0.373 + (graphite - 0.54) * 0.58 / 0.46) * 1.32);
     }
     if (kind === "wax") {
       // A wax impression is a small angular patch of layered strokes, not a circular cloud.
@@ -220,24 +228,26 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const across = -u * 0.57 + v * 0.82;
       let coverage = 0;
       for (let strip = 0; strip < 7; strip += 1) {
-        const position = (strip / 6 - 0.5) * 0.46 + (hash01(seed, strip, 33) - 0.5) * 0.06;
-        const width = 0.1 + hash01(seed, strip, 34) * 0.09;
+        const position = (strip / 6 - 0.5) * 0.62 + (hash01(seed, strip, 33) - 0.5) * 0.06;
+        const width = 0.14 + hash01(seed, strip, 34) * 0.1;
         const centre = (hash01(seed, strip, 35) - 0.5) * 0.2;
         const length = 1.1 + hash01(seed, strip, 36) * 0.45;
         const wobble = (bands((along * 0.62 + strip * 0.19 + 1) % 1, seed + strip * 7) - 0.5) * 0.09;
         const sideFade = smooth(clamp01((width - Math.abs(across - position - wobble)) / (width * 0.82)));
         const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.1));
-        const strength = 0.72 + hash01(seed, strip, 37) * 0.28;
+        const centreWeight = 1 - Math.min(1, Math.abs(strip - 3) / 3) * 0.45;
+        const strength = (0.72 + hash01(seed, strip, 37) * 0.28) * centreWeight;
         coverage = 1 - (1 - coverage) * (1 - sideFade * endFade * strength);
       }
       // The reference impression is a cropped patch of broader wax strokes rather than a centred
       // clump, so pigment can reach and cross the texture boundary. Irregular broad holes supply
       // most of the dark structure.
       const broadHole = smooth(clamp01((0.55 - (broad[at]! * 0.55 + fibredCloud[at]! * 0.25 + grain[at]! * 0.2)) / 0.18));
-      const microHole = smooth(clamp01((0.36 - (fine[at]! * 0.58 + hash01(seed, at, 8) * 0.42)) / 0.2));
-      const stripGrain = 0.58 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.32;
+      const streak = sampleNoiseWrapped(waxStreak, size, (along + 0.8) * size / 1.6, (across + 0.8) * size / 1.6);
+      const microHole = smooth(clamp01((0.36 - (fine[at]! * 0.42 + streak * 0.3 + hash01(seed, at, 8) * 0.28)) / 0.2));
+      const stripGrain = 0.58 + (grain[at]! - 0.5) * 0.14 + (streak - 0.5) * 0.3 + (fine[at]! - 0.5) * 0.12 + hash01(seed, at, 3) * 0.18;
       const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 1.8) * Math.PI * 2))) / 0.12));
-      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.12) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
+      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.2) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
       return anchored(Math.pow(clamp01((wax - 0.1) / 0.85), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
@@ -348,18 +358,19 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
     const size = 512;
     const broad = tiledNoise(size, 5, kind === "crayonMask" ? 510 : 610);
     const middle = tiledNoise(size, kind === "crayonMask" ? 31 : 21, kind === "crayonMask" ? 511 : 611);
-    const fine = tiledNoise(size, kind === "crayonMask" ? 117 : 83, kind === "crayonMask" ? 512 : 612);
-    const ridgeA = tiledNoiseXY(size, 8, 12, 613);
-    const ridgeB = tiledNoiseXY(size, 10, 7, 614);
-    const hatchA = tiledNoiseXY(size, 4, 104, 615);
-    const hatchB = tiledNoiseXY(size, 5, 128, 616);
-    const hatchC = tiledNoiseXY(size, 88, 6, 619);
+    const fine = tiledNoise(size, kind === "crayonMask" ? 192 : 211, kind === "crayonMask" ? 512 : 612);
+    const ridgeA = tiledNoiseXY(size, 16, 24, 613);
+    const ridgeB = tiledNoiseXY(size, 20, 14, 614);
+    const hatchA = tiledNoiseXY(size, 4, 220, 615);
+    const hatchB = tiledNoiseXY(size, 5, 240, 616);
+    const hatchC = tiledNoiseXY(size, 180, 6, 619);
+    const hatchD = tiledNoiseXY(size, 220, 5, 620);
     let crayonPits: Float32Array | undefined;
     let crayonInputs: readonly number[] = CRAYON_MASK_OUTPUT;
     if (kind === "crayonMask") {
       crayonPits = new Float32Array(size * size);
       for (let index = 0; index < crayonPits.length; index += 1) {
-        const granular = broad[index]! * 0.12 + middle[index]! * 0.26 + fine[index]! * 0.42 + hash01(514, index) * 0.2;
+        const granular = broad[index]! * 0.17 + middle[index]! * 0.18 + fine[index]! * 0.5 + hash01(514, index) * 0.1;
         crayonPits[index] = granular;
       }
       crayonInputs = quantileAnchors(crayonPits, CRAYON_MASK_OUTPUT.length);
@@ -380,15 +391,16 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
           const ridge2 = rotatedAt(ridgeB, -0.86, x, y);
           const ridge3 = rotatedAt(ridgeA, 1.28, x, y);
           const gouge =
-            (1 - smooth(clamp01((Math.abs(ridge1 - 0.52) - 0.012) / 0.05))) * 0.48 +
-            (1 - smooth(clamp01((Math.abs(ridge2 - 0.48) - 0.01) / 0.042))) * 0.34 +
-            (1 - smooth(clamp01((Math.abs(ridge3 - 0.56) - 0.008) / 0.036))) * 0.18;
+            (1 - smooth(clamp01((Math.abs(ridge1 - 0.52) - 0.004) / 0.025))) * 0.45 +
+            (1 - smooth(clamp01((Math.abs(ridge2 - 0.48) - 0.003) / 0.02))) * 0.35 +
+            (1 - smooth(clamp01((Math.abs(ridge3 - 0.56) - 0.002) / 0.018))) * 0.25;
           const fibre1 = rotatedAt(hatchA, 0.1, x, y);
           const fibre2 = rotatedAt(hatchB, -0.16, x, y);
           const fibre3 = rotatedAt(hatchC, 0.82, x, y);
-          const cross = fibre1 * 0.36 + fibre2 * 0.34 + fibre3 * 0.3;
-          const peak = Math.max(fibre1, fibre2, fibre3);
-          reedRaw[at] = cross * 0.36 + peak * 0.14 + fine[at]! * 0.12 + broad[at]! * 0.12 + hash01(617, at) * 0.22 - gouge * 0.34;
+          const fibre4 = rotatedAt(hatchD, -0.05, x, y);
+          const cross = fibre1 * 0.12 + fibre2 * 0.12 + fibre3 * 0.2 + fibre4 * 0.5;
+          const peak = Math.max(fibre1, fibre2, fibre3, fibre4);
+          reedRaw[at] = cross * 0.25 + peak * 0.08 + fine[at]! * 0.3 + broad[at]! * 0.12 + hash01(617, at) * 0.15 - gouge * 0.55;
         }
       }
       reedInputs = quantileAnchors(reedRaw, REED_MASK_OUTPUT.length);

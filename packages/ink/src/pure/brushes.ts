@@ -249,7 +249,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 2,
     paint: {
       kind: "stamped", texture: "graphite", spacing: 0,
-      radiusSpacing: { base: 0.74, response: piecewise("velocity", [1, 8], [1, 0.1], [0, 1, 0, 1]) },
+      radiusSpacing: { base: 0.6, response: piecewise("velocity", [1, 8], [1, 0.1], [0, 1, 0, 1]) },
       alpha: 1, scatter: 0, stretch: 1, variants: 16, spin: "random",
     },
     dynamics: {
@@ -265,9 +265,9 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 2,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.7,
     paint: {
-      kind: "stamped", texture: "wax", spacing: 0.042,
+      kind: "stamped", texture: "wax", spacing: 0.038,
       alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
       mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 250, movement: 1 },
     },
@@ -294,7 +294,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   calligraphy: {
     id: "calligraphy", label: "Calligraphy", sizes: [5, 12, 18, 29, 40], defaultSize: 29, widthScale: 2.05,
     paint: {
-      kind: "stamped", texture: "reed", spacing: 0.054,
+      kind: "stamped", texture: "reed", spacing: 0.027,
       alpha: 1, scatter: 0, stretch: 0.1195652112364769, variants: 6, particleBlend: "add", spin: "user",
       mask: { texture: "reedMask", depth: 0.9252716898918152, scale: 28.40769958496094, scaleConstant: 390.6250305175781, movement: 0.01012447196990252 },
     },
@@ -312,7 +312,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
       ],
       azimuth: [bezier("inkAzimuth", [0, Math.PI * 2], REED_AZIMUTH, { combine: "multiply" })],
     },
-    baseAlpha: 1, blend: "multiply", defaultOpacity: 1,
+    baseAlpha: 1, blend: "multiply", defaultOpacity: 0.9,
     taper: { start: 0, end: 0 }, smoothing: 0.55, inputSmoothing: { stylus: 10.44608688354492, touch: 11.57304382324219, velocity: 0.02418478392064571 },
     animation: { duration: 0.07336956262588501, sizeDelta: -0.09239131212234497 },
   },
