@@ -1,6 +1,5 @@
 // Query-only client: cache entries, defaults, dehydration, and platform drivers.
 import { hashQueryKeyByOptions, keyStartsWith, serializeKey } from "../pure/key";
-import { isEntryStale } from "../pure/policy";
 import type {
   BivariantFn,
   CancelOptions,
@@ -21,14 +20,8 @@ import type {
   ResetQueryFilters,
   SetDataOptions,
 } from "../pure/types";
-import { QueryCache, type FetchCallOptions } from "./cache/query";
-import type { CacheRuntimeEnv } from "./cache/shared";
-import {
-  createGlobalBatchScheduler,
-  createGlobalFocusSignal,
-  createGlobalOnlineSignal,
-  createSystemClock,
-} from "./drivers";
+import { QueryCache, type QueryEntry, type FetchCallOptions } from "./cache/query";
+import { defaultEnv, type CacheRuntimeEnv } from "./cache/shared";
 import type { BatchScheduler, ClockDriver, SignalSource } from "./drivers";
 
 export interface QueryDefaultOptions {
@@ -89,48 +82,55 @@ export class QueryCoreClient implements QueryClientLike {
   readonly #env: CacheRuntimeEnv;
   protected defs: QueryDefaultOptions;
   readonly #qDefs = new Map<string, DefaultEntry<Partial<QuerySpec<unknown, unknown, unknown, QueryKey>>>>();
-  readonly #onAct: ((activity: QueryActivity) => void) | undefined;
-  #act: QueryActivity = { fetching: 0, mutating: 0 };
   #mounts = 0;
-  #unFocus: (() => void) | undefined;
-  #unOnline: (() => void) | undefined;
+  #unsub: (() => void) | undefined;
 
   constructor(config: QueryCoreClientConfig = {}) {
     this.defs = config.defaultOptions ?? {};
-    this.#onAct = config.onActivityChange;
+    const onAct = config.onActivityChange;
+    let act: QueryActivity | undefined;
+    const base = defaultEnv();
     this.#env = {
-      clock: config.clock ?? createSystemClock(),
-      focus: config.focus ?? createGlobalFocusSignal(),
-      online: config.online ?? createGlobalOnlineSignal(),
-      scheduler: config.scheduler ?? createGlobalBatchScheduler(),
-      onActivity: () => this.#notifyAct(),
+      clock: config.clock ?? base.clock,
+      focus: config.focus ?? base.focus,
+      online: config.online ?? base.online,
+      scheduler: config.scheduler ?? base.scheduler,
+      ...(onAct
+        ? {
+            onActivity: () => {
+              const fetching = this.isFetching();
+              const mutating = this.isMutating();
+              if (!act || fetching !== act.fetching || mutating !== act.mutating) {
+                onAct((act = { fetching, mutating }));
+              }
+            },
+          }
+        : {}),
     };
     this.#qc = config.queryCache ?? new QueryCache({}, this.#env);
     this.#qc.bindRuntime(this.#env, this);
   }
 
-  #notifyAct(): void {
-    if (!this.#onAct) return;
-    const fetching = this.isFetching();
-    const mutating = this.isMutating();
-    if (fetching !== this.#act.fetching || mutating !== this.#act.mutating) {
-      this.#act = { fetching, mutating };
-      this.#onAct(this.#act);
-    }
+  getRuntimeEnv(): CacheRuntimeEnv {
+    return this.#env;
   }
 
-  getRuntimeEnv = () => this.#env;
-  getQueryCache = () => this.#qc;
-  getDefaultOptions = () => this.defs;
+  getQueryCache(): QueryCache {
+    return this.#qc;
+  }
 
-  setDefaultOptions(options: QueryDefaultOptions): void {
+  getDefaultOptions(): QueryDefaultOptions {
+    return this.defs;
+  }
+
+  setDefaultOptions(options: QueryDefaultOptions) {
     this.defs = options;
   }
 
   setQueryDefaults(
     queryKey: QueryKey,
     options: Partial<Omit<QuerySpec<unknown, unknown, unknown, QueryKey>, "queryKey">>,
-  ): void {
+  ) {
     this.#qDefs.set(serializeKey(queryKey), { queryKey, defaultOptions: options });
   }
 
@@ -158,55 +158,68 @@ export class QueryCoreClient implements QueryClientLike {
     if (merged.queryHash === undefined && merged.queryKeyHashFn === undefined) return merged;
     return {
       ...merged,
-      ...(merged.queryHash === undefined ? { queryHash: hashQueryKeyByOptions(merged.queryKey, merged) } : {}),
+      queryHash: merged.queryHash ?? hashQueryKeyByOptions(merged.queryKey, merged),
       _defaulted: true,
     };
   }
 
-  mount(): void {
+  mount() {
     this.#mounts += 1;
     if (this.#mounts !== 1) return;
-    this.#unFocus = this.#env.focus.subscribe(() => {
+    const uF = this.#env.focus.subscribe(() => {
       if (this.#env.focus.get()) this.#qc.onFocus();
     });
-    this.#unOnline = this.#env.online.subscribe(() => {
+    const uO = this.#env.online.subscribe(() => {
       if (this.#env.online.get()) {
         this.#qc.onOnline();
         this.onOnlineExtra();
       }
     });
+    this.#unsub = () => {
+      uF();
+      uO();
+    };
   }
 
   /** Called on a reconnect; a full client resumes paused mutations here. */
-  protected onOnlineExtra(): void {}
+  protected onOnlineExtra() {}
 
-  unmount(): void {
+  unmount() {
     this.#mounts = Math.max(0, this.#mounts - 1);
     if (this.#mounts === 0) {
-      this.#unFocus?.();
-      this.#unFocus = undefined;
-      this.#unOnline?.();
-      this.#unOnline = undefined;
+      this.#unsub?.();
+      this.#unsub = undefined;
     }
   }
 
-  clear(): void {
+  clear() {
     this.#qc.clear();
   }
 
-  dispose(): void {
+  dispose() {
     this.clear();
     this.#mounts = 0;
-    this.#unFocus?.();
-    this.#unFocus = undefined;
-    this.#unOnline?.();
-    this.#unOnline = undefined;
+    this.#unsub?.();
+    this.#unsub = undefined;
+  }
+
+  #entryOf<TData, TError, TKey extends QueryKey>(queryKey: TKey): QueryEntry<TData, TError, TKey> | undefined {
+    const options = this.defaultQueryOptions({ queryKey });
+    return this.#qc.get<TData, TError, TKey>(options.queryHash ?? hashQueryKeyByOptions(queryKey, options));
+  }
+
+  #forEachMatched(filter: QueryFilter | undefined, visit: (entry: QueryEntry<unknown, unknown>) => void): readonly QueryEntry<unknown, unknown>[] {
+    const matched = this.#qc.findAll(filter);
+    if (matched.length > 0) {
+      this.#env.scheduler.batch(() => {
+        for (const entry of matched) visit(entry);
+      });
+    }
+    return matched;
   }
 
   getQueryData<TKey extends QueryKey, TData = DataOfKey<TKey>>(queryKey: TKey): TData | undefined {
-    const options = this.defaultQueryOptions({ queryKey });
-    const hash = options.queryHash ?? hashQueryKeyByOptions(queryKey, options);
-    return this.#qc.get<TData, unknown>(hash)?.state.data;
+    return this.#entryOf<TData, unknown, TKey>(queryKey)?.state.data;
   }
 
   getQueriesData<TData = unknown>(filter?: QueryFilter): readonly (readonly [QueryKey, TData | undefined])[] {
@@ -219,8 +232,7 @@ export class QueryCoreClient implements QueryClientLike {
     options?: SetDataOptions,
   ): TData | undefined {
     const entry = this.#qc.build(this.defaultQueryOptions<TData, unknown, TData, TKey>({ queryKey }));
-    const next =
-      typeof updater === "function" ? (updater as (p: TData | undefined) => TData | undefined)(entry.state.data) : updater;
+    const next = applyUpdater(updater, entry.state.data);
     return next === undefined ? entry.state.data : entry.setData(next, options?.updatedAt);
   }
 
@@ -229,25 +241,19 @@ export class QueryCoreClient implements QueryClientLike {
     updater: TData | undefined | ((oldData: TData | undefined) => TData | undefined),
     options?: SetDataOptions,
   ): readonly (readonly [QueryKey, TData | undefined])[] {
-    const matched = this.#qc.findAll(filter);
-    return this.#env.scheduler.batch(() =>
-      matched.map((e) => {
-        const next =
-          typeof updater === "function"
-            ? (updater as (p: TData | undefined) => TData | undefined)(e.state.data as TData | undefined)
-            : updater;
-        if (next !== undefined) e.setData(next, options?.updatedAt);
-        return [e.queryKey, e.state.data as TData | undefined] as const;
-      }),
-    );
+    const out: (readonly [QueryKey, TData | undefined])[] = [];
+    this.#forEachMatched(filter, (e) => {
+      const next = applyUpdater(updater, e.state.data as TData | undefined);
+      if (next !== undefined) e.setData(next, options?.updatedAt);
+      out.push([e.queryKey, e.state.data as TData | undefined]);
+    });
+    return out;
   }
 
   getQueryState<TKey extends QueryKey, TData = DataOfKey<TKey>, TError = ErrorOfKey<TKey>>(
     queryKey: TKey,
   ): QueryEntryState<TData, TError> | undefined {
-    const options = this.defaultQueryOptions({ queryKey });
-    const hash = options.queryHash ?? hashQueryKeyByOptions(queryKey, options);
-    return this.#qc.get<TData, TError>(hash)?.state;
+    return this.#entryOf<TData, TError, TKey>(queryKey)?.state;
   }
 
   async fetchQuery<
@@ -261,18 +267,9 @@ export class QueryCoreClient implements QueryClientLike {
   ): Promise<TQueryFnData> {
     const defaulted = this.defaultQueryOptions(options);
     const entry = this.#qc.build(defaulted);
-    if (
-      !isEntryStale(
-        entry.state,
-        defaulted.staleTime,
-        this.#env.clock.now(),
-        entry,
-      ) &&
-      entry.state.data !== undefined
-    ) {
-      return entry.state.data;
-    }
-    return await entry.fetch(defaulted, fetchOptions);
+    return !entry.isStale(defaulted.staleTime) && entry.state.data !== undefined
+      ? entry.state.data
+      : await entry.fetch(defaulted, fetchOptions);
   }
 
   async ensureQueryData<
@@ -290,7 +287,7 @@ export class QueryCoreClient implements QueryClientLike {
       if (options.revalidateIfStale && entry.isStale(options.staleTime)) void this.prefetchQuery(options);
       return entry.state.data;
     }
-    return await this.fetchQuery(options);
+    return this.fetchQuery(options);
   }
 
   prefetchQuery<
@@ -303,29 +300,15 @@ export class QueryCoreClient implements QueryClientLike {
   }
 
   invalidateQueries(filter?: InvalidateQueryFilters, options?: InvalidateOptions): Promise<void> {
-    const matched = this.#qc.findAll(filter);
-    if (matched.length > 0) {
-      this.#env.scheduler.batch(() => {
-        for (const entry of matched) entry.invalidate();
-      });
-    }
+    const matched = this.#forEachMatched(filter, (entry) => entry.invalidate());
     const refetchType = filter?.refetchType ?? "active";
     if (refetchType === "none") return Promise.resolve();
-    if (filter?.type !== undefined && filter.type !== "all" && filter.type !== refetchType) {
-      return this.refetchQueries({ ...filter, type: refetchType }, options);
-    }
+    const list =
+      filter?.type !== undefined && filter.type !== "all" && filter.type !== refetchType
+        ? this.#qc.findAll({ ...filter, type: refetchType })
+        : matched.filter((e) => refetchType === "all" || (refetchType === "active") === (e.observerCount > 0));
     const cancelRefetch = options?.cancelRefetch ?? true;
-    const results: Promise<unknown>[] = [];
-    for (const entry of matched) {
-      if (
-        refetchType === "all" ||
-        (refetchType === "active" && entry.watcherCount > 0) ||
-        (refetchType === "inactive" && entry.watcherCount === 0)
-      ) {
-        results.push(entry.fetch(undefined, { cancelRefetch }));
-      }
-    }
-    return settleAll(results, options?.throwOnError);
+    return settleAll(list.map((e) => e.fetch(undefined, { cancelRefetch })), options?.throwOnError);
   }
 
   refetchQueries(filter?: RefetchQueryFilters, options?: RefetchOptions): Promise<void> {
@@ -336,44 +319,30 @@ export class QueryCoreClient implements QueryClientLike {
     );
   }
 
-  async cancelQueries(filter?: QueryFilter, options?: CancelOptions): Promise<void> {
-    const matched = this.#qc.findAll(filter);
-    if (matched.length > 0) {
-      this.#env.scheduler.batch(() => {
-        for (const entry of matched) entry.cancel(options);
-      });
-    }
+  async cancelQueries(filter?: QueryFilter, options?: CancelOptions) {
+    this.#forEachMatched(filter, (entry) => entry.cancel(options));
   }
 
-  removeQueries(filter?: QueryFilter): void {
-    const matched = this.#qc.findAll(filter);
-    if (matched.length > 0) {
-      this.#env.scheduler.batch(() => {
-        for (const entry of matched) this.#qc.remove(entry);
-      });
-    }
+  removeQueries(filter?: QueryFilter) {
+    this.#forEachMatched(filter, (entry) => this.#qc.remove(entry));
   }
 
-  resetQueries(filter?: ResetQueryFilters, options?: ResetOptions): Promise<void> {
-    const matched = this.#qc.findAll(filter);
-    if (matched.length === 0) return Promise.resolve();
+  resetQueries(filter?: ResetQueryFilters, options?: ResetOptions) {
     const fetches: Promise<unknown>[] = [];
     const cancelRefetch = options?.cancelRefetch ?? true;
-    this.#env.scheduler.batch(() => {
-      for (const entry of matched) {
-        entry.reset();
-        if (entry.isActive()) fetches.push(entry.fetch(undefined, { cancelRefetch }));
-      }
+    this.#forEachMatched(filter, (entry) => {
+      entry.reset();
+      if (entry.isActive()) fetches.push(entry.fetch(undefined, { cancelRefetch }));
     });
     return settleAll(fetches, options?.throwOnError);
   }
 
-  isFetching(filter?: QueryFilter): number {
+  isFetching(filter?: QueryFilter) {
     return filter === undefined ? this.#qc.fetchingCount : this.#qc.findAll({ ...filter, fetchPhase: "fetching" }).length;
   }
 
   /** A query-only client never has mutations; the full client overrides this. */
-  isMutating(_filter?: MutationFilter): number {
+  isMutating(_filter?: MutationFilter) {
     return 0;
   }
 }
@@ -381,4 +350,11 @@ export class QueryCoreClient implements QueryClientLike {
 /** Convenience factory creating a configured `QueryCoreClient` instance. */
 export function createQueryCoreClient(config?: QueryCoreClientConfig): QueryCoreClient {
   return new QueryCoreClient(config);
+}
+
+function applyUpdater<TData>(
+  updater: TData | undefined | ((oldData: TData | undefined) => TData | undefined),
+  current: TData | undefined,
+): TData | undefined {
+  return typeof updater === "function" ? (updater as (p: TData | undefined) => TData | undefined)(current) : updater;
 }

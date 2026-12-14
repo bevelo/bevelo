@@ -1,7 +1,7 @@
 // The engine store: a reducer behind get/subscribe that notifies only on a new state reference.
 
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createStore, notifyListeners } from "../src/pure/store";
+import { createStore, notifyEach, notifyListeners } from "../src/pure/store";
 
 type Event = { type: "add"; by: number } | { type: "noop" } | { type: "same-shape" };
 
@@ -118,5 +118,27 @@ describe("notifyListeners", () => {
     });
     notifyListeners(singleSet);
     expect(calls).toEqual(["first", "solo"]);
+  });
+});
+
+describe("notifyEach", () => {
+  it("visits 0, 1, and N items safely across mid-iteration mutations", () => {
+    const empty = new Set<number>();
+    const visited: number[] = [];
+    notifyEach(empty, (n) => visited.push(n));
+    expect(visited).toEqual([]);
+
+    notifyEach(new Set([7]), (n) => visited.push(n));
+    expect(visited).toEqual([7]);
+
+    const items = new Set([1, 2, 3]);
+    notifyEach(items, (n) => {
+      visited.push(n);
+      if (n === 1) {
+        items.delete(2);
+        items.add(4);
+      }
+    });
+    expect(visited).toEqual([7, 1, 3]);
   });
 });

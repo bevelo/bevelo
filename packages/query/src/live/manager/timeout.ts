@@ -7,39 +7,30 @@ export interface TimeoutProvider {
   clearInterval(id: ReturnType<typeof setInterval> | undefined): void;
 }
 
-const defaultTimeoutProvider: TimeoutProvider = {
-  setTimeout: (cb, delay) => globalThis.setTimeout(cb, delay),
-  clearTimeout: (id) => {
-    if (id !== undefined) globalThis.clearTimeout(id);
-  },
-  setInterval: (cb, delay) => globalThis.setInterval(cb, delay),
-  clearInterval: (id) => {
-    if (id !== undefined) globalThis.clearInterval(id);
-  },
-};
-
 export class TimeoutManager {
-  #provider: TimeoutProvider = defaultTimeoutProvider;
+  #provider: TimeoutProvider | undefined;
 
-  setTimeoutProvider(provider: TimeoutProvider): void {
+  setTimeoutProvider(provider: TimeoutProvider) {
     this.#provider = provider;
   }
 
-  setTimeout(callback: () => void, delay: number): ReturnType<typeof setTimeout> {
-    return this.#provider.setTimeout(callback, delay);
+  setTimeout(callback: () => void, delay: number) {
+    return this.#provider ? this.#provider.setTimeout(callback, delay) : setTimeout(callback, delay);
   }
 
-  clearTimeout(id: ReturnType<typeof setTimeout> | undefined): void {
-    this.#provider.clearTimeout(id);
+  clearTimeout(id: ReturnType<typeof setTimeout> | undefined) {
+    if (this.#provider) this.#provider.clearTimeout(id);
+    else clearTimeout(id);
   }
 
-  setInterval(callback: () => void, delay: number): ReturnType<typeof setInterval> {
-    return this.#provider.setInterval(callback, delay);
+  setInterval(callback: () => void, delay: number) {
+    return this.#provider ? this.#provider.setInterval(callback, delay) : setInterval(callback, delay);
   }
 
-  clearInterval(id: ReturnType<typeof setInterval> | undefined): void {
-    this.#provider.clearInterval(id);
+  clearInterval(id: ReturnType<typeof setInterval> | undefined) {
+    if (this.#provider) this.#provider.clearInterval(id);
+    else clearInterval(id);
   }
 }
 
-export const timeoutManager = new TimeoutManager();
+export const timeoutManager = /* @__PURE__ */ new TimeoutManager();

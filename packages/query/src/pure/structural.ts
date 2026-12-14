@@ -17,66 +17,39 @@ function keepEqualInner<T>(
   seen: WeakSet<object> | undefined,
 ): T {
   if (Object.is(prev, next)) return next;
-  if (depth > 32 && next !== null && typeof next === "object") {
+  if (typeof prev !== "object" || typeof next !== "object" || prev === null || next === null) return next;
+  const isArr = Array.isArray(prev) && Array.isArray(next);
+  if (!isArr && (!isPlainObject(prev) || !isPlainObject(next))) return next;
+  if (depth > 32) {
     seen ??= new WeakSet();
     if (seen.has(next)) return next;
     seen.add(next);
   }
-
-  const prevArray = Array.isArray(prev);
-  const nextArray = Array.isArray(next);
-
-  if (prevArray && nextArray) {
-    const pArr = prev as readonly unknown[];
-    const nArr = next as readonly unknown[];
-    const len = nArr.length;
-    let copy: unknown[] | undefined = pArr.length === len ? undefined : [];
-    for (let i = 0; i < len; i += 1) {
-      const prevItem = i < pArr.length ? pArr[i] : undefined;
-      const child = keepEqualInner(prevItem, nArr[i], depth + 1, seen);
-      if (copy !== undefined) {
-        copy.push(child);
-      } else if (!Object.is(child, pArr[i])) {
-        copy = pArr.slice(0, i);
-        copy.push(child);
-      }
-    }
-    return (copy ?? pArr) as unknown as T;
-  }
-
-  if (!prevArray && !nextArray && isPlainObject(prev) && isPlainObject(next)) {
-    const pObj = prev as Record<string, unknown>;
-    const nObj = next as Record<string, unknown>;
-    let pCount = 0;
-    for (const k in pObj) {
-      if (Object.hasOwn(pObj, k)) pCount += 1;
-    }
-    let nCount = 0;
-    for (const k in nObj) {
-      if (Object.hasOwn(nObj, k)) nCount += 1;
-    }
-    let result: Record<string, unknown> | undefined = pCount === nCount ? undefined : {};
-
-    for (const k in nObj) {
-      if (!Object.hasOwn(nObj, k)) continue;
-      const hasPrev = Object.hasOwn(pObj, k);
-      const merged = hasPrev ? keepEqualInner(pObj[k], nObj[k], depth + 1, seen) : nObj[k];
-      if (result !== undefined) {
-        result[k] = merged;
-      } else if (!hasPrev || !Object.is(merged, pObj[k])) {
-        result = {};
-        for (const prevK in nObj) {
-          if (prevK === k) break;
-          if (Object.hasOwn(nObj, prevK)) result[prevK] = pObj[prevK];
+  const pKeys = isArr ? (prev as readonly unknown[]) : Object.keys(prev);
+  const nKeys = isArr ? (next as unknown as readonly unknown[]) : Object.keys(next);
+  const pLen = pKeys.length;
+  const nLen = nKeys.length;
+  type Bag = Record<string | number, unknown>;
+  const pa = prev as Bag;
+  const pb = next as Bag;
+  let out: Bag | undefined = pLen === nLen ? undefined : ((isArr ? [] : {}) as Bag);
+  for (let i = 0; i < nLen; i += 1) {
+    const k = isArr ? i : (nKeys[i] as string);
+    const hasPrev = isArr ? i < pLen : Object.hasOwn(pa, k);
+    const merged = hasPrev ? keepEqualInner(pa[k], pb[k], depth + 1, seen) : pb[k];
+    if (out === undefined) {
+      if (hasPrev && Object.is(merged, pa[k])) continue;
+      out = (isArr ? (prev as readonly unknown[]).slice(0, i) : {}) as Bag;
+      if (!isArr) {
+        for (let j = 0; j < i; j += 1) {
+          const pk = nKeys[j] as string;
+          out[pk] = pa[pk];
         }
-        result[k] = merged;
       }
     }
-
-    return (result ?? prev) as T;
+    out[k] = merged;
   }
-
-  return next;
+  return (out ?? prev) as T;
 }
 
 /** Recursively preserves equal subtrees between `prev` and `next`. */

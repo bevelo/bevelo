@@ -1,53 +1,41 @@
 // Notification batching singleton for coalescing subscriber callbacks.
 
-const DEFAULT_NOTIFY = (fn: () => void): void => fn();
-const DEFAULT_BATCH_NOTIFY = (fn: () => void): void => fn();
-const DEFAULT_SCHEDULE = (cb: () => void): void => {
+const noopWrap = (fn: () => void) => fn();
+const DEFAULT_SCHEDULE = (cb: () => void) => {
   setTimeout(cb, 0);
 };
 
 export class NotifyManager {
   #queue: (() => void)[] = [];
   #depth = 0;
-  #notifyFn: (fn: () => void) => void = DEFAULT_NOTIFY;
-  #batchNotifyFn: (fn: () => void) => void = DEFAULT_BATCH_NOTIFY;
+  #notifyFn: (fn: () => void) => void = noopWrap;
+  #batchNotifyFn: (fn: () => void) => void = noopWrap;
   #scheduleFn: (cb: () => void) => void = DEFAULT_SCHEDULE;
-  #customSchedule = false;
 
-  setNotifyFunction(fn: (callback: () => void) => void): void {
+  setNotifyFunction(fn: (callback: () => void) => void) {
     this.#notifyFn = fn;
   }
 
-  setBatchNotifyFunction(fn: (callback: () => void) => void): void {
+  setNotifyWrapper(fn: (callback: () => void) => void) {
+    this.#notifyFn = fn;
+  }
+
+  setBatchNotifyFunction(fn: (callback: () => void) => void) {
     this.#batchNotifyFn = fn;
   }
 
-  setScheduler(fn: (callback: () => void) => void): void {
+  setScheduler(fn: (callback: () => void) => void) {
     this.#scheduleFn = fn;
-    this.#customSchedule = true;
   }
 
-  reset(): void {
-    this.#notifyFn = DEFAULT_NOTIFY;
-    this.#batchNotifyFn = DEFAULT_BATCH_NOTIFY;
+  reset() {
+    this.#notifyFn = noopWrap;
+    this.#batchNotifyFn = noopWrap;
     this.#scheduleFn = DEFAULT_SCHEDULE;
-    this.#customSchedule = false;
   }
 
-  wrapNotify(callback: () => void): void {
+  wrapNotify(callback: () => void) {
     this.#notifyFn(callback);
-  }
-
-  wrapBatch(callback: () => void): void {
-    this.#batchNotifyFn(callback);
-  }
-
-  hasCustomScheduler(): boolean {
-    return this.#customSchedule;
-  }
-
-  scheduleWithCustom(callback: () => void): void {
-    this.#scheduleFn(callback);
   }
 
   batch<T>(callback: () => T): T {
@@ -58,36 +46,30 @@ export class NotifyManager {
         result = callback();
       } finally {
         this.#depth -= 1;
-        if (this.#depth === 0) this.#flush();
+        if (this.#depth === 0 && this.#queue.length > 0) {
+          const original = this.#queue;
+          this.#queue = [];
+          this.#scheduleFn(() => {
+            this.#batchNotifyFn(() => {
+              for (const fn of original) this.#notifyFn(fn);
+            });
+          });
+        }
       }
     });
     return result;
   }
 
-  batchCalls<TArgs extends readonly unknown[]>(callback: (...args: TArgs) => void): (...args: TArgs) => void {
+  batchCalls<TArgs extends readonly unknown[]>(callback: (...args: TArgs) => void) {
     return (...args: TArgs) => {
       this.schedule(() => callback(...args));
     };
   }
 
-  schedule(callback: () => void): void {
-    if (this.#depth > 0) {
-      this.#queue.push(callback);
-      return;
-    }
-    this.#scheduleFn(() => this.#notifyFn(callback));
-  }
-
-  #flush(): void {
-    const original = this.#queue;
-    if (original.length === 0) return;
-    this.#queue = [];
-    this.#scheduleFn(() => {
-      this.#batchNotifyFn(() => {
-        for (const fn of original) this.#notifyFn(fn);
-      });
-    });
+  schedule(callback: () => void) {
+    if (this.#depth > 0) this.#queue.push(callback);
+    else this.#scheduleFn(() => this.#notifyFn(callback));
   }
 }
 
-export const notifyManager = new NotifyManager();
+export const notifyManager = /* @__PURE__ */ new NotifyManager();

@@ -18,7 +18,7 @@ export {
   samePoint, sameRect, slotAt, trackFromRects, translateRect,
 } from "./pure/geometry";
 export type { ReadableStore, Store } from "./pure/store";
-export { createStore, notifyListeners } from "./pure/store";
+export { createStore, notifyEach, notifyListeners } from "./pure/store";
 export { deepEqualPlain, shallowEqualArray, shallowEqualRecord } from "./pure/equal";
 export { listen } from "./events";
 export type { Scroller, TrackSource } from "./scroll";

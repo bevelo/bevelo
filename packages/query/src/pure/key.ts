@@ -15,95 +15,35 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return proto === Object.prototype || proto === null;
 }
 
-function normalizeForKey(val: unknown): unknown {
-  if (val === null || typeof val !== "object") return val;
-
-  if (Array.isArray(val)) {
-    const len = val.length;
-    let copy: unknown[] | undefined;
-    for (let i = 0; i < len; i += 1) {
-      const item = val[i];
-      const next = normalizeForKey(item);
-      if (copy !== undefined) {
-        copy.push(next);
-      } else if (!Object.is(next, item)) {
-        copy = val.slice(0, i);
-        copy.push(next);
-      }
-    }
-    return copy ?? val;
-  }
-
+function sortObjectReplacer(_key: string, val: unknown): unknown {
   if (!isPlainObject(val)) return val;
-
-  const keys = Object.keys(val);
-  const len = keys.length;
-  if (len === 0) return val;
-  let sorted = true;
-  for (let i = 1; i < len; i += 1) {
-    if (keys[i - 1]! > keys[i]!) {
-      sorted = false;
-      break;
-    }
-  }
-  if (!sorted) keys.sort();
-  let out: Record<string, unknown> | undefined;
-  for (let i = 0; i < len; i += 1) {
-    const k = keys[i]!;
-    const v = val[k];
-    const next = normalizeForKey(v);
-    if (out !== undefined) {
-      out[k] = next;
-    } else if (!sorted || !Object.is(next, v)) {
-      out = {};
-      for (let j = 0; j < i; j += 1) {
-        const prevK = keys[j]!;
-        out[prevK] = val[prevK];
-      }
-      out[k] = next;
-    }
-  }
-  return out ?? val;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(val).sort()) out[k] = val[k];
+  return out;
 }
 
-function fastJsonScalar(value: unknown): string | undefined {
-  if (typeof value === "string") {
-    return JSON.stringify(value);
-  }
-  if (typeof value === "number") {
-    return Number.isFinite(value) ? String(value) : "null";
-  }
-  if (typeof value === "boolean") {
-    return value ? "true" : "false";
-  }
-  if (value === null || value === undefined) {
-    return "null";
+function fastVal(value: unknown) {
+  const t = typeof value;
+  if (t === "string") return JSON.stringify(value);
+  if (t === "number") return Number.isFinite(value) ? String(value) : "null";
+  if (t === "boolean") return value ? "true" : "false";
+  if (value === null || value === undefined) return "null";
+  if (isPlainObject(value)) {
+    const keys = Object.keys(value);
+    if (keys.length > 1) keys.sort();
+    let body = "";
+    for (let i = 0; i < keys.length; i += 1) {
+      const k = keys[i]!;
+      const v = value[k];
+      if (v === undefined) continue;
+      if (v !== null && typeof v === "object") return undefined;
+      const fv = fastVal(v);
+      if (fv === undefined) return undefined;
+      body += `${body ? "," : ""}${JSON.stringify(k)}:${fv}`;
+    }
+    return `{${body}}`;
   }
   return undefined;
-}
-
-function stringifySimplePlainObject(obj: Record<string, unknown>): string | undefined {
-  const keys = Object.keys(obj);
-  const len = keys.length;
-  if (len === 0) return "{}";
-  if (len === 2 && keys[0]! > keys[1]!) {
-    const tmp = keys[0]!;
-    keys[0] = keys[1]!;
-    keys[1] = tmp;
-  } else if (len > 2) {
-    keys.sort();
-  }
-  let body = "";
-  for (let i = 0; i < len; i += 1) {
-    const k = keys[i]!;
-    const v = obj[k];
-    if (v === undefined) continue;
-    const valStr = fastJsonScalar(v);
-    if (valStr === undefined) return undefined;
-    const keyStr = JSON.stringify(k);
-    body = body === "" ? `${keyStr}:${valStr}` : `${body},${keyStr}:${valStr}`;
-  }
-  return `{${body}}`;
 }
 
 /**
@@ -112,34 +52,27 @@ function stringifySimplePlainObject(obj: Record<string, unknown>): string | unde
  */
 export function serializeKey(key: QueryKey): string {
   const len = key.length;
-  if (len >= 1 && len <= 3) {
-    const p0 = fastJsonScalar(key[0]);
-    if (p0 !== undefined) {
-      if (len === 1) return `[${p0}]`;
-      const k1 = key[1];
-      const p1 = fastJsonScalar(k1);
-      if (p1 !== undefined) {
-        if (len === 2) return `[${p0},${p1}]`;
-        const p2 = fastJsonScalar(key[2]);
-        if (p2 !== undefined) return `[${p0},${p1},${p2}]`;
-      } else if (len === 2 && isPlainObject(k1)) {
-        const objStr = stringifySimplePlainObject(k1);
-        if (objStr !== undefined) return `[${p0},${objStr}]`;
-      }
+  if (len <= 3) {
+    let out = "";
+    for (let i = 0; i < len; i += 1) {
+      const part = fastVal(key[i]);
+      if (part === undefined) return JSON.stringify(key, sortObjectReplacer);
+      out += `${i ? "," : ""}${part}`;
     }
+    return `[${out}]`;
   }
-  for (let i = 0; i < len; i += 1) {
-    const item = key[i];
-    if (
-      item !== null &&
-      typeof item !== "string" &&
-      typeof item !== "number" &&
-      typeof item !== "boolean"
-    ) {
-      return JSON.stringify(normalizeForKey(key));
-    }
+  return JSON.stringify(key, sortObjectReplacer);
+}
+
+/** Returns true when two `QueryKey` arrays hold identical primitive items in the same positions. */
+export function samePrimitiveKey(a: QueryKey, b: QueryKey) {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const x = a[i];
+    if (!Object.is(x, b[i]) || (x !== null && (typeof x === "object" || typeof x === "function"))) return false;
   }
-  return JSON.stringify(key);
+  return true;
 }
 
 /** Serializes a `QueryKey` using canonical plain-object ordering. */
@@ -189,55 +122,29 @@ export function matchesQueryFilter(
   record: QueryFilterRecord,
   filter: QueryFilter | undefined,
   now: number,
-): boolean {
+) {
   if (!filter) return true;
-
-  const {
-    queryKey,
-    exact = false,
-    type = "all",
-    stale,
-    fetchPhase,
-    fetchStatus,
-    predicate,
-  } = filter;
-
+  const queryKey = filter.queryKey;
   if (queryKey !== undefined) {
-    if (exact) {
+    if (filter.exact) {
       const options = record.options as
-        | {
-            readonly queryHash?: string | undefined;
-            readonly queryKeyHashFn?: ((queryKey: QueryKey) => string) | undefined;
-          }
+        | { readonly queryHash?: string | undefined; readonly queryKeyHashFn?: ((queryKey: QueryKey) => string) | undefined }
         | undefined;
-      if (options?.queryKeyHashFn !== undefined) {
-        if (record.queryHash !== options.queryKeyHashFn(queryKey)) return false;
-      } else if (options?.queryHash !== undefined) {
-        if (record.queryHash !== options.queryHash || serializeKey(record.queryKey) !== serializeKey(queryKey)) {
-          return false;
-        }
-      } else if (record.queryHash !== serializeKey(queryKey)) {
+      const hash = options?.queryKeyHashFn ? options.queryKeyHashFn(queryKey) : serializeKey(queryKey);
+      if (record.queryHash !== (options?.queryHash ?? hash)) return false;
+      if (!options?.queryKeyHashFn && options?.queryHash !== undefined && serializeKey(record.queryKey) !== hash) {
         return false;
       }
     } else if (!keyStartsWith(record.queryKey, queryKey)) {
       return false;
     }
   }
-
+  const type = filter.type;
   if (type === "active" && record.observerCount === 0) return false;
   if (type === "inactive" && record.observerCount > 0) return false;
-
-  if (stale !== undefined) {
-    const entryIsStale = isEntryStale(record.state, record.staleTime, now);
-    if (entryIsStale !== stale) return false;
-  }
-
-  const phaseFilter = fetchStatus ?? fetchPhase;
-  if (phaseFilter !== undefined && record.state.fetchPhase !== phaseFilter) return false;
-
-  if (predicate && !predicate(record)) return false;
-
-  return true;
+  if (filter.stale !== undefined && isEntryStale(record.state, record.staleTime, now) !== filter.stale) return false;
+  const phaseFilter = filter.fetchStatus ?? filter.fetchPhase;
+  return (phaseFilter === undefined || record.state.fetchPhase === phaseFilter) && (!filter.predicate || filter.predicate(record));
 }
 
 /** Evaluates whether a query record matches a `QueryFilter`. */

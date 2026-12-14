@@ -18,22 +18,28 @@ export interface Store<S, E> extends ReadableStore<S> {
   dispatch(event: E): void;
 }
 
+/** Visits every item in a set synchronously with zero allocation for 0 or 1 item. */
+export function notifyEach<T>(items: ReadonlySet<T>, visit: (item: T) => void) {
+  const size = items.size;
+  if (size === 0) return;
+  if (size === 1) {
+    for (const item of items) {
+      visit(item);
+      return;
+    }
+  }
+  // Snapshot multi-item sets so items added mid-iteration are skipped and deletions are respected.
+  for (const item of Array.from(items)) {
+    if (items.has(item)) visit(item);
+  }
+}
+
 /** Notifies a set of listeners synchronously with zero allocation for 0 or 1 listener. */
 export function notifyListeners<Args extends readonly unknown[]>(
   listeners: ReadonlySet<(...args: Args) => void>,
   ...args: Args
-): void {
-  const size = listeners.size;
-  if (size === 0) return;
-  if (size === 1) {
-    for (const listener of listeners) {
-      listener(...args);
-      return;
-    }
-  }
-  for (const listener of Array.from(listeners)) {
-    if (listeners.has(listener)) listener(...args);
-  }
+) {
+  notifyEach(listeners, (listener) => listener(...args));
 }
 
 /** Runs the reducer; notifies synchronously, and only when it returned a new reference. */
@@ -43,29 +49,18 @@ export function createStore<S, E>(reducer: (state: S, event: E) => S, initial: S
   const listeners = new Set<{ readonly listener: () => void }>();
   return {
     get: () => state,
-    subscribe(listener: () => void): () => void {
+    subscribe(listener: () => void) {
       const record = { listener };
       listeners.add(record);
       return () => {
         listeners.delete(record);
       };
     },
-    dispatch(event: E): void {
+    dispatch(event: E) {
       const next = reducer(state, event);
       if (Object.is(next, state)) return;
       state = next;
-      const size = listeners.size;
-      if (size === 0) return;
-      if (size === 1) {
-        for (const record of listeners) {
-          record.listener();
-          return;
-        }
-      }
-      // A snapshot, so a listener that subscribes during notification hears the next change, not this one.
-      for (const record of Array.from(listeners)) {
-        if (listeners.has(record)) record.listener();
-      }
+      notifyEach(listeners, (record) => record.listener());
     },
   };
 }

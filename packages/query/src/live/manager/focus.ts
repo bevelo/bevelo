@@ -1,64 +1,45 @@
 // Page-visibility (window focus) singleton with subscriber lifecycle management.
-
-import { notifyListeners } from "@bevelo/runtime/store";
+import { listen } from "@bevelo/runtime/events";
+import { createSignalSub } from "./sub";
 
 type FocusSetup = (setFocused: (focused?: boolean) => void) => (() => void) | undefined;
 
 const defaultFocusSetup: FocusSetup = (onFocus) => {
-  if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
-    const listener = (): void => onFocus();
-    window.addEventListener("visibilitychange", listener, false);
-    return () => window.removeEventListener("visibilitychange", listener, false);
-  }
-  return undefined;
+  if (typeof window === "undefined" || typeof window.addEventListener !== "function") return undefined;
+  return listen(window, "visibilitychange", () => onFocus(), false);
 };
 
 export class FocusManager {
   #focused: boolean | undefined;
-  #cleanup: (() => void) | undefined;
-  #setup: FocusSetup = defaultFocusSetup;
-  readonly #listeners = new Set<(focused: boolean) => void>();
-  readonly #sync = (focused?: boolean): void => {
+  readonly #sub = createSignalSub<boolean, boolean | undefined>(defaultFocusSetup, (focused) => {
     if (typeof focused === "boolean") this.setFocused(focused);
     else this.onFocus();
-  };
+  });
 
-  isFocused(): boolean {
-    if (typeof this.#focused === "boolean") return this.#focused;
-    return typeof document === "undefined" || document.visibilityState !== "hidden";
+  isFocused() {
+    return typeof this.#focused === "boolean"
+      ? this.#focused
+      : typeof document === "undefined" || document.visibilityState !== "hidden";
   }
 
-  setFocused(focused?: boolean): void {
+  setFocused(focused?: boolean) {
     if (this.#focused !== focused) {
       this.#focused = focused;
       this.onFocus();
     }
   }
 
-  onFocus(): void {
-    notifyListeners(this.#listeners, this.isFocused());
+  onFocus() {
+    this.#sub.emit(this.isFocused());
   }
 
-  setEventListener(setup: FocusSetup): void {
-    this.#setup = setup;
-    this.#cleanup?.();
-    this.#cleanup = setup(this.#sync);
+  setEventListener(setup: FocusSetup) {
+    this.#sub.setEventListener(setup);
   }
 
-  subscribe(listener: (focused: boolean) => void): () => void {
-    const wasEmpty = this.#listeners.size === 0;
-    this.#listeners.add(listener);
-    if (wasEmpty && !this.#cleanup) {
-      this.#cleanup = this.#setup(this.#sync);
-    }
-    return () => {
-      this.#listeners.delete(listener);
-      if (this.#listeners.size === 0) {
-        this.#cleanup?.();
-        this.#cleanup = undefined;
-      }
-    };
+  subscribe(listener: (focused: boolean) => void) {
+    return this.#sub.subscribe(listener);
   }
 }
 
-export const focusManager = new FocusManager();
+export const focusManager = /* @__PURE__ */ new FocusManager();
