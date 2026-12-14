@@ -33,8 +33,8 @@ export interface InkLiveStrokeOptions {
 export interface InkLiveStroke {
   /** Adds pointer samples; cheap, paints nothing until `draw`. */
   add(...inputs: readonly InkInput[]): void;
-  /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. */
-  draw(ctx: InkContext): void;
+  /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. Returns true while a redraw is still needed for transient brush growth. */
+  draw(ctx: InkContext): boolean;
   /** The finished stroke, exit taper applied, or undefined if it had no samples. Pass the release samples so end-duration responses see stationary holds. */
   finish(id: string, release?: readonly InkInput[]): InkStroke | undefined;
   /** Cancels and releases any GPU targets and intermediate buffers without producing a stroke. */
@@ -136,7 +136,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   const animationState = (samples: readonly InkSample[]) => {
     const animation = brush.animation;
     if (animation === undefined || timeOrigin === undefined) {
-      return { settledEnd: samples.length, animate: (sample: InkSample) => sample };
+      return { settledEnd: samples.length, animate: (sample: InkSample) => sample, active: () => false };
     }
     const duration = Math.max(1e-6, animation.duration * 1000);
     const now = clock() - timeOrigin;
@@ -147,7 +147,8 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       const factor = (1 + animation.sizeDelta) * (1 - progress) + progress;
       return { ...sample, width: sample.width * factor, width2: (sample.width2 ?? sample.width) * factor };
     };
-    return { settledEnd, animate };
+    const active = (sample: InkSample) => sample.time > now - duration;
+    return { settledEnd, animate, active };
   };
 
   return {
@@ -157,8 +158,8 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
     },
     draw(ctx) {
       const samples = builder.samples;
-      if (samples.length === 0) return;
-      const { settledEnd, animate } = animationState(samples);
+      if (samples.length === 0) return false;
+      const { settledEnd, animate, active } = animationState(samples);
       const rebase = Math.max(0, settledEnd - 1);
       // The transient tail starts at the last permanently settled sample. Samples inside the
       // brush's width-animation window are repainted each frame rather than baked into coverage.
@@ -178,7 +179,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
         painted = settledEnd;
         dirty = true;
       }
-      if (area === undefined) return;
+      if (area === undefined) return tail !== undefined;
       // The tail's dabs carry on from the settled ones without advancing them.
       const tailWalker = () => walker?.fork(rebase);
       if (onGpu()) {
@@ -208,6 +209,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
         ctx.drawImage(colour.canvas, area.x, area.y, colour.layer.width / scale, colour.layer.height / scale);
       }
       ctx.restore();
+      return brush.animation !== undefined && [...animating, ...ahead].some(active);
     },
     finish(id, release) {
       if (release !== undefined) for (const input of release) ingest(releaseInput(input));

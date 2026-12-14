@@ -139,7 +139,7 @@ function InkBoard(): JSX.Element {
     const view = { x: cam.x, y: cam.y, width: width / cam.zoom, height: height / cam.zoom };
     renderer.drawFills(ctx, fills.current, view);
     const stale = renderer.draw(ctx, strokes.current, view);
-    live.current?.draw(ctx);
+    if (live.current?.draw(ctx) === true) schedule();
 
     if (selection.current.size > 0) {
       const picked = strokes.current.filter((s) => selection.current.has(s.id));
