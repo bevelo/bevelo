@@ -6,6 +6,7 @@
 // @experimental — may change in any minor release.
 
 import { frameLoopOf, type FrameLoop } from "@bevelo/runtime";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import type { Axis, ItemTrack, Point, Size } from "@bevelo/runtime/geometry";
 import { isScrolling, observeSize, onScroll, scrollerOf, type Scroller, type TrackSource } from "@bevelo/runtime/scroll";
 import { createStore, type ReadableStore } from "@bevelo/runtime/store";
@@ -133,15 +134,6 @@ function resolve<T>(value: T | (() => T)): T {
 
 function isWindow(target: Element | Window): target is Window {
   return (target as Window).window === target;
-}
-
-function sameNumberList(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined || a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
 }
 
 /**
@@ -418,7 +410,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       version === lastVersion &&
       retainedVersion === lastRetainedVersion &&
       opts.extract === lastExtract &&
-      sameNumberList(opts.sticky, lastSticky);
+      shallowEqualArray(opts.sticky, lastSticky);
     const items = canReuseItems ? previous.items : snapshotItems(range, count);
     if (!canReuseItems) {
       lastVisible = visible;
@@ -684,7 +676,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
         targetChanged ||
         (next.overscan ?? 2) !== (previous.overscan ?? 2) ||
         next.extract !== previous.extract ||
-        !sameNumberList(next.sticky, previous.sticky) ||
+        !shallowEqualArray(next.sticky, previous.sticky) ||
         (next.atEndThreshold ?? 2) !== (previous.atEndThreshold ?? 2)
       ) {
         frame?.request();

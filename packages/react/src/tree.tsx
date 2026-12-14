@@ -16,6 +16,7 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { createDetails, foldSearchText, treeChecked, treeCollection, treeToggleChecked } from "@bevelo/core";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import type { ChangeDetails, TreeCheck, TreeItem as TreeItemCore } from "@bevelo/core";
 import { announce } from "@bevelo/dom";
 import { initialTreeExpanded, treePrimitive } from "@bevelo/core/primitives/tree";
@@ -446,10 +447,6 @@ function isBranchIn(shape: TreeShape, id: string): boolean {
 function toKeys(value: TreeValue | undefined): string[] {
   if (value === null || value === undefined) return [];
   return typeof value === "string" ? [value] : value;
-}
-
-function sameKeys(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((key, index) => key === b[index]);
 }
 
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
@@ -1085,7 +1082,7 @@ function CompoundTree(props: TreeProps): ReactElement {
     };
 
     const setValue = (next: TreeValue, why: TreeChangeDetails): boolean => {
-      if (sameKeys(toKeys(next), toKeys(s().value))) return false;
+      if (shallowEqualArray(toKeys(next), toKeys(s().value))) return false;
       s().props.onValueChange?.(next, why);
       if (why.canceled) return false;
       if (s().props.selected === undefined) setOwnValue(next);
@@ -1134,7 +1131,7 @@ function CompoundTree(props: TreeProps): ReactElement {
       const tree = treeCollection<ShapeNode>(s().shape.nodes);
       const before = s().checked;
       const next = [...treeToggleChecked(tree, before, key, { counted: COUNT_EVERY_LEAF })];
-      if (sameKeys(next, before)) return false;
+      if (shallowEqualArray(next, before)) return false;
       s().props.onCheckedChange?.(next, why);
       if (why.canceled) return false;
       if (s().props.checked === undefined) setOwnChecked(next);

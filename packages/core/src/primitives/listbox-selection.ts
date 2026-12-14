@@ -8,6 +8,8 @@
 //
 // Internal module: not a public subpath.
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
+
 /** Where Shift ranges start, and the selection they add to. */
 export interface RangeAnchor {
   readonly value: string;
@@ -72,7 +74,7 @@ export function allToggled(selected: readonly string[], selectable: readonly str
 
 /** Whether two value lists hold the same values in the same order. */
 export function sameValues(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((value, index) => value === b[index]);
+  return shallowEqualArray(a, b);
 }
 
 /**

@@ -23,6 +23,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import { intersectRects } from "./surface";
 import type { Rect } from "./surface";
 import { readField, withField } from "./fields";
@@ -68,7 +69,7 @@ export function createDraftDocument<T extends CanvasElement>(options: DraftDocum
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of Array.from(listeners)) listener(change);
+    notifyListeners(listeners, change);
   };
 
   const notifyPending = (): void => {

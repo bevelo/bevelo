@@ -1,5 +1,7 @@
 // Page-visibility (window focus) singleton with subscriber lifecycle management.
 
+import { notifyListeners } from "@bevelo/runtime/store";
+
 type FocusSetup = (setFocused: (focused?: boolean) => void) => (() => void) | undefined;
 
 const defaultFocusSetup: FocusSetup = (onFocus) => {
@@ -34,10 +36,7 @@ export class FocusManager {
   }
 
   onFocus(): void {
-    const current = this.isFocused();
-    for (const listener of Array.from(this.#listeners)) {
-      if (this.#listeners.has(listener)) listener(current);
-    }
+    notifyListeners(this.#listeners, this.isFocused());
   }
 
   setEventListener(setup: FocusSetup): void {

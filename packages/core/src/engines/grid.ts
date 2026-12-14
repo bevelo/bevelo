@@ -44,6 +44,8 @@
 //
 // @stable
 
+import { clamp } from "../internal-math";
+
 /** A cell's position in the grid: zero-based row and column. */
 export interface GridCell {
   readonly row: number;
@@ -157,10 +159,6 @@ function count(value: number): number {
   // A host computing a count from a measurement can produce NaN or a fraction;
   // a grid of 2.7 columns is not a grid, and NaN must not become a loop bound.
   return Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(Math.max(value, min), max);
 }
 
 /**

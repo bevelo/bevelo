@@ -5,6 +5,7 @@
 //
 // Internal module: the public subpath is ../column-resize.ts.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import {
   directionOfElement,
   refreshResizableCursor,
@@ -150,7 +151,7 @@ export function createColumnResize(initial: ColumnResizeOptions): ColumnResizeSe
   };
 
   const notify = (): void => {
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
 
   const setState = (next: Partial<ColumnResizeState>): void => {

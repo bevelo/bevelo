@@ -8,6 +8,7 @@
 //
 // Internal module: not a public subpath.
 
+import { sameRect } from "@bevelo/runtime/geometry";
 import type { Rect } from "./positioning";
 
 /** One report per percent of the element, so a move of a pixel or two counts. */
@@ -17,10 +18,6 @@ export interface MoveWatch {
   /** Watches `element`, seen at `rect`. Cheap when neither has changed. */
   watch(element: Element | undefined, rect: Rect | undefined): void;
   stop(): void;
-}
-
-function sameRect(a: Rect, b: Rect): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
 }
 
 /** Runs `onMove` when the watched element leaves the rectangle it was seen at. */

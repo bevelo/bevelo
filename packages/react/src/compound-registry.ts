@@ -11,6 +11,7 @@
 
 import { useCallback, useMemo, useReducer, useRef, useState } from "react";
 import type { RefObject } from "react";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import { useIsomorphicLayoutEffect } from "./primitive";
 
 /**
@@ -58,15 +59,8 @@ interface Registration<T> {
   readonly node: () => Element | null;
 }
 
-function sameEntry(a: CollectionEntry, b: CollectionEntry): boolean {
-  const left = a as unknown as Readonly<Record<string, unknown>>;
-  const right = b as unknown as Readonly<Record<string, unknown>>;
-  const keys = Object.keys(left);
-  return keys.length === Object.keys(right).length && keys.every((key) => Object.is(left[key], right[key]));
-}
-
 export function sameEntries(a: readonly CollectionEntry[], b: readonly CollectionEntry[]): boolean {
-  return a.length === b.length && a.every((entry, index) => sameEntry(entry, b[index] as CollectionEntry));
+  return a.length === b.length && a.every((entry, index) => shallowEqualRecord(entry, b[index]));
 }
 
 function documentOrder(a: Registration<unknown>, b: Registration<unknown>): number {
@@ -145,7 +139,7 @@ export function useCollectionItem<T extends CollectionEntry, E extends Element =
   const ref = useRef<E | null>(null);
   const latest = useRef(entry);
   const version = useRef(0);
-  if (!sameEntry(latest.current, entry)) {
+  if (!shallowEqualRecord(latest.current, entry)) {
     latest.current = entry;
     version.current += 1;
   }

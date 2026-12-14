@@ -31,6 +31,8 @@
 //
 // Internal module: not a public subpath.
 
+import { notifyListeners } from "@bevelo/runtime/store";
+
 /** How a message is announced and styled. */
 export type ToastStatus = "info" | "success" | "error" | "warning";
 
@@ -202,7 +204,7 @@ export function createToaster(options: ToasterOptions = {}): Toaster {
       cancel: input.cancel,
       index,
     }));
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
 
   const push = (input: ToastInput): string => {

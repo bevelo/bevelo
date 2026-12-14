@@ -7,6 +7,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { pointInPolygon } from "@bevelo/runtime/geometry";
 import type { Point, Rect } from "../surface";
 import { SELECTION_COLOUR } from "../compose";
 import { NO_AREA } from "../geometry";
@@ -18,13 +19,7 @@ const LASSO_STEP_PX = 3;
 
 /** Whether `point` is inside the closed polygon `path` (even-odd). */
 export function insidePolygon(point: Point, path: readonly Point[]): boolean {
-  let inside = false;
-  for (let index = 0, previous = path.length - 1; index < path.length; previous = index, index += 1) {
-    const a = path[index]!;
-    const b = path[previous]!;
-    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) inside = !inside;
-  }
-  return inside;
+  return pointInPolygon(point, path);
 }
 
 function boundsOf(path: readonly Point[]): Rect {

@@ -35,6 +35,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import type { Point, Rect } from "./surface";
 import {
   ELBOW_AVOID_MARGIN,
@@ -208,7 +209,7 @@ export function deriveConnectors<T extends CanvasElement>(options: DeriveConnect
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of Array.from(listeners)) listener(change);
+    notifyListeners(listeners, change);
   };
 
   const onChange = (change: CanvasChange): void => {

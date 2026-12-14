@@ -17,6 +17,9 @@
 
 import { solveSpring } from "@bevelo/motion";
 import type { SpringSolution } from "@bevelo/motion";
+import { listen } from "@bevelo/runtime";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
+import { clamp } from "../internal-math";
 import { trackInputModality } from "../foundation/focus/focus-visible";
 import type {
   CarouselPageChangeReason,
@@ -96,17 +99,11 @@ const MAX_RELEASE_VELOCITY = 4000;
 const VELOCITY_WINDOW = 100;
 const SPRING = { stiffness: 260, damping: 2 * Math.sqrt(260), mass: 1 } as const;
 
-const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
-
 const documentOrder = (a: Element, b: Element): number =>
   a === b ? 0 : a.compareDocumentPosition(b) & 4 /* DOCUMENT_POSITION_FOLLOWING */ ? -1 : 1;
 
-function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((value, index) => value === b[index]);
-}
-
 function samePages(a: readonly (readonly number[])[], b: readonly (readonly number[])[]): boolean {
-  return a.length === b.length && a.every((page, index) => sameNumbers(page, b[index] ?? []));
+  return a.length === b.length && a.every((page, index) => shallowEqualArray(page, b[index] ?? []));
 }
 
 function isDevelopment(): boolean {
@@ -119,16 +116,6 @@ function isDevelopment(): boolean {
 
 function prefersReducedMotion(): boolean {
   return typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
-function listen<K extends keyof HTMLElementEventMap>(
-  target: EventTarget,
-  type: K | string,
-  listener: (event: HTMLElementEventMap[K]) => void,
-  options?: AddEventListenerOptions,
-): () => void {
-  target.addEventListener(type, listener as EventListener, options);
-  return () => target.removeEventListener(type, listener as EventListener, options);
 }
 
 /** Cancels the click a drag's release would cause on what the press started on. */
@@ -696,7 +683,7 @@ export function createCarouselEngine(host: CarouselEngineHost): CarouselEngine {
     boxes.forEach((box, index) => {
       if (isSlideInView(box, at, viewportSize)) inView.push(index);
     });
-    if (!sameNumbers(inView, get().inView)) {
+    if (!shallowEqualArray(inView, get().inView)) {
       set({ inView });
       updateTabStop();
     }

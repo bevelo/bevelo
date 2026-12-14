@@ -14,6 +14,7 @@
 //
 // Internal module: not a public subpath.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import {
   insertSegment,
   pushSegmentsHistory,
@@ -99,7 +100,7 @@ export function createTokenSegments(options: TokenSegmentsOptions): TokenSegment
 
   const notify = (): void => {
     revision += 1;
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
 
   const value = (): TokenSegments => {

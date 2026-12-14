@@ -1,5 +1,7 @@
 // Network-connectivity singleton with subscriber lifecycle management.
 
+import { notifyListeners } from "@bevelo/runtime/store";
+
 type OnlineSetup = (setOnline: (online: boolean) => void) => (() => void) | undefined;
 
 const defaultOnlineSetup: OnlineSetup = (onOnline) => {
@@ -33,9 +35,7 @@ export class OnlineManager {
   setOnline(online: boolean): void {
     if (this.#online !== online) {
       this.#online = online;
-      for (const listener of Array.from(this.#listeners)) {
-        if (this.#listeners.has(listener)) listener(online);
-      }
+      notifyListeners(this.#listeners, online);
     }
   }
 

@@ -11,6 +11,8 @@
 //
 // @stable
 
+import { clamp } from "../internal-math";
+
 /**
  * How the picker writes a colour out.
  *
@@ -43,10 +45,6 @@ export interface Rgba {
 const HEX_COLOR = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RGB_FUNCTION = /^rgba?\(([^)]*)\)$/i;
 const HSL_FUNCTION = /^hsla?\(([^)]*)\)$/i;
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
 
 function byte(value: number): number {
   return Math.round(clamp(value, 0, 255));

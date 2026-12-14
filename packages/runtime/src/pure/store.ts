@@ -18,6 +18,24 @@ export interface Store<S, E> extends ReadableStore<S> {
   dispatch(event: E): void;
 }
 
+/** Notifies a set of listeners synchronously with zero allocation for 0 or 1 listener. */
+export function notifyListeners<Args extends readonly unknown[]>(
+  listeners: ReadonlySet<(...args: Args) => void>,
+  ...args: Args
+): void {
+  const size = listeners.size;
+  if (size === 0) return;
+  if (size === 1) {
+    for (const listener of listeners) {
+      listener(...args);
+      return;
+    }
+  }
+  for (const listener of Array.from(listeners)) {
+    if (listeners.has(listener)) listener(...args);
+  }
+}
+
 /** Runs the reducer; notifies synchronously, and only when it returned a new reference. */
 export function createStore<S, E>(reducer: (state: S, event: E) => S, initial: S): Store<S, E> {
   let state = initial;
@@ -36,6 +54,14 @@ export function createStore<S, E>(reducer: (state: S, event: E) => S, initial: S
       const next = reducer(state, event);
       if (Object.is(next, state)) return;
       state = next;
+      const size = listeners.size;
+      if (size === 0) return;
+      if (size === 1) {
+        for (const record of listeners) {
+          record.listener();
+          return;
+        }
+      }
       // A snapshot, so a listener that subscribes during notification hears the next change, not this one.
       for (const record of Array.from(listeners)) {
         if (listeners.has(record)) record.listener();

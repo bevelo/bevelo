@@ -54,6 +54,7 @@ import {
 } from "@bevelo/core";
 import type { ChangeDetails, ListboxOption, Placement, PopupPlacementProps } from "@bevelo/core";
 import { announce } from "@bevelo/dom";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { countItems, useLoadMore } from "./load-more";
 import { assignRef, buildMatchSegments, iconNode, isListItem, itemTextToMark, markSegments, nodeText } from "./compound-helpers";
 import type { ListDataItem } from "./compound-helpers";
@@ -272,10 +273,6 @@ export function useListField(): ListFieldScope | null {
 function toValues(value: string | readonly string[] | null | undefined): string[] {
   if (Array.isArray(value)) return [...(value as readonly string[])];
   return typeof value === "string" && value !== "" ? [value] : [];
-}
-
-function sameValues(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((v, i) => v === b[i]);
 }
 
 /** Labels that `items` data carries, so a value's label is known before the list renders. */
@@ -683,7 +680,7 @@ export function useListFieldRoot(props: ListFieldProps): ListFieldScope {
     setCompletion(undefined);
     if (isCombobox) {
       const initial = toValues(latest.current.defaultValue);
-      if (!sameValues(initial, valuesRef.current)) emitValues(initial, "form-reset");
+      if (!shallowEqualArray(initial, valuesRef.current)) emitValues(initial, "form-reset");
       setDraft(null);
       setQuery("");
     } else {

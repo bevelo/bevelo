@@ -24,6 +24,7 @@
 // @stable — follows semver.
 
 import type { MeasureOptions, Rect, RectCache } from "./types";
+import { notifyListeners } from "./pure/store";
 
 const NOOP = (): void => { };
 
@@ -213,9 +214,8 @@ export function createRectCache(doc?: Document): RectCache {
     else entries.delete(element);
     version += 1;
     // Clear first, then notify: a listener that re-reads must measure again instead of
-    // reading the rect it was just told is stale. Iterate a copy, so a listener that
-    // unsubscribes from inside the callback cannot skip the next one.
-    for (const listener of Array.from(listeners)) listener();
+    // reading the rect it was just told is stale.
+    notifyListeners(listeners);
   }
 
   function invalidateAll(): void {

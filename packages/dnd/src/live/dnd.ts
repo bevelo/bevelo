@@ -5,7 +5,8 @@
 // one list is a plugin: several zones, trees, virtual zones, selection, the other
 // operations and autoscroll.
 
-import { createPointerTracker, createStore, frameLoopOf } from "@bevelo/runtime";
+import { createPointerTracker, createStore, frameLoopOf, listen } from "@bevelo/runtime";
+import { shallowEqualArray, shallowEqualRecord } from "@bevelo/runtime/equal";
 import type { ActivationOptions, CancelReason as PointerCancelReason, FrameLoop, Point, PointerTracker, ReadableStore } from "@bevelo/runtime";
 import { announcement, defaultMessages } from "../pure/a11y";
 import type { DragMessages } from "../pure/a11y";
@@ -172,23 +173,6 @@ interface Session extends LiveDrag {
 
 const EMPTY_ZONES: ReadonlyMap<string, HTMLElement> = new Map();
 
-const sameItems = (a: readonly string[], b: readonly string[]): boolean =>
-  a === b || (a.length === b.length && a.every((key, i) => key === b[i]));
-
-function sameShallowRecord(a: object | undefined, b: object | undefined): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  const aRec = a as Record<string, unknown>;
-  const bRec = b as Record<string, unknown>;
-  const keys = Object.keys(aRec);
-  if (keys.length !== Object.keys(bRec).length) return false;
-  for (let i = 0; i < keys.length; i += 1) {
-    const k = keys[i]!;
-    if (aRec[k] !== bRec[k]) return false;
-  }
-  return true;
-}
-
 function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
   if (prev === next) return true;
   const prevRec = prev as unknown as Record<string, unknown>;
@@ -199,7 +183,7 @@ function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
     const k = keys[i]!;
     if (k === "items") continue;
     if (k === "entity" || k === "hitSlop") {
-      if (!sameShallowRecord(prevRec[k] as object | undefined, nextRec[k] as object | undefined)) return false;
+      if (!shallowEqualRecord(prevRec[k] as object | undefined, nextRec[k] as object | undefined)) return false;
       continue;
     }
     if (prevRec[k] !== nextRec[k]) return false;
@@ -207,24 +191,9 @@ function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
   return true;
 }
 
-function samePluginList(a: DndPlugins, b: DndPlugins): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
-
 /** The public drag reason for a pointer tracker cancellation. */
 function cancelReasonOf(reason: PointerCancelReason): DragCancelReason {
   return reason === "native" ? "pointercancel" : reason === "tolerance" ? "external" : reason;
-}
-
-/** Adds a listener and returns its removal. */
-function listen<E extends Event>(target: EventTarget, type: string, listener: (event: E) => void, capture = false): () => void {
-  target.addEventListener(type, listener as EventListener, capture);
-  return () => target.removeEventListener(type, listener as EventListener, capture);
 }
 
 /**
@@ -263,7 +232,7 @@ export function createDnd<const P extends DndPlugins = []>(
   function configure(next: DndOptions<Op, DndPlugins>): void {
     const prevOpts = opts;
     const nextPlugins = next.plugins ?? [];
-    const samePlugins = configured && samePluginList(nextPlugins, plugins);
+    const samePlugins = configured && shallowEqualArray(nextPlugins, plugins);
     const sameReducerConfig =
       samePlugins &&
       prevOpts.policy === next.policy &&
@@ -467,7 +436,7 @@ export function createDnd<const P extends DndPlugins = []>(
     }
     for (const [record, before] of s.snapshot) {
       const now = commitSignal(record);
-      if (now !== before && !(Array.isArray(now) && sameItems(now, before as string[]))) commit();
+      if (now !== before && !(Array.isArray(now) && shallowEqualArray(now, before as string[]))) commit();
     }
     if (s.stage !== COMMITTED) return;
     s.stage = MEASURED;

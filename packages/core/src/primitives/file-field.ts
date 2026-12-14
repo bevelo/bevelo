@@ -24,6 +24,7 @@ import { createDetails, resolveSource } from "../kernel/details";
 import type { ChangeDetails, ChangeSource } from "../kernel/details";
 import { definePrimitive } from "../primitive";
 import type { PartAddress, SlotDefinition } from "../primitive";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { validateFiles } from "./file-input-core";
 import type { FileRejection, FileValidator } from "./file-input-core";
 
@@ -191,10 +192,6 @@ const isDisabled = (state: PrimitiveFileFieldState, options: PrimitiveFileFieldO
 
 const isDragging = (state: PrimitiveFileFieldState): boolean => Object.keys(state.drags).length > 0;
 
-function sameFiles(left: readonly File[], right: readonly File[]): boolean {
-  return left.length === right.length && left.every((file, index) => file === right[index]);
-}
-
 const plural = (count: number): string => `${count} ${count === 1 ? "file" : "files"}`;
 
 /** What a change announces, like "2 files accepted. 1 file rejected." or "photo.png removed." */
@@ -346,7 +343,7 @@ export const fileFieldPrimitive = definePrimitive<PrimitiveFileFieldOptions, Pri
         removed: [...(change.removed ?? [])],
         rejected: [...(change.rejected ?? [])],
       };
-      const differs = !sameFiles(get().value, next);
+      const differs = !shallowEqualArray(get().value, next);
       let changed = false;
       if (differs) {
         const base = createDetails<FileFieldChangeReason>({ reason, ...(event === undefined ? {} : { event }) });

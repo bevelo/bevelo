@@ -33,6 +33,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { samePoint } from "@bevelo/runtime/geometry";
 import { nearestOnOutline, outlineCrossing } from "./outline";
 import type { ConnectorOutline } from "./outline";
 import { unionRect } from "./surface";
@@ -401,16 +402,6 @@ export function straightRoute(from: Rect, to: Rect, anchors?: ConnectorAnchors):
   const end = endPoint(to, anchors?.toOutline, centreOf(from), anchors?.to);
   if (!allFinite([start, end])) return undefined;
   return [start, end];
-}
-
-/**
- * Whether two points are the same point.
- *
- * Exact equality is what the route needs: a duplicate is only a duplicate when it is bit-identical,
- * and a near-duplicate is a real (if short) segment.
- */
-function samePoint(a: Point, b: Point): boolean {
-  return a.x === b.x && a.y === b.y;
 }
 
 /**

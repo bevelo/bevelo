@@ -24,6 +24,7 @@
 //
 // @stable
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { formValueCarrier } from "../foundation/forms";
 import {
   sanitizeOtp,
@@ -138,10 +139,6 @@ function typeOf(value: OtpType | undefined): OtpType {
   return value === "alphanumeric" ? "alphanumeric" : "numeric";
 }
 
-function sameCells(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((cell, index) => cell === b[index]);
-}
-
 export const otpInputPrimitive = definePrimitive<
   PrimitiveOtpInputOptions,
   PrimitiveOtpInputState,
@@ -206,7 +203,7 @@ export const otpInputPrimitive = definePrimitive<
     const source = options.value ?? (length === state.length ? undefined : state.cells);
     if (source !== undefined) {
       const cells = toCells(source, length);
-      if (!sameCells(cells, state.cells)) {
+      if (!shallowEqualArray(cells, state.cells)) {
         next.cells = cells;
       }
     }

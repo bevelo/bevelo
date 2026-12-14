@@ -1,4 +1,5 @@
 // Single cached query entries and the query cache.
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import { hashQueryKeyByOptions, matchesQueryFilter, serializeKey } from "../../pure/key";
 import { isEntryStale } from "../../pure/policy";
 import { initialQueryState, reduceQueryState } from "../../pure/state";
@@ -254,23 +255,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
 
   setOptions(options: QueryEntryOptions<TData, TError, TQueryKey>): void {
     const prev = this.#opts;
-    if (options === prev) return;
-    const prevRecord = prev as unknown as Record<string, unknown>;
-    const nextRecord = options as unknown as Record<string, unknown>;
-    let prevCount = 0;
-    for (const k in prevRecord) {
-      if (Object.hasOwn(prevRecord, k)) prevCount += 1;
-    }
-    let nextCount = 0;
-    let same = true;
-    for (const k in nextRecord) {
-      if (!Object.hasOwn(nextRecord, k)) continue;
-      nextCount += 1;
-      if (same && (!Object.hasOwn(prevRecord, k) || !Object.is(prevRecord[k], nextRecord[k]))) {
-        same = false;
-      }
-    }
-    if (same && prevCount === nextCount) return;
+    if (shallowEqualRecord(prev, options)) return;
     this.#opts = { ...prev, ...options };
     this.updateGcTime(options.gcTime);
   }

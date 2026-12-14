@@ -16,6 +16,7 @@ import {
 } from "react";
 import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
 import { flushSync } from "react-dom";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import type { HeadlessHandle } from "./headless";
 import type { PrimitiveState } from "./primitive";
 import type { RegisterEntry } from "./compound-registry";
@@ -726,17 +727,6 @@ export interface SurfaceProps {
   readonly attrs: Record<string, unknown>;
 }
 
-function shallowEqual(a: object | undefined, b: object | undefined): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  const ka = Object.keys(a);
-  const kb = Object.keys(b);
-  return (
-    ka.length === kb.length &&
-    ka.every((k) => Object.is((a as Record<string, unknown>)[k], (b as Record<string, unknown>)[k]))
-  );
-}
-
 /** Reads a part's className, style and DOM attributes out of its props. */
 export function surfaceProps(props: object): SurfaceProps {
   const p = props as Record<string, unknown>;
@@ -750,7 +740,7 @@ export function surfaceProps(props: object): SurfaceProps {
 function sameSurfaceProps(a: SurfaceProps | undefined, b: SurfaceProps | undefined): boolean {
   if (a === b) return true;
   if (a === undefined || b === undefined) return false;
-  return a.className === b.className && shallowEqual(a.style, b.style) && shallowEqual(a.attrs, b.attrs);
+  return a.className === b.className && shallowEqualRecord(a.style, b.style) && shallowEqualRecord(a.attrs, b.attrs);
 }
 
 /**

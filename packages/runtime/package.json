@@ -26,6 +26,18 @@
       "import": "./dist/pure/store.js",
       "require": "./dist/pure/store.cjs"
     },
+    "./equal": {
+      "dev": "./src/pure/equal.ts",
+      "types": "./dist/pure/equal.d.ts",
+      "import": "./dist/pure/equal.js",
+      "require": "./dist/pure/equal.cjs"
+    },
+    "./events": {
+      "dev": "./src/events.ts",
+      "types": "./dist/events.d.ts",
+      "import": "./dist/events.js",
+      "require": "./dist/events.cjs"
+    },
     "./scroll": {
       "dev": "./src/scroll.ts",
       "types": "./dist/scroll.d.ts",

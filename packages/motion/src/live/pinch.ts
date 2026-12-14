@@ -38,6 +38,9 @@
 //
 // @experimental — may change in any minor release.
 
+import { samePoint } from "@bevelo/runtime/geometry";
+import { notifyListeners } from "@bevelo/runtime/store";
+
 /** What createPinchGesture needs. */
 export interface PinchGestureOptions {
   /**
@@ -159,10 +162,6 @@ function angleDelta(from: number, to: number): number {
   return delta;
 }
 
-function samePoint(a: PinchPoint, b: PinchPoint): boolean {
-  return a.x === b.x && a.y === b.y;
-}
-
 /** Creates pinch/resize measurement state for one element at a time. */
 export function createPinchGesture(options: PinchGestureOptions = {}): PinchGesture {
   let snapshot: PinchSnapshot = NEUTRAL;
@@ -234,7 +233,7 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
       return;
     }
     snapshot = next;
-    for (const listener of Array.from(listeners)) listener(next, event);
+    notifyListeners(listeners, next, event);
   };
 
   const unbindDocument = (): void => {

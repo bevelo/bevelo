@@ -7,6 +7,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { rectsOverlap, sameRect } from "@bevelo/runtime/geometry";
 import type { Point, Rect } from "./surface";
 
 /**
@@ -29,16 +30,11 @@ export const WHOLE: Rect = {
 export const WORLD: Rect = { x: -1e9, y: -1e9, width: 2e9, height: 2e9 };
 
 /** Whether two boxes have bit-identical coordinates and sizes. */
-export function sameRect(a: Rect, b: Rect): boolean {
-  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
-}
+export { sameRect };
 
 /** Non-allocating half-open intersection check matching `intersectRects(a, b) !== undefined`. */
 export function rectsIntersect(a: Rect, b: Rect): boolean {
-  return !(
-    Math.min(a.x + a.width, b.x + b.width) <= Math.max(a.x, b.x) ||
-    Math.min(a.y + a.height, b.y + b.height) <= Math.max(a.y, b.y)
-  );
+  return rectsOverlap(a, b);
 }
 
 /** Whether `outer` contains `inner` inclusively. */

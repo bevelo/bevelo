@@ -8,6 +8,8 @@
 //
 // Internal module: not a public subpath.
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
+
 /** `single` keeps at most one value pressed; `multiple` keeps a set. */
 export type ToggleGroupBindingType = "single" | "multiple";
 
@@ -69,10 +71,6 @@ function normalize(values: readonly string[], type: ToggleGroupBindingType): rea
 
 function defaultValueFor(element: HTMLElement, index: number): string {
   return element.getAttribute("data-value") ?? ((element.textContent ?? "").trim() || String(index));
-}
-
-function sameValues(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
 /**
@@ -163,7 +161,7 @@ export function bindToggleGroup(
       next = [...current, value];
     }
     next = normalize(next, type);
-    if (!sameValues(current, next)) {
+    if (!shallowEqualArray(current, next)) {
       if (!controlled()) {
         uncontrolled = next;
       }

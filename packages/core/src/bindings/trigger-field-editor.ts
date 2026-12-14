@@ -4,6 +4,7 @@
 //
 // Internal module: not a public subpath.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import { caretBoxAt } from "./caret-mirror";
 import { diffText } from "../foundation/text-trigger";
 import type { TextOffsetRange } from "../foundation/text-trigger";
@@ -26,7 +27,7 @@ export function createTriggerFieldEditor(field: TriggerFieldElement): TriggerSes
 
   const focused = (): boolean => field.ownerDocument.activeElement === field;
   const emit = (change: TriggerEditorChange): void => {
-    for (const listener of Array.from(listeners)) listener(change);
+    notifyListeners(listeners, change);
   };
 
   function noteSelection(): void {

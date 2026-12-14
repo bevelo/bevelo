@@ -357,3 +357,46 @@ function axisVelocity(
   if (!(speed > 0)) return 0;
   return towardsStart ? -speed : speed;
 }
+
+/**
+ * @experimental
+ * Whether two points have identical coordinates.
+ */
+export function samePoint(a: Point, b: Point): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+/**
+ * @experimental
+ * Whether two rects have identical coordinates and sizes.
+ */
+export function sameRect(a: Rect, b: Rect): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+/**
+ * @experimental
+ * Non-allocating half-open positive-area intersection check matching `intersection(a, b) !== undefined`.
+ */
+export function rectsOverlap(a: Rect, b: Rect): boolean {
+  return !(
+    Math.min(a.x + a.width, b.x + b.width) <= Math.max(a.x, b.x) ||
+    Math.min(a.y + a.height, b.y + b.height) <= Math.max(a.y, b.y)
+  );
+}
+
+/**
+ * @experimental
+ * Whether `point` lies inside `polygon` under the even-odd ray-casting rule.
+ */
+export function pointInPolygon(point: Point, polygon: readonly Point[]): boolean {
+  let inside = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
+    const a = polygon[index]!;
+    const b = polygon[previous]!;
+    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}

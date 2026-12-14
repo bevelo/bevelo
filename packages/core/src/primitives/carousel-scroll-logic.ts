@@ -4,6 +4,8 @@
 //
 // @internal — the scrolling carousel's geometry; not a public subpath.
 
+import { clamp } from "../internal-math";
+
 /** Where a page lines up in the viewport. */
 export type CarouselAlign = "start" | "center" | "end";
 
@@ -42,8 +44,6 @@ export type CarouselView = {
  * first starts. The last slide's neighbour is the first.
  */
 export type CarouselTrack = { readonly sizes: readonly number[]; readonly gap: number; readonly start: number };
-
-const clamp = (value: number, min: number, max: number): number => Math.min(Math.max(value, min), max);
 
 /** Groups slides into pages: `count` at a time, or with `"auto"`, as many as fit in the snapport. */
 export function groupSlides(

@@ -53,6 +53,7 @@ import type {
   RefObject,
 } from "react";
 import { createDetails } from "@bevelo/core";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import type { ChangeDetails, DismissAttemptDetails } from "@bevelo/core";
 import type { PrimitiveDialogInitialFocus, PrimitiveDialogState } from "@bevelo/core/primitives/dialog";
 import { Dialog as DialogSurface } from "./dialog-surface";
@@ -284,24 +285,14 @@ interface DialogBackdropSurface {
   readonly attrs: Record<string, unknown>;
 }
 
-function sameRecord(a: object | undefined, b: object | undefined): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined) return false;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.is((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
-  );
-}
-
 function sameBackdropSurface(a: DialogBackdropSurface | undefined, b: DialogBackdropSurface | undefined): boolean {
   if (a === b) return true;
   if (a === undefined || b === undefined) return false;
   return (
     a.className === b.className &&
     a.render === b.render &&
-    sameRecord(a.style, b.style) &&
-    sameRecord(a.attrs, b.attrs)
+    shallowEqualRecord(a.style, b.style) &&
+    shallowEqualRecord(a.attrs, b.attrs)
   );
 }
 

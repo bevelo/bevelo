@@ -17,6 +17,7 @@
 // Internal module: not a public subpath.
 
 import { announce } from "@bevelo/dom";
+import { notifyListeners } from "@bevelo/runtime/store";
 import { isApplePlatform } from "../kernel/input";
 import { createUndoStack } from "../foundation/undo";
 import { segmentsFromText, segmentsLabel, segmentsToText } from "../primitives/token-segments-logic";
@@ -204,10 +205,10 @@ export function createTokenEditor(options: TokenEditorOptions): TokenEditor {
 
   const notify = (): void => {
     revision += 1;
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
   const emit = (change: TokenEditorChange): void => {
-    for (const follower of Array.from(followers)) follower(change);
+    notifyListeners(followers, change);
   };
   const seal = (): void => {
     groupEpoch += 1;

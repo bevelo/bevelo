@@ -5,6 +5,8 @@
 //
 // Internal module: re-exported from `primitives/toast`.
 
+import { notifyListeners } from "@bevelo/runtime/store";
+
 /** What a toast is about. `"error"` is announced assertively, and `"loading"` stays until updated. */
 export type QueuedToastType = "default" | "success" | "error" | "info" | "warning" | "loading";
 
@@ -160,7 +162,7 @@ export function createToastQueue<Content = string>(options: ToastQueueOptions = 
   let toasts: readonly QueuedToast<Content>[] = [];
   const listeners = new Set<() => void>();
   const notify = (): void => {
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
 
   const resolve = (

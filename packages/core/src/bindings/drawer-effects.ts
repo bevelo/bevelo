@@ -10,6 +10,7 @@
 //
 // Internal module: not a public subpath.
 
+import { clamp } from "../internal-math";
 import type { ResolvedSnapPoint } from "../foundation/popups/drawer-snap";
 import type { DrawerOutletEntry } from "../primitives/drawer";
 
@@ -52,8 +53,6 @@ export interface EffectTrack {
   readonly from: number;
   readonly to: number;
 }
-
-const clamp = (value: number, low: number, high: number): number => Math.min(Math.max(value, low), high);
 
 /** The frame of an extent: progress and expansion from the places, dim from the places or the modal point. */
 export function frameOf(

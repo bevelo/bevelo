@@ -9,6 +9,10 @@ import {
   defaultAutoscroll,
   emptyTrack,
   intersection,
+  pointInPolygon,
+  rectsOverlap,
+  samePoint,
+  sameRect,
   slotAt,
   trackFromRects,
   type Rect,
@@ -125,6 +129,36 @@ describe("axis helpers and rect maths", () => {
 
   it("reports touching rects as not intersecting", () => {
     expect(intersection({ x: 0, y: 0, width: 10, height: 10 }, { x: 10, y: 0, width: 10, height: 10 })).toBeUndefined();
+  });
+
+  it("compares points and rects and tests half-open overlap", () => {
+    expect(samePoint({ x: 3, y: 4 }, { x: 3, y: 4 })).toBe(true);
+    expect(samePoint({ x: 3, y: 4 }, { x: 3, y: 5 })).toBe(false);
+    expect(sameRect({ x: 1, y: 2, width: 3, height: 4 }, { x: 1, y: 2, width: 3, height: 4 })).toBe(true);
+    expect(sameRect({ x: 1, y: 2, width: 3, height: 4 }, { x: 1, y: 2, width: 4, height: 4 })).toBe(false);
+
+    const a = { x: 0, y: 0, width: 10, height: 10 };
+    expect(rectsOverlap(a, { x: 5, y: 5, width: 10, height: 10 })).toBe(true);
+    expect(rectsOverlap(a, { x: 10, y: 0, width: 10, height: 10 })).toBe(false);
+    expect(rectsOverlap(a, { x: 20, y: 0, width: 10, height: 10 })).toBe(false);
+    expect(rectsOverlap(a, { x: 5, y: 5, width: 0, height: 10 })).toBe(false);
+  });
+
+  it("tests point-in-polygon with even-odd ray casting", () => {
+    const concave = [
+      { x: 0, y: 0 },
+      { x: 10, y: 0 },
+      { x: 10, y: 10 },
+      { x: 6, y: 10 },
+      { x: 6, y: 4 },
+      { x: 4, y: 4 },
+      { x: 4, y: 10 },
+      { x: 0, y: 10 },
+    ];
+    expect(pointInPolygon({ x: 2, y: 5 }, concave)).toBe(true);
+    expect(pointInPolygon({ x: 5, y: 7 }, concave)).toBe(false);
+    expect(pointInPolygon({ x: 20, y: 5 }, concave)).toBe(false);
+    expect(pointInPolygon({ x: 1, y: 1 }, [{ x: 0, y: 0 }, { x: 2, y: 2 }])).toBe(false);
   });
 });
 
