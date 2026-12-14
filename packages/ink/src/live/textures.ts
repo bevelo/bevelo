@@ -131,7 +131,7 @@ const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, 
 
 // Piecewise tone anchors measured from the reference particle distribution; they shape the
 // generated noise without embedding that texture.
-const WAX_INPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.1137, 0.2157, 0.3059, 0.3961, 0.502, 0.6471, 0.8118, 0.9529, 0.9529] as const;
+const WAX_INPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.00392, 0.08235, 0.18431, 0.3098, 0.42353, 0.52157, 0.60784, 0.71373, 0.95294] as const;
 const WAX_OUTPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.003922, 0.03922, 0.1412, 0.2706, 0.3961, 0.5176, 0.6314, 0.7294, 0.9529] as const;
 
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
@@ -139,7 +139,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const rim = tiledNoise(64, 8, seed);
   const detail = Math.max(1, size / 128);
   const grain = tiledNoise(size, Math.max(2, Math.round((kind === "graphite" ? 10 : 18) * detail)), seed + 1);
-  const broad = tiledNoise(size, Math.max(2, Math.round((kind === "wax" ? 5 : 7) * detail)), seed + 2);
+  const broad = tiledNoise(size, Math.max(2, Math.round((kind === "wax" ? 9 : 7) * detail)), seed + 2);
   const fine = tiledNoise(size, Math.max(2, Math.round(48 * detail)), seed + 3);
   const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 8 : 6, kind === "reed" ? 3 : 2, seed + 4);
   const fibreLines = tiledNoiseXY(size, kind === "reed" ? 16 : 4, kind === "reed" ? 4 : 12, seed + 5);
@@ -220,8 +220,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const across = -u * 0.57 + v * 0.82;
       let coverage = 0;
       for (let strip = 0; strip < 7; strip += 1) {
-        const position = (strip / 6 - 0.5) * 1.05 + (hash01(seed, strip, 33) - 0.5) * 0.08;
-        const width = 0.07 + hash01(seed, strip, 34) * 0.06;
+        const position = (strip / 6 - 0.5) * 0.46 + (hash01(seed, strip, 33) - 0.5) * 0.06;
+        const width = 0.1 + hash01(seed, strip, 34) * 0.09;
         const centre = (hash01(seed, strip, 35) - 0.5) * 0.2;
         const length = 1.1 + hash01(seed, strip, 36) * 0.45;
         const wobble = (bands((along * 0.62 + strip * 0.19 + 1) % 1, seed + strip * 7) - 0.5) * 0.09;
@@ -237,8 +237,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const microHole = smooth(clamp01((0.36 - (fine[at]! * 0.58 + hash01(seed, at, 8) * 0.42)) / 0.2));
       const stripGrain = 0.58 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.32;
       const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 1.8) * Math.PI * 2))) / 0.12));
-      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.12) * (1 - broadHole * 0.95) * (1 - microHole * 0.65);
-      return anchored(Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
+      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.12) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
+      return anchored(Math.pow(clamp01((wax - 0.1) / 0.85), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
       // Watercolour's secondary particle is an almost perfectly dense pool: solid through the
