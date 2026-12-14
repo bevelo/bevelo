@@ -33,8 +33,10 @@ export interface InkLiveStrokeOptions {
 export interface InkLiveStroke {
   /** Adds pointer samples; cheap, paints nothing until `draw`. */
   add(...inputs: readonly InkInput[]): void;
-  /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. Returns true while a redraw is still needed for transient brush growth. */
-  draw(ctx: InkContext): boolean;
+  /** Paints the stroke so far onto `ctx`, whose transform maps world units to device pixels. */
+  draw(ctx: InkContext): void;
+  /** Whether another frame is needed for transient brush growth. */
+  readonly animating: boolean;
   /** The finished stroke, exit taper applied, or undefined if it had no samples. Pass the release samples so end-duration responses see stationary holds. */
   finish(id: string, release?: readonly InkInput[]): InkStroke | undefined;
   /** Cancels and releases any GPU targets and intermediate buffers without producing a stroke. */
@@ -64,6 +66,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let gpuRaster: { canvas: InkCanvas; sx: number; sy: number; width: number; height: number } | undefined;
   let dirty = false;
   let tailed = false;
+  let animating = false;
   let targetDisposed = false;
   let lastContact: InkInput | undefined;
   let timeOrigin: number | undefined;
@@ -153,19 +156,23 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
 
   return {
     get bounds() { return samplesBounds([...builder.samples, ...builder.tail()], reach); },
+    get animating() { return animating; },
     add(...inputs) {
       for (const input of inputs) ingest(input);
     },
     draw(ctx) {
       const samples = builder.samples;
-      if (samples.length === 0) return false;
+      if (samples.length === 0) {
+        animating = false;
+        return;
+      }
       const { settledEnd, animate, active } = animationState(samples);
       const rebase = Math.max(0, settledEnd - 1);
       // The transient tail starts at the last permanently settled sample. Samples inside the
       // brush's width-animation window are repainted each frame rather than baked into coverage.
       const ahead = builder.tail().map(animate);
-      const animating = samples.slice(rebase).map(animate);
-      const tail = ahead.length === 0 && settledEnd === samples.length ? undefined : [...animating, ...ahead];
+      const animatingSamples = samples.slice(rebase).map(animate);
+      const tail = ahead.length === 0 && settledEnd === samples.length ? undefined : [...animatingSamples, ...ahead];
       if (painted < settledEnd || tail !== undefined) {
         const box = samplesBounds([...samples.slice(Math.max(0, painted - 1), settledEnd), ...(tail ?? [])], reach);
         if (area === undefined || !contains(area, box)) relayout(samplesBounds([...samples.slice(0, settledEnd), ...(tail ?? [])], reach));
@@ -179,7 +186,10 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
         painted = settledEnd;
         dirty = true;
       }
-      if (area === undefined) return tail !== undefined;
+      if (area === undefined) {
+        animating = tail !== undefined;
+        return;
+      }
       // The tail's dabs carry on from the settled ones without advancing them.
       const tailWalker = () => walker?.fork(rebase);
       if (onGpu()) {
@@ -209,7 +219,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
         ctx.drawImage(colour.canvas, area.x, area.y, colour.layer.width / scale, colour.layer.height / scale);
       }
       ctx.restore();
-      return brush.animation !== undefined && [...animating, ...ahead].some(active);
+      animating = brush.animation !== undefined && [...animatingSamples, ...ahead].some(active);
     },
     finish(id, release) {
       if (release !== undefined) for (const input of release) ingest(releaseInput(input));
@@ -228,6 +238,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       gpuRaster = undefined;
       dirty = false;
       tailed = false;
+      animating = false;
     },
   };
 }
