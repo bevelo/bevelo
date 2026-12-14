@@ -224,10 +224,15 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
         gl.blendEquation(layer.particleBlend === "max" ? gl.MAX : gl.FUNC_ADD);
         if (layer.particleBlend === "add" || layer.particleBlend === "max") gl.blendFunc(gl.ONE, gl.ONE);
         else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        // Additive/source coverage accumulates in alpha; max coverage accumulates separately in red.
+        // The finish pass takes their maximum, so additions in later frames cannot darken a core
+        // that an earlier frame already unioned into coverage.
+        gl.colorMask(layer.particleBlend === "max", false, false, layer.particleBlend !== "max");
         uploadInstances(command.instances.data.subarray(0, command.instances.count * STAMP_STRIDE));
         gl.bindVertexArray(stampVao);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, command.instances.count);
         gl.bindVertexArray(null);
+        gl.colorMask(true, true, true, true);
         gl.blendEquation(gl.FUNC_ADD);
         gl.activeTexture(gl.TEXTURE0);
       },
@@ -238,11 +243,14 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
         if (command.operation === "erase") {
           gl.blendEquation(gl.FUNC_ADD);
           gl.blendFunc(gl.ZERO, gl.ONE_MINUS_SRC_ALPHA);
+          gl.colorMask(true, true, true, true);
         } else {
           gl.blendEquation(gl.MAX);
           gl.blendFunc(gl.ONE, gl.ONE);
+          gl.colorMask(false, false, false, true);
         }
         drawSweep(command.instances, command.rotation, command.aspect);
+        gl.colorMask(true, true, true, true);
         gl.blendEquation(gl.FUNC_ADD);
       },
       finish(command) {

@@ -118,18 +118,19 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
   const add = { operation: "add", srcFactor: "one", dstFactor: "one-minus-src-alpha" };
   const union = { operation: "max", srcFactor: "one", dstFactor: "one" };
   const cut = { operation: "add", srcFactor: "zero", dstFactor: "one-minus-src-alpha" };
-  const pipeline = (vertex: string, fragment: string, buffers: readonly object[], targetFormat: string, blend: object | undefined) => device.createRenderPipeline({
+  const COLOR_WRITE_RED = 1, COLOR_WRITE_ALPHA = 8, COLOR_WRITE_ALL = 15;
+  const pipeline = (vertex: string, fragment: string, buffers: readonly object[], targetFormat: string, blend: object | undefined, writeMask = COLOR_WRITE_ALL) => device.createRenderPipeline({
     layout: "auto",
     vertex: { module, entryPoint: vertex, buffers },
-    fragment: { module, entryPoint: fragment, targets: [blend === undefined ? { format: targetFormat } : { format: targetFormat, blend: { color: blend, alpha: blend } }] },
+    fragment: { module, entryPoint: fragment, targets: [blend === undefined ? { format: targetFormat } : { format: targetFormat, blend: { color: blend, alpha: blend }, writeMask }] },
     primitive: { topology: "triangle-list" },
   });
-  const stampPipeline = pipeline("stampVertex", "stampFragment", stampBuffers, COVERAGE_FORMAT, add);
+  const stampPipeline = pipeline("stampVertex", "stampFragment", stampBuffers, COVERAGE_FORMAT, add, COLOR_WRITE_ALPHA);
   const additive = { operation: "add", srcFactor: "one", dstFactor: "one" };
-  const additiveStampPipeline = pipeline("stampVertex", "stampFragment", stampBuffers, COVERAGE_FORMAT, additive);
-  const maxStampPipeline = pipeline("stampVertex", "stampFragment", stampBuffers, COVERAGE_FORMAT, union);
-  const sweepPipeline = pipeline("sweepVertex", "sweepFragment", sweepBuffers, COVERAGE_FORMAT, union);
-  const erasePipeline = pipeline("sweepVertex", "sweepFragment", sweepBuffers, COVERAGE_FORMAT, cut);
+  const additiveStampPipeline = pipeline("stampVertex", "stampFragment", stampBuffers, COVERAGE_FORMAT, additive, COLOR_WRITE_ALPHA);
+  const maxStampPipeline = pipeline("stampVertex", "stampFragment", stampBuffers, COVERAGE_FORMAT, union, COLOR_WRITE_RED);
+  const sweepPipeline = pipeline("sweepVertex", "sweepFragment", sweepBuffers, COVERAGE_FORMAT, union, COLOR_WRITE_ALPHA);
+  const erasePipeline = pipeline("sweepVertex", "sweepFragment", sweepBuffers, COVERAGE_FORMAT, cut, COLOR_WRITE_ALL);
   const finishPipeline = pipeline("finishVertex", "finishFragment", [], format, undefined);
 
   const uniforms = device.createBuffer({ size: VIEW_FLOATS * 4, usage: BUFFER_UNIFORM | BUFFER_COPY_DST });

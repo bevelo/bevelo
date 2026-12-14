@@ -137,7 +137,8 @@ fn nibFrame(p: vec2f) -> vec2f {
 @fragment fn finishFragment(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let world = view.origin + position.xy / view.scale;
   let grain = textureSample(paper, paperSampler, world / view.grain).a;
-  let covered = textureLoad(coverage, vec2i(position.xy), 0).a;
+  let coverageTexel = textureLoad(coverage, vec2i(position.xy), 0);
+  let covered = max(coverageTexel.a, coverageTexel.r);
   let a = covered * mix(1.0, grain, view.useGrain) * view.color.a;
   return vec4f(view.color.rgb * a, a);
 }

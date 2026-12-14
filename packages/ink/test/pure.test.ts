@@ -60,6 +60,12 @@ describe("descriptor responses", () => {
     const looping = bezier({ input: "velocity", points: [[0, 1], [0.25, 1], [0, 0], [1, 0]], output: [0, 1] });
     expect(responseValue(looping, { ...state, velocity: 0.01 })).toBeGreaterThan(0.95);
   });
+
+  it("starts explicit additive responses at zero", () => {
+    const quarter = bezier({ output: [0.25, 0.25], combine: "add" });
+    expect(combineResponses([quarter], state)).toBeCloseTo(0.25, 6);
+    expect(combineResponses([quarter, quarter], state)).toBeCloseTo(0.5, 6);
+  });
 });
 
 describe("stroke builder", () => {
@@ -69,6 +75,26 @@ describe("stroke builder", () => {
     expect(samples.length).toBeGreaterThan(5);
     for (const s of samples) for (const v of [s.x, s.y, s.width, s.alpha, s.angle]) expect(Number.isFinite(v)).toBe(true);
     expect(samples.at(-1)).toMatchObject({ x: 100, y: 40 });
+  });
+
+  it("keeps pressure visible in fast watercolor and varies pencil opacity", () => {
+    const fast = line({ x: 0, y: 0 }, { x: 1600, y: 0 }, 40, 0.8);
+    const water = buildSamples(fast, INK_BRUSHES.watercolor, 40);
+    expect(water.filter((sample) => sample.alpha > 0.01).length).toBeGreaterThan(20);
+    const pencilInputs = (pressure: number) => line({ x: 0, y: 0 }, { x: 60, y: 0 }, 20, pressure).map((input) => ({ ...input, tilt: 0 }));
+    const light = buildSamples(pencilInputs(0.2), INK_BRUSHES.pencil, 3).at(-1)!;
+    const heavy = buildSamples(pencilInputs(0.8), INK_BRUSHES.pencil, 3).at(-1)!;
+    expect(heavy.alpha).toBeGreaterThan(light.alpha);
+    expect(light.edgeWidth ?? 0).toBe(0);
+  });
+
+  it("maps reed azimuth through one full turn at every width", () => {
+    const response = INK_BRUSHES.calligraphy.dynamics.azimuth?.[0];
+    if (response === undefined) throw new Error("reed azimuth response");
+    const values = [-1, 0, 1].map((weight) => responseValue(response, { force: 0, altitude: 0, velocity: 0, direction: 0, durationToStart: 0, durationToEnd: 0, inkAzimuth: 0.5, weight }));
+    expect(values[0]).toBeCloseTo(values[1]!, 8);
+    expect(values[0]).toBeCloseTo(values[2]!, 8);
+    expect(values[0]).toBeCloseTo(Math.PI, 3);
   });
 
   it("never revises a sample once added, so a live stroke paints each once", () => {

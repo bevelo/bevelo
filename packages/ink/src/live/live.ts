@@ -65,6 +65,16 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let dirty = false;
   let tailed = false;
   let targetDisposed = false;
+  let lastContact: InkInput | undefined;
+  const ingest = (input: InkInput): void => {
+    if ((input.pressure ?? 0) > 0) lastContact = input;
+    builder.add(input);
+  };
+  const releaseInput = (input: InkInput): InkInput => {
+    const contact = lastContact;
+    if (input.pressure !== 0 || contact?.pressure === undefined) return input;
+    return { ...input, pressure: contact.pressure, ...(contact.kind === undefined ? {} : { kind: contact.kind }) };
+  };
   const gpuTarget: InkGpuTarget | undefined = options.gpu?.createTarget();
   const releaseGpuTarget = (): void => {
     if (targetDisposed) return;
@@ -123,7 +133,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   return {
     get bounds() { return samplesBounds([...builder.samples, ...builder.tail()], reach); },
     add(...inputs) {
-      for (const input of inputs) builder.add(input);
+      for (const input of inputs) ingest(input);
     },
     draw(ctx) {
       const samples = builder.samples;
@@ -176,7 +186,7 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
       ctx.restore();
     },
     finish(id, release) {
-      if (release !== undefined) for (const input of release) builder.add(input);
+      if (release !== undefined) for (const input of release) ingest(releaseInput(input));
       releaseGpuTarget();
       const samples = builder.finish();
       if (samples.length === 0) return undefined;

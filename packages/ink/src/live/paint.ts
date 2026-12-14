@@ -77,7 +77,7 @@ function coverageToAlpha(layer: InkLayer): void {
   const image = layer.ctx.getImageData(0, 0, layer.width, layer.height);
   const data = image.data;
   for (let at = 0; at < data.length; at += 4) {
-    const coverage = data[at]!;
+    const coverage = Math.max(data[at]!, data[at + 1]!, data[at + 2]!);
     data[at] = 255;
     data[at + 1] = 255;
     data[at + 2] = 255;
@@ -132,7 +132,7 @@ export function paintCoverage(
       target.drawImage(canvas, (stamp.variant + Math.max(0, stamp.uvStart)) * size, 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
     };
     for (const stamp of stamps) {
-      const exactParticles = layerConfig.particleBlend === "max" || (layerConfig.mask !== undefined && layerConfig.particleBlend === "add");
+      const exactParticles = layerConfig.particleBlend === "add" || layerConfig.particleBlend === "max";
       if (!exactParticles) {
         draw(ctx, stamp, 0, 0);
         continue;
@@ -192,6 +192,14 @@ export function paintCoverage(
           }
           scratchCtx.putImageData(image, 0, 0);
         }
+      }
+      if (layerConfig.particleBlend === "add" || layerConfig.particleBlend === "max") {
+        // Red is additive coverage and green is max coverage. Canvas2D blends channels
+        // independently, so keeping the planes separate makes cross-frame accumulation match a
+        // single full replay before the channels are combined into alpha.
+        scratchCtx.globalCompositeOperation = "multiply";
+        scratchCtx.fillStyle = layerConfig.particleBlend === "max" ? "#0f0" : "#f00";
+        scratchCtx.fillRect(0, 0, width, height);
       }
       scratchCtx.globalAlpha = 1;
       ctx.setTransform(1, 0, 0, 1, 0, 0);

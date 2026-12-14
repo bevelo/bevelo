@@ -160,7 +160,7 @@ export function combineResponses(responses: readonly InkResponse[] | undefined, 
   if (active.length === 0) return fallback;
   const defaultCombine = (response: InkResponse) => response.combine ?? "multiply";
   const first = defaultCombine(active[0]!);
-  let combined = first === "max" || first === "min" || first === "multiplyTowardsOne" ? 0 : 1;
+  let combined = first === "multiply" ? 1 : 0;
   for (const response of active) {
     let value = responseValue(response, state);
     if (normalise && response.kind === "piecewise") {

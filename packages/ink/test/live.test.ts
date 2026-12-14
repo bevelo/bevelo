@@ -160,6 +160,8 @@ describe("pointer", () => {
     expect(pen.tilt).toBeCloseTo(Math.PI / 6, 6);
     expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3, tiltX: 0, tiltY: 0 }, toWorld)[0]!.tilt).toBe(0);
     expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3 }, toWorld)[0]!.tilt).toBeUndefined();
+    expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "mouse", pressure: 1, azimuthAngle: 0 }, toWorld)[0]!.azimuth).toBeUndefined();
+    expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3, azimuthAngle: 0 }, toWorld)[0]!.azimuth).toBe(0);
     expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "touch", pressure: 0.5 }, toWorld)[0]!.pressure).toBeUndefined();
   });
 });
@@ -168,6 +170,14 @@ describe("gpu", () => {
   it("is absent where there is no WebGL2", () => {
     expect(createInkGpu({ createCanvas: fakeFactory().factory })).toBeUndefined();
     expect(sharedInkGpu(fakeFactory().factory)).toBeUndefined();
+  });
+
+  it("uses the last in-contact pressure for a stylus lift endpoint", () => {
+    const { factory } = fakeFactory();
+    const live = createLiveStroke({ brush: "watercolor", color: "#000", opacity: 1, size: 40, seed: 1, scale: 1, createCanvas: factory });
+    for (const input of inputs(20, 4).map((sample) => ({ ...sample, pressure: 0.7, kind: "stylus" as const }))) live.add(input);
+    const done = live.finish("release", [{ x: 90, y: 0, time: 170, pressure: 0, kind: "stylus" }]);
+    expect(done?.samples.at(-1)?.alpha).toBeGreaterThan(0.01);
   });
 
   it("releases targets on renderer.dispose() and liveStroke.dispose(), guards lost contexts, and deletes VAOs", () => {
@@ -227,6 +237,7 @@ describe("gpu", () => {
       activeTexture: () => undefined,
       blendEquation: () => undefined,
       blendFunc: () => undefined,
+      colorMask: () => undefined,
       drawArrays: () => undefined,
       drawArraysInstanced: () => undefined,
       blitFramebuffer: () => undefined,

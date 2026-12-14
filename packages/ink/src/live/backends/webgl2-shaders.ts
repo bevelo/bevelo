@@ -146,7 +146,8 @@ uniform vec4 u_color;
 out vec4 outColor;
 void main() {
   vec2 frag = gl_FragCoord.xy;
-  float coverage = texture(u_coverage, frag / u_capacity).a;
+  vec4 coverageTexel = texture(u_coverage, frag / u_capacity);
+  float coverage = max(coverageTexel.a, coverageTexel.r);
   vec2 world = u_origin + vec2(frag.x, u_size.y - frag.y) / u_scale;
   float paper = texture(u_paper, world / u_grain).a;
   float a = coverage * mix(1.0, paper, u_useGrain) * u_color.a;
