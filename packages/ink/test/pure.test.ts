@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   buildSamples, createSpatialIndex, createStampWalker, createStrokeBuilder, erasePixels, expandToGroups, fillRegion, groupStrokes,
   hash01, hitStroke, INK_BRUSH_ORDER, INK_BRUSHES, isBrushId, lassoTakesStroke, recolorStrokes, removeStrokes, selectionOutline,
-  snapToRuler, strokeBounds, strokesTouchedBy, sweepStroke, transformFills, transformStrokes, ungroupStrokes,
+  snapToRuler, strokeBounds, strokeFillBarrier, strokesTouchedBy, sweepStroke, transformFills, transformStrokes, ungroupStrokes,
   type InkInput, type InkPathSink, type InkStroke, type Point,
 } from "../src/index";
 import { combineResponses, responseValue, type InkBezierResponse } from "../src/pure/responses";
@@ -100,6 +100,21 @@ describe("stroke builder", () => {
     expect(mid(hard)).toBeGreaterThan(mid(light));
   });
 
+
+  it("treats missing stylus tilt as an absent response instead of upright input", () => {
+    const move = line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5).map((input) => ({ ...input, kind: "stylus" as const }));
+    const missing = buildSamples(move, INK_BRUSHES.crayon, 30);
+    const upright = buildSamples(move.map((input) => ({ ...input, tilt: 0 })), INK_BRUSHES.crayon, 30);
+    const mid = (samples: typeof missing) => samples[Math.floor(samples.length / 2)]!.width;
+    expect(mid(missing)).toBeGreaterThan(mid(upright));
+  });
+
+  it("maps normalized force-touch pressure onto the pencil force domain", () => {
+    const move = line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 1).map((input) => ({ ...input, kind: "forceTouch" as const }));
+    const samples = buildSamples(move, INK_BRUSHES.pencil, 8);
+    expect(samples[Math.floor(samples.length / 2)]!.alpha).toBeGreaterThan(0.6);
+  });
+
   it("keeps ribbon pen and fineliner exits blunt", () => {
     const pen = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6), INK_BRUSHES.pen, 6);
     const fine = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6), INK_BRUSHES.fineliner, 6);
@@ -153,6 +168,20 @@ describe("geometry", () => {
     expect(lassoTakesStroke(ring, crossing)).toBe(true);
   });
 
+
+  it("hit-tests a swept oval in its own frame instead of as a disc", () => {
+    const s = stroke("oval", line({ x: 0, y: 0 }, { x: 160, y: 0 }, 40, 0.5), "fountain", 6);
+    const width = s.samples[Math.floor(s.samples.length / 2)]!.width;
+    expect(strokesTouchedBy([s], [{ x: 80, y: width * 0.3 }], 0)).toEqual([]);
+    expect(strokesTouchedBy([s], [{ x: 80, y: width * 0.08 }], 0)).toEqual(["oval"]);
+  });
+
+  it("hit-tests terminal ribbon caps beyond the last sample", () => {
+    const s = stroke("capped", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
+    const width = s.samples.at(-1)!.width;
+    expect(strokesTouchedBy([s], [{ x: 100 + width * 1.2, y: 0 }], 0)).toEqual(["capped"]);
+  });
+
   it("snaps to a ruler's edge only within the threshold", () => {
     const ruler = { center: { x: 0, y: 0 }, angle: 0, length: 400 };
     const near = snapToRuler({ x: 10, y: 3 }, ruler, 8);
@@ -174,6 +203,29 @@ describe("stamps", () => {
     for (let i = 1; i <= samples.length; i += 1) walker.walk(samples, i, (s) => stepped.push(s));
     expect(stepped).toEqual(once);
     expect(once.length).toBeGreaterThan(20);
+  });
+
+
+  it("keeps dual-particle emission independent of input batching", () => {
+    const paint = INK_BRUSHES.watercolor.paint;
+    if (paint.kind !== "stamped") throw new Error("watercolor stamps");
+    const samples = buildSamples(line({ x: 0, y: 0 }, { x: 180, y: 30 }, 50, 0.5), INK_BRUSHES.watercolor, 40);
+    const once: unknown[] = [];
+    createStampWalker(paint, 7).walk(samples, samples.length, (s) => once.push(s), true);
+    const chunked: unknown[] = [];
+    const walker = createStampWalker(paint, 7);
+    walker.walk(samples, 17, (s) => chunked.push(s), false);
+    walker.walk(samples, samples.length, (s) => chunked.push(s), true);
+    expect(chunked).toEqual(once);
+  });
+
+  it("uses a zero stylus azimuth instead of the default nib angle", () => {
+    const paint = INK_BRUSHES.calligraphy.paint;
+    if (paint.kind !== "stamped") throw new Error("calligraphy stamps");
+    const sample = { x: 0, y: 0, time: 0, width: 20, alpha: 1, angle: 0, azimuth: 0 };
+    const stamps: { rotation: number }[] = [];
+    createStampWalker(paint, 7, Math.PI / 4).walk([sample], 1, (s) => stamps.push({ rotation: s.rotation }));
+    expect(stamps.some((s) => Math.abs(s.rotation) < 1e-6)).toBe(true);
   });
 
   it("is a pure function of the seed", () => {
@@ -241,6 +293,9 @@ describe("document edits", () => {
     expect(moved!.size).toBe(a.size * 2);
     expect(moved!.samples[0]!.x).toBeCloseTo(a.samples[0]!.x * 2 + 10, 6);
     expect(moved!.erasures![0]!.path[0]).toEqual({ x: 60, y: 0 });
+    const water = stroke("water", line({ x: 0, y: 0 }, { x: 50, y: 0 }, 20, 0.5), "watercolor", 40);
+    const [scaledWater] = transformStrokes([water], ["water"], { a: 2, b: 0, c: 0, d: 2, e: 0, f: 0 });
+    expect(scaledWater!.samples[0]!.width2).toBeCloseTo(water.samples[0]!.width2! * 2, 6);
     expect(strokeBounds(moved!).width).toBeGreaterThan(strokeBounds(a).width);
   });
 
@@ -271,6 +326,13 @@ describe("fill", () => {
     const far = stroke("far", line({ x: 5000, y: 5000 }, { x: 5100, y: 5000 }));
     const region = fillRegion({ x: 10, y: 10 }, barriers([...square(20), far]));
     expect(region?.bounds.width).toBeLessThan(24);
+  });
+
+
+  it("extends a stroke barrier into its terminal caps", () => {
+    const s = stroke("cap", line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), "pen", 6);
+    const barrier = strokeFillBarrier(s);
+    expect(barrier.path.at(-1)!.x).toBeGreaterThan(100 + s.samples.at(-1)!.width);
   });
 
   it("refuses a click on ink", () => {

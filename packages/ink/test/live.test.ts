@@ -158,6 +158,8 @@ describe("pointer", () => {
     expect(inkInputsFromPointer({ clientX: 4, clientY: 4, timeStamp: 1, pointerType: "mouse", pressure: 0.5 }, toWorld)[0]).toEqual({ x: 2, y: 2, time: 1, kind: "touch" });
     const pen = inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3, tiltX: 30, tiltY: 0 }, toWorld)[0]!;
     expect(pen.tilt).toBeCloseTo(Math.PI / 6, 6);
+    expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3, tiltX: 0, tiltY: 0 }, toWorld)[0]!.tilt).toBe(0);
+    expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "pen", pressure: 0.3 }, toWorld)[0]!.tilt).toBeUndefined();
     expect(inkInputsFromPointer({ clientX: 0, clientY: 0, timeStamp: 1, pointerType: "touch", pressure: 0.5 }, toWorld)[0]!.pressure).toBeUndefined();
   });
 });
@@ -402,7 +404,8 @@ describe("paint finishing", () => {
       { id: "cut", width: 4, path: [{ x: 0, y: 0 }, { x: 30, y: 0 }, { x: 60, y: 0 }] },
     ] };
     finishLayer(layer, factory, target, { x: 0, y: 0, width: 80, height: 40 });
-    expect(log.filter((c) => c.op === "fillRect").length).toBeGreaterThanOrEqual(2);
+    expect(log.filter((c) => c.op === "fillRect").length).toBeGreaterThanOrEqual(1);
+    expect(log.some((c) => c.op === "putImageData")).toBe(true);
     expect(log.some((c) => c.op === "fill" || c.op === "stroke")).toBe(true);
   });
 
