@@ -229,10 +229,11 @@
       "description": null,
       "entryPoints": 95,
       "modules": 110,
-      "lines": 12877,
+      "lines": 12878,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
+        "@bevelo/dnd",
         "@bevelo/icons",
         "@bevelo/motion",
         "@bevelo/query"
