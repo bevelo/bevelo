@@ -522,7 +522,7 @@ export function usePart(
   const addressId = resolved.address?.id;
   const addressScope = resolved.address?.scope;
   const sub = useRef<[number, number, string, string]>([0, 0, "", ""]);
-  sub.current[3] = name + "\0" + addressIndex + "\0" + addressId + "\0" + addressScope;
+  sub.current[3] = JSON.stringify([name, addressIndex ?? null, addressId ?? null, addressScope ?? null]);
   sub.current[1] = instance.version();
   const subscribePartStore = useCallback(
     (onStoreChange: () => void) => {

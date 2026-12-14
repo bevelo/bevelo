@@ -788,7 +788,7 @@ export function defineStrictElement<
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {
       const addrObj: PartAddress | undefined =
         typeof address === "number" ? { index: address } : address;
-      const key = `${name}:${addrObj?.index ?? ""}:${addrObj?.id ?? ""}:${addrObj?.scope ?? ""}`;
+      const key = JSON.stringify([name, addrObj?.index ?? null, addrObj?.id ?? null, addrObj?.scope ?? null]);
       let ref = this.partRefs.get(key);
       if (ref === undefined) {
         ref = (el: HTMLElement | null) => {

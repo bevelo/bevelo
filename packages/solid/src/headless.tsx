@@ -266,7 +266,7 @@ export function usePrimitive<
   });
 
   const readPartTick = (name: string, address?: PartAddress): void => {
-    const key = `${name}:${address?.index ?? ""}:${address?.id ?? ""}:${address?.scope ?? ""}`;
+    const key = JSON.stringify([name, address?.index ?? null, address?.id ?? null, address?.scope ?? null]);
     let entry = partTicks.get(key);
     if (entry === undefined) {
       const [read, setTick] = createSignal(0);

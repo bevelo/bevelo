@@ -142,7 +142,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
   const partTicks = new Map<string, { readonly tick: ShallowRef<number>; readonly unsub: () => void }>();
 
   const readPartTick = (name: string, address?: PartAddress): void => {
-    const key = `${name}:${address?.index ?? ""}:${address?.id ?? ""}:${address?.scope ?? ""}`;
+    const key = JSON.stringify([name, address?.index ?? null, address?.id ?? null, address?.scope ?? null]);
     let entry = partTicks.get(key);
     if (entry === undefined) {
       const tick = shallowRef(0);
@@ -308,7 +308,7 @@ export function renderPart<Options extends PrimitiveOptions, State, Api>(
             ...(address.id === undefined ? {} : { id: address.id }),
             ...(address.scope === undefined ? {} : { scope: address.scope }),
           };
-  const bindKey = `${name}:${normalizedAddress?.index ?? ""}:${normalizedAddress?.id ?? ""}:${normalizedAddress?.scope ?? ""}`;
+  const bindKey = JSON.stringify([name, normalizedAddress?.index ?? null, normalizedAddress?.id ?? null, normalizedAddress?.scope ?? null]);
   const bindEntry = partBindEntry(handle.instance, bindKey);
   const props = partProps(part, rest);
   props["ref"] = (node: unknown) => {
