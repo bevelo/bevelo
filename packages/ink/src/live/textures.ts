@@ -180,28 +180,61 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       return fibre * end * clamp01(0.98 - shadow + fibreTone - holes * 0.1);
     }
     if (kind === "graphite") {
-      // Sparse graphite grains in a small cell. Most pixels are empty; pressure and overlap, not a
-      // solid disc, build the line.
-      const edge = clamp01((0.9 + (rimAt(angle) - 0.5) * 0.24 - r) * 5);
-      const cluster = smooth(clamp01((broad[at]! - 0.12) / 0.46));
-      const speck = smooth(clamp01((grain[at]! * 0.62 + fine[at]! * 0.38 - 0.28) / 0.38));
-      return edge * cluster * speck * (0.5 + hash01(seed, at, 3) * 0.5);
+      // Graphite is a small cluster of separate mineral grains. Each variant places those grains
+      // asymmetrically; overlap between many impressions builds the dark centre of the stroke.
+      let graphite = 0;
+      const grains = 4 + Math.floor(hash01(seed, 0, 41) * 3);
+      for (let grainIndex = 0; grainIndex < grains; grainIndex += 1) {
+        const cx = (hash01(seed, grainIndex, 42) - 0.5) * 0.78;
+        const cy = (hash01(seed, grainIndex, 43) - 0.5) * 0.78;
+        const radius = 0.1 + hash01(seed, grainIndex, 44) * 0.14;
+        const wobble = (rimAt(angle + hash01(seed, grainIndex, 45) * Math.PI * 2) - 0.5) * 0.08;
+        const distance = Math.hypot(u - cx, v - cy);
+        const grainShape = smooth(clamp01((radius + wobble - distance) / (radius * 0.72)));
+        const strength = 0.58 + hash01(seed, grainIndex, 46) * 0.42;
+        const tooth = 0.66 + (fine[at]! - 0.5) * 0.38 + hash01(seed, at, grainIndex + 47) * 0.32;
+        graphite = 1 - (1 - graphite) * (1 - grainShape * strength * clamp01(tooth));
+      }
+      // Keep the measured sparse-cell distribution: mostly empty pixels, controlled mid-tones and
+      // a small number of saturated grains.
+      return graphite < 0.54 ? graphite * 0.69 : 0.373 + (graphite - 0.54) * 0.58 / 0.46;
     }
     if (kind === "wax") {
-      // Crayon deposit is clumpy rather than a soft disc: broad wax flecks, torn holes and a
-      // ragged rim. Many closely spaced, randomly rotated impressions merge into a continuous body.
-      const nick = (hash01(seed, Math.floor((angle + Math.PI) * 18), 7) - 0.5) * 0.18;
-      const edge = smooth(clamp01((0.88 + (rimAt(angle) - 0.5) * 0.28 + nick - r) * 10));
-      // Broad scored wax marks. The fixed diagonal coordinates are harmless because each stamp is
-      // randomly rotated; what matters is that the holes are long torn shapes, not uniform specks.
+      // A wax impression is a small angular patch of layered strokes, not a circular cloud.
+      // Build it from uneven diagonal strips clipped by a low-sided irregular polygon.
+      const sides = 9;
+      let clearance = 1e9;
+      const px = u * 2, py = v * 2;
+      for (let side = 0; side < sides; side += 1) {
+        const a0 = (side / sides) * Math.PI * 2 + (hash01(seed, side, 31) - 0.5) * 0.12;
+        const a1 = ((side + 1) / sides) * Math.PI * 2 + (hash01(seed, side + 1, 31) - 0.5) * 0.12;
+        const r0 = 0.72 + hash01(seed, side, 32) * 0.22;
+        const r1 = 0.72 + hash01(seed, side + 1, 32) * 0.22;
+        const x0 = Math.cos(a0) * r0, y0 = Math.sin(a0) * r0;
+        const x1 = Math.cos(a1) * r1, y1 = Math.sin(a1) * r1;
+        clearance = Math.min(clearance, (x1 - x0) * (py - y0) - (y1 - y0) * (px - x0));
+      }
+      if (clearance < -0.02) return 0;
       const along = u * 0.82 + v * 0.57;
       const across = -u * 0.57 + v * 0.82;
-      const wave = 0.5 + 0.5 * Math.cos((along * 1.2 + (broad[at]! - 0.5) * 1.1 + across * 0.22) * Math.PI * 2);
-      const darkBand = smooth(clamp01((0.46 - wave) / 0.28));
-      const clot = broad[at]! * 0.55 + grain[at]! * 0.3 + fine[at]! * 0.15;
-      const pit = smooth(clamp01((0.44 - clot) / 0.26));
-      const wax = (0.56 + (grain[at]! - 0.5) * 0.16 + (fine[at]! - 0.5) * 0.12) * (1 - darkBand * 0.68) * (1 - pit * 0.58);
-      return edge * clamp01(wax);
+      let coverage = smooth(clamp01((clearance + (rimAt(angle) - 0.5) * 0.1 + (fine[at]! - 0.5) * 0.07) / 0.055));
+      for (let strip = 0; strip < 6; strip += 1) {
+        const position = -0.43 + strip * 0.17 + (hash01(seed, strip, 33) - 0.5) * 0.08;
+        const width = 0.09 + hash01(seed, strip, 34) * 0.07;
+        const centre = (hash01(seed, strip, 35) - 0.5) * 0.18;
+        const length = 0.72 + hash01(seed, strip, 36) * 0.32;
+        const sideFade = smooth(clamp01((width - Math.abs(across - position)) / 0.055));
+        const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.11));
+        const strength = 0.56 + hash01(seed, strip, 37) * 0.44;
+        coverage = 1 - (1 - coverage) * (1 - sideFade * endFade * strength);
+      }
+      // Broad missing clumps and smaller wax specks break the strips into torn, layered marks.
+      const broadHole = smooth(clamp01((0.43 - (broad[at]! * 0.55 + fibredCloud[at]! * 0.25 + grain[at]! * 0.2)) / 0.16));
+      const microHole = smooth(clamp01((0.31 - (fine[at]! * 0.58 + hash01(seed, at, 8) * 0.42)) / 0.18));
+      const stripGrain = 0.43 + (grain[at]! - 0.5) * 0.24 + (fine[at]! - 0.5) * 0.24 + hash01(seed, at, 3) * 0.42;
+      const separation = smooth(clamp01((0.43 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 0.7) * Math.PI * 2))) / 0.24));
+      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.5) * (1 - broadHole * 0.52) * (1 - microHole * 0.46);
+      return Math.pow(clamp01((wax - 0.1) / 0.59), 1.1) * 0.953;
     }
     if (kind === "washCore") {
       // Watercolour's secondary particle is an almost perfectly dense pool: solid through the

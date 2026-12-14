@@ -132,7 +132,7 @@ export interface InkBrush {
 }
 
 const round: InkNib = { kind: "round" };
-const VELOCITY_SCALE = 1 / 5000;
+const VELOCITY_SCALE = 1 / 1000;
 
 /** The shared smooth force/altitude ramp used by the modern ink descriptors. */
 const SMOOTH_POINTS = [[0, 0], [0.25, 0], [0.75, 1], [1, 1]] as const;
