@@ -26,7 +26,7 @@ export {
   ungroupStrokes,
 } from "./pure/document";
 export type { InkBarrier, InkFillOptions, InkOutlineOptions, InkRegion } from "./pure/region";
-export { fillRegion, selectionOutline } from "./pure/region";
+export { fillRegion, selectionOutline, strokeFillBarrier } from "./pure/region";
 export { hash01 } from "./pure/random";
 
 export type { InkCanvas, InkCanvasFactory, InkContext } from "./live/surface";

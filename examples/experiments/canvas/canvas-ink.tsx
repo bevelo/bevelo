@@ -15,6 +15,7 @@ import {
   selectionOutline,
   requestInkGpu,
   snapToRuler,
+  strokeFillBarrier,
   strokesTouchedBy,
   transformStrokes,
   type BrushId,
@@ -239,7 +240,7 @@ function InkBoard(): JSX.Element {
     event.currentTarget.setPointerCapture(event.pointerId);
     const at = toWorld(event.clientX, event.clientY);
     if (tool === "fill") {
-      const region = fillRegion(at, strokes.current.map((s) => ({ path: s.samples })));
+      const region = fillRegion(at, strokes.current.map(strokeFillBarrier));
       if (region !== undefined) fills.current = [...fills.current, { id: newId("f"), color, opacity: 0.9, ...region }];
       schedule();
       return;
