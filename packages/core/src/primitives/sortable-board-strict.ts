@@ -185,8 +185,18 @@ function itemAt(
   board: readonly PrimitiveSortableBoardContainerInput[],
   containerScope: string | undefined,
   index: number | undefined,
+  id: string | undefined,
 ): string | undefined {
+  if (id !== undefined) return id;
   return board.find((candidate) => candidate.id === containerScope)?.items[index ?? 0];
+}
+
+function itemIndexAt(
+  board: readonly PrimitiveSortableBoardContainerInput[],
+  id: string | undefined,
+  fallback: number | undefined,
+): number {
+  return locate(board, id)?.index ?? fallback ?? 0;
 }
 
 function acrossStep(key: string, rtl: boolean | undefined): number {
@@ -485,14 +495,18 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       handle: {
         tag: "span",
-        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index) !== undefined,
-        state: (current, opts, address) => ({
-          id: itemAt(boardOf(opts, current), address.scope, address.index),
-          containerId: address.scope,
-          index: address.index ?? 0,
-        }),
+        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index, address.id) !== undefined,
+        state: (current, opts, address) => {
+          const committed = boardOf(opts, current);
+          const id = itemAt(committed, address.scope, address.index, address.id);
+          return {
+            id,
+            containerId: address.scope,
+            index: itemIndexAt(committed, id, address.index),
+          };
+        },
         attrs: (current, opts, address): Record<string, AttrValue> => {
-          const id = itemAt(boardOf(opts, current), address.scope, address.index);
+          const id = itemAt(boardOf(opts, current), address.scope, address.index, address.id);
           if (id === undefined) return {};
           return {
             "data-part": "handle",
@@ -504,7 +518,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
         tag: "div",
         role: "listitem",
         selects: (current, opts, address) => [
-          itemAt(boardOf(opts, current), address.scope, address.index ?? 0),
+          itemAt(boardOf(opts, current), address.scope, address.index ?? 0, address.id),
           current.phase,
           current.activeId,
           current.overContainerId,
@@ -514,16 +528,16 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           disabled,
           opts.dragOverlay,
         ],
-        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index) !== undefined,
+        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index, address.id) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;
           const committed = boardOf(opts, current);
-          const id = itemAt(committed, address.scope, index);
+          const id = itemAt(committed, address.scope, index, address.id);
           const projected = id === undefined ? undefined : locate(current.containers, id);
           return {
             id,
             containerId: address.scope,
-            index,
+            index: itemIndexAt(committed, id, index),
             projectedContainerId: projected?.containerId,
             projectedIndex: projected?.index,
             phase: current.phase,
@@ -537,7 +551,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
         attrs: (current, opts, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
           const committed = boardOf(opts, current);
-          const id = itemAt(committed, address.scope, index);
+          const id = itemAt(committed, address.scope, index, address.id);
           if (id === undefined) return {};
           const travelling = current.draggingIds.includes(id);
           const dragging = current.phase === "dragging";

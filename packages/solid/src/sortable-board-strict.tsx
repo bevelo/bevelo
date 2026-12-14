@@ -117,14 +117,17 @@ interface PartProps {
 function useBoardPart(
   component: string,
   name: string,
-  props: PartProps & { readonly containerId?: string; readonly index?: number },
+  props: PartProps & { readonly containerId?: string | undefined; readonly index?: number | undefined; readonly itemId?: string | undefined },
   fallback?: (state: { readonly text?: string }) => string,
 ): JSX.Element {
   const handle = useBoard(component);
-  const [local, host] = splitProps(props, ["children", "containerId", "index", "render", "tag"]);
+  const [local, host] = splitProps(props, ["children", "containerId", "index", "itemId", "render", "tag"]);
   const address: PartOptions = {
     get index() {
       return local.index;
+    },
+    get id() {
+      return local.itemId;
     },
     get scope() {
       return local.containerId;
@@ -171,21 +174,18 @@ export function SortableBoardStrictEmpty(props: SortableBoardStrictEmptyProps): 
   return useBoardPart("SortableBoardStrictEmpty", "empty", props);
 }
 
-export type SortableBoardStrictHandleProps = PartProps & {
-  readonly containerId: string;
-  /** Position among the rows inside this container, matching the repeated primitive part. */
-  readonly index: number;
-};
+/** `itemId` keeps a card's identity stable while its position or container changes; `index` is the positional compatibility form. */
+type SortableBoardStrictPositionProps =
+  | { readonly itemId: string; readonly index?: number }
+  | { readonly itemId?: undefined; readonly index: number };
+
+export type SortableBoardStrictHandleProps = PartProps & { readonly containerId: string } & SortableBoardStrictPositionProps;
 
 export function SortableBoardStrictHandle(props: SortableBoardStrictHandleProps): JSX.Element {
   return useBoardPart("SortableBoardStrictHandle", "handle", props);
 }
 
-export type SortableBoardStrictItemProps = PartProps & {
-  readonly containerId: string;
-  /** Position among the rows inside this container, matching the repeated primitive part. */
-  readonly index: number;
-};
+export type SortableBoardStrictItemProps = PartProps & { readonly containerId: string } & SortableBoardStrictPositionProps;
 
 export function SortableBoardStrictItem(props: SortableBoardStrictItemProps): JSX.Element {
   return useBoardPart("SortableBoardStrictItem", "item", props);

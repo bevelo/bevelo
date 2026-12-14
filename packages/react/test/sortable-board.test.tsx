@@ -82,9 +82,9 @@ function board(
       {input.map((column) => (
         <SortableBoardContainer containerId={column.id} key={column.id}>
           {column.items.map((id, index) => (
-            <SortableBoardItem containerId={column.id} index={index} key={id}>
+            <SortableBoardItem containerId={column.id} index={index} itemId={id} key={id}>
               {options.handleOnly === true ? (
-                <SortableBoardHandle containerId={column.id} index={index}>Grip</SortableBoardHandle>
+                <SortableBoardHandle containerId={column.id} index={index} itemId={id}>Grip</SortableBoardHandle>
               ) : null}
               Card {id}
             </SortableBoardItem>
@@ -350,7 +350,7 @@ describe("SortableBoard multi-select composition", () => {
         {MULTI_BOARD.map((column) => (
           <SortableBoardContainer containerId={column.id} key={column.id}>
             {column.items.map((id, index) => (
-              <SortableBoardItem containerId={column.id} index={index} key={id}>Card {id}</SortableBoardItem>
+              <SortableBoardItem containerId={column.id} index={index} itemId={id} key={id}>Card {id}</SortableBoardItem>
             ))}
           </SortableBoardContainer>
         ))}

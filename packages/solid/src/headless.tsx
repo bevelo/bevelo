@@ -350,6 +350,8 @@ export type OpaqueHeadlessPartRender = HeadlessPartRender<never>;
 export interface PartOptions {
   /** 0-based position among the parts with this name. */
   readonly index?: number | undefined;
+  /** A stable repetition identity the slot may use instead of position. */
+  readonly id?: string | undefined;
   /** A caller-defined label the slot may use to group repetitions. */
   readonly scope?: string | undefined;
   /** The tag to render instead of the one the primitive chose. */
@@ -365,6 +367,7 @@ const PART_INTERNALS = new Set([
   "render",
   "handle",
   "index",
+  "id",
   "scope",
   "tag",
   "portal",
@@ -730,14 +733,17 @@ export function usePart<State = Record<string, unknown>>(
 
   const address = (): number | PartAddress | undefined => {
     const options = readOptions();
-    const at: { index?: number; scope?: string } = {};
+    const at: { index?: number; id?: string; scope?: string } = {};
     if (options.index !== undefined) {
       at.index = options.index;
+    }
+    if (options.id !== undefined) {
+      at.id = options.id;
     }
     if (options.scope !== undefined) {
       at.scope = options.scope;
     }
-    return at.index === undefined && at.scope === undefined ? undefined : at;
+    return at.index === undefined && at.id === undefined && at.scope === undefined ? undefined : at;
   };
 
   const readPart = (): PrimitivePart | undefined => handle.part(name, address());

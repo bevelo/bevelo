@@ -122,8 +122,8 @@ export function Sortable(props: SortableProps): JSX.Element {
       <SortableStrictInstructions />
       <SortableStrictAnnouncer />
       <For each={items()}>
-        {(item, index) => (
-          <SortableStrictItem index={index()}>{item.label}</SortableStrictItem>
+        {(item) => (
+          <SortableStrictItem itemId={item.id}>{item.label}</SortableStrictItem>
         )}
       </For>
     </SortableStrictRoot>

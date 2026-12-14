@@ -13,6 +13,7 @@ import { applyListDrop } from "@bevelo/dnd/apply";
 import { resultOf } from "@bevelo/dnd/state";
 import type { DragState } from "@bevelo/dnd/state";
 import { definePrimitive } from "../primitive";
+import type { PartAddress } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
 import { bindSortableList } from "../bindings/sortable-list";
@@ -136,8 +137,18 @@ function instructionsIdOf(options: PrimitiveSortableStrictOptions): string {
   return generateId("strict-sortable-instructions", options.idSeed);
 }
 
-function itemAt(options: PrimitiveSortableStrictOptions, index: number | undefined): string | undefined {
-  return itemsOf(options)[index ?? 0];
+function itemAt(options: PrimitiveSortableStrictOptions, address: PartAddress): string | undefined {
+  const ids = itemsOf(options);
+  if (address.id !== undefined) return address.id;
+  return ids[address.index ?? 0];
+}
+
+function itemIndexAt(options: PrimitiveSortableStrictOptions, id: string | undefined, fallback: number | undefined): number {
+  if (id !== undefined) {
+    const index = itemsOf(options).indexOf(id);
+    if (index >= 0) return index;
+  }
+  return fallback ?? 0;
 }
 
 function rovingStop(ids: readonly string[], focused: string | undefined): string | undefined {
@@ -350,13 +361,16 @@ export const sortableStrictPrimitive = definePrimitive<
       },
       handle: {
         tag: "span",
-        when: (_current, opts, address) => itemAt(opts, address.index) !== undefined,
-        state: (_current, opts, address) => ({
-          id: itemAt(opts, address.index),
-          index: address.index ?? 0,
-        }),
+        when: (_current, opts, address) => itemAt(opts, address) !== undefined,
+        state: (_current, opts, address) => {
+          const id = itemAt(opts, address);
+          return {
+            id,
+            index: itemIndexAt(opts, id, address.index),
+          };
+        },
         attrs: (_current, opts, address): Record<string, AttrValue> => {
-          const id = itemAt(opts, address.index);
+          const id = itemAt(opts, address);
           if (id === undefined) return {};
           return {
             "data-part": "handle",
@@ -370,7 +384,7 @@ export const sortableStrictPrimitive = definePrimitive<
         tag: "div",
         role: "listitem",
         selects: (current, opts, address) => [
-          itemAt(opts, address.index ?? 0),
+          itemAt(opts, address),
           current.phase,
           current.activeId,
           current.overId,
@@ -379,13 +393,13 @@ export const sortableStrictPrimitive = definePrimitive<
           opts.selectedIds,
           opts.disabled === true,
         ],
-        when: (_current, opts, address) => itemAt(opts, address.index) !== undefined,
+        when: (_current, opts, address) => itemAt(opts, address) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;
-          const id = itemAt(opts, index);
+          const id = itemAt(opts, address);
           return {
             id,
-            index,
+            index: itemIndexAt(opts, id, index),
             phase: current.phase,
             dragging: current.activeId === id,
             travelling: id !== undefined && current.draggingIds.includes(id),
@@ -395,8 +409,7 @@ export const sortableStrictPrimitive = definePrimitive<
           };
         },
         attrs: (current, opts, address): Record<string, AttrValue> => {
-          const index = address.index ?? 0;
-          const id = itemAt(opts, index);
+          const id = itemAt(opts, address);
           if (id === undefined) return {};
           const travelling = current.draggingIds.includes(id);
           const dragging = current.phase === "dragging";

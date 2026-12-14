@@ -66,7 +66,7 @@ function list(items: readonly string[] = ITEMS, onSortChange?: (ids: string[]) =
     <SortableRoot items={items} label="Sections" id="sections" onSortChange={onSortChange}>
       <SortableInstructions />
       {items.map((id, index) => (
-        <SortableItem index={index} key={id}>
+        <SortableItem index={index} itemId={id} key={id}>
           Row {id}
         </SortableItem>
       ))}
@@ -280,6 +280,34 @@ describe("SortableRoot composition", () => {
     view.unmount();
   });
 
+  it("keeps the roving tab stop on the active row after a controlled reorder", () => {
+    const onSortChange = vi.fn();
+    const composition = (items: readonly string[]) => (
+      <SortableRoot items={items} label="Sections" id="sections" onSortChange={onSortChange}>
+        <SortableInstructions />
+        {items.map((id) => (
+          <SortableItem itemId={id} key={id}>
+            Row {id}
+          </SortableItem>
+        ))}
+      </SortableRoot>
+    );
+    const view = render(composition(ITEMS));
+    stubLayout(view.container);
+    const element = row(view.container, "a");
+
+    element.focus();
+    key(element, " ");
+    key(element, "ArrowDown");
+    key(element, "Enter");
+    expect(onSortChange).toHaveBeenCalledWith(["b", "a", "c"]);
+
+    view.rerender(composition(["b", "a", "c"]));
+    expect(row(view.container, "a").getAttribute("tabindex")).toBe("0");
+    expect(row(view.container, "b").getAttribute("tabindex")).toBe("-1");
+    view.unmount();
+  });
+
   it("activates a long press once the hold time passes", async () => {
     const view = render(
       <SortableRoot
@@ -291,7 +319,7 @@ describe("SortableRoot composition", () => {
       >
         <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableItem index={index} key={id}>Row {id}</SortableItem>
+          <SortableItem index={index} itemId={id} key={id}>Row {id}</SortableItem>
         ))}
       </SortableRoot>,
     );
@@ -319,7 +347,7 @@ describe("SortableRoot composition", () => {
       >
         <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableItem index={index} key={id}>Row {id}</SortableItem>
+          <SortableItem index={index} itemId={id} key={id}>Row {id}</SortableItem>
         ))}
       </SortableRoot>,
     );
@@ -342,7 +370,7 @@ describe("SortableRoot composition", () => {
         <SortableInstructions />
         <SortableAnnouncer />
         {ITEMS.map((id, index) => (
-          <SortableItem index={index} key={id}>Row {id}</SortableItem>
+          <SortableItem index={index} itemId={id} key={id}>Row {id}</SortableItem>
         ))}
       </SortableRoot>,
     );
@@ -368,7 +396,7 @@ describe("SortableRoot composition", () => {
       <SortableRoot items={ITEMS} label="Sections" id="sections" autoScroll>
         <SortableInstructions />
         {ITEMS.map((id, index) => (
-          <SortableItem index={index} key={id}>Row {id}</SortableItem>
+          <SortableItem index={index} itemId={id} key={id}>Row {id}</SortableItem>
         ))}
       </SortableRoot>,
     );
@@ -435,7 +463,7 @@ describe("SortableRoot composition", () => {
         <SortableInstructions />
         {ITEMS.map((id, index) => (
           <SortableItem index={index} key={id}>
-            <SortableHandle index={index}>Grip {id}</SortableHandle>
+            <SortableHandle index={index} itemId={id}>Grip {id}</SortableHandle>
             Row {id}
           </SortableItem>
         ))}
@@ -478,7 +506,7 @@ describe("SortableRoot multi-select composition", () => {
       >
         <SortableInstructions />
         {GROUP_ITEMS.map((id, index) => (
-          <SortableItem index={index} key={id}>Row {id}</SortableItem>
+          <SortableItem index={index} itemId={id} key={id}>Row {id}</SortableItem>
         ))}
       </SortableRoot>
     );

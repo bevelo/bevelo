@@ -72,7 +72,7 @@ export const Sortable = defineComponent({
           "item",
           { key: item.id },
           slots.item !== undefined ? slots.item({ item, index }) : item.label,
-          { index },
+          { id: item.id },
         ),
       );
       const instructionsText = (handle.part("instructions")?.state as { text?: unknown } | undefined)?.text;

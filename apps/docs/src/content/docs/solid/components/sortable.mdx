@@ -43,7 +43,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Compose the List
 
-`SortableStrictRoot` takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`) and the host places `SortableStrictInstructions`, `SortableStrictAnnouncer`, `SortableStrictItem` and `SortableStrictHandle`. Item and handle take the row's `index`; every part takes `tag`.
+`SortableStrictRoot` takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`) and the host places `SortableStrictInstructions`, `SortableStrictAnnouncer`, `SortableStrictItem` and `SortableStrictHandle`. Item and handle take the row's stable `itemId` (with `index` as the compatibility fallback); every part takes `tag`.
 
 ```tsx
 <SortableStrictRoot items={ids()} label="Sections" handleOnly tag="ul" onSortChange={setIds}>
@@ -51,8 +51,8 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
   <SortableStrictAnnouncer />
   <For each={ids()}>
     {(id, index) => (
-      <SortableStrictItem index={index()} tag="li">
-        <SortableStrictHandle index={index()}>⠿</SortableStrictHandle>
+      <SortableStrictItem itemId={id} tag="li">
+        <SortableStrictHandle itemId={id}>⠿</SortableStrictHandle>
         {id}
       </SortableStrictItem>
     )}
@@ -62,7 +62,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Boards
 
-`SortableBoardStrictRoot` moves rows between containers. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and `index`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers.
+`SortableBoardStrictRoot` moves rows between containers. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and stable `itemId`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers.
 
 ```tsx
 <SortableBoardStrictRoot containers={board()} label="Board" onBoardChange={setBoard}>
@@ -73,7 +73,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
       <SortableBoardStrictContainer containerId={column.id} tag="ul">
         <For each={column.items}>
           {(id, index) => (
-            <SortableBoardStrictItem containerId={column.id} index={index()} tag="li">{id}</SortableBoardStrictItem>
+            <SortableBoardStrictItem containerId={column.id} itemId={id} tag="li">{id}</SortableBoardStrictItem>
           )}
         </For>
         <SortableBoardStrictEmpty containerId={column.id} tag="li">Drop cards here</SortableBoardStrictEmpty>

@@ -197,7 +197,7 @@ describe("Solid SortableStrict composition", () => {
       <SortableStrictRoot items={items()} label="Sections" id="sections" onSortChange={onSortChange}>
         <SortableStrictInstructions />
         <For each={items()}>
-          {(id, index) => <SortableStrictItem index={index()}>Row {id}</SortableStrictItem>}
+          {(id, index) => <SortableStrictItem index={index()} itemId={id}>Row {id}</SortableStrictItem>}
         </For>
       </SortableStrictRoot>
     ));

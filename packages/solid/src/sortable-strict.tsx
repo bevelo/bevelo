@@ -106,14 +106,17 @@ interface PartProps {
 function useListPart(
   component: string,
   name: string,
-  props: PartProps & { readonly index?: number },
+  props: PartProps & { readonly index?: number | undefined; readonly itemId?: string | undefined },
   fallback?: (state: { readonly text?: string }) => string,
 ): JSX.Element {
   const handle = useStrictSortable(component);
-  const [local, host] = splitProps(props, ["children", "index", "render", "tag"]);
+  const [local, host] = splitProps(props, ["children", "index", "itemId", "render", "tag"]);
   const address: PartOptions = {
     get index() {
       return local.index;
+    },
+    get id() {
+      return local.itemId;
     },
     get tag() {
       return local.tag;
@@ -147,19 +150,18 @@ export function SortableStrictAnnouncer(props: SortableStrictAnnouncerProps): JS
   return useListPart("SortableStrictAnnouncer", "announcer", props);
 }
 
-export type SortableStrictHandleProps = PartProps & {
-  /** Position among the rows, matching the repeated primitive part. */
-  readonly index: number;
-};
+/** `itemId` keeps a row's identity stable while its position changes; `index` is the positional compatibility form. */
+type SortableStrictPositionProps =
+  | { readonly itemId: string; readonly index?: number }
+  | { readonly itemId?: undefined; readonly index: number };
+
+export type SortableStrictHandleProps = PartProps & SortableStrictPositionProps;
 
 export function SortableStrictHandle(props: SortableStrictHandleProps): JSX.Element {
   return useListPart("SortableStrictHandle", "handle", props);
 }
 
-export type SortableStrictItemProps = PartProps & {
-  /** Position among the rows, matching the repeated primitive part. */
-  readonly index: number;
-};
+export type SortableStrictItemProps = PartProps & SortableStrictPositionProps;
 
 export function SortableStrictItem(props: SortableStrictItemProps): JSX.Element {
   return useListPart("SortableStrictItem", "item", props);

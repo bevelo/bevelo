@@ -423,14 +423,16 @@ function isPortalPart(part: PrimitivePart): boolean {
  * Which part, and how, a caller means.
  *
  * A part name is a role, not an identity: a rating renders one star per star
- * and a listbox one option per row. `index` picks the repetition, `scope` is a
+ * and a listbox one option per row. `index` picks the repetition, `id` is its stable identity, `scope` is a
  * caller label the slot sees, and `tag`/`portal` describe where the part goes.
- * Neither `index` nor `scope` is written on the element; both reach the slot
+ * Neither `index`, `id` nor `scope` is written on the element; all reach the slot
  * callbacks in the kernel as PartAddress.
  */
 export interface PartOptions {
   /** 0-based position among the parts with this name. */
   readonly index?: number;
+  /** A stable repetition identity the slot may use instead of position. */
+  readonly id?: string;
   /** A caller-defined label the slot may use to group repetitions. */
   readonly scope?: string;
   /** The tag to render instead of the one the primitive chose. */
@@ -467,8 +469,8 @@ function resolvePartOptions(
     portal: merged.portal,
     portalTarget: merged.portalTarget,
     address:
-      merged.index !== undefined || merged.scope !== undefined
-        ? ({ index: merged.index, scope: merged.scope } as PartAddress)
+      merged.index !== undefined || merged.id !== undefined || merged.scope !== undefined
+        ? ({ index: merged.index, id: merged.id, scope: merged.scope } as PartAddress)
         : undefined,
   } as {
     tag?: string;

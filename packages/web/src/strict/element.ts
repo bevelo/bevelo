@@ -111,7 +111,7 @@ export interface StrictElementContext {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly instance: PrimitiveInstance<any, any, any>;
   /** One part's description node, with children inside. */
-  part(name: string, children?: readonly (Child | Node)[], extraAttrs?: Record<string, unknown>, address?: number | { index?: number; scope?: string }): Child;
+  part(name: string, children?: readonly (Child | Node)[], extraAttrs?: Record<string, unknown>, address?: number | { index?: number; id?: string; scope?: string }): Child;
   /** The captured default-slot nodes (children without a `slot` attribute), in document order. */
   readonly slot: readonly Node[];
   /** The captured children whose `slot` attribute names `name`, in document order. */
@@ -333,7 +333,7 @@ export function partChild(
   name: string,
   children: readonly (Child | Node)[] = [],
   extraAttrs: Record<string, unknown> = {},
-  address?: number | { index?: number; scope?: string },
+  address?: number | { index?: number; id?: string; scope?: string },
 ): Child {
   const part = instance.part(name, address);
   if (part === undefined) return null as unknown as Child;
@@ -788,7 +788,7 @@ export function defineStrictElement<
     private partRefFor(name: string, address?: number | PartAddress): (el: HTMLElement | null) => void {
       const addrObj: PartAddress | undefined =
         typeof address === "number" ? { index: address } : address;
-      const key = `${name}:${addrObj?.index ?? ""}:${addrObj?.scope ?? ""}`;
+      const key = `${name}:${addrObj?.index ?? ""}:${addrObj?.id ?? ""}:${addrObj?.scope ?? ""}`;
       let ref = this.partRefs.get(key);
       if (ref === undefined) {
         ref = (el: HTMLElement | null) => {

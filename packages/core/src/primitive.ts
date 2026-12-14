@@ -55,14 +55,16 @@ export type PrimitiveInput<Options extends PrimitiveOptions> = {
  * Which repetition of a part a caller means.
  *
  * A part name is a role, not an identity: a rating renders one star part per
- * star and a listbox one option part per row. `index` picks one of them and
+ * star and a listbox one option part per row. `index` picks one of them, `id` names a stable repetition and
  * `scope` lets the caller group repetitions it already knows about (a row, a
- * panel) without the kernel learning what a row is. Neither is interpreted by
- * the kernel; both reach the slot callbacks unchanged.
+ * panel) without the kernel learning what a row is. None is interpreted by
+ * the kernel; all reach the slot callbacks unchanged.
  */
 export interface PartAddress {
   /** 0-based position among the parts with this name. */
   readonly index?: number;
+  /** A stable repetition identity the slot may use instead of position. */
+  readonly id?: string;
   /** A caller-defined label the slot may use to group repetitions. */
   readonly scope?: string;
 }

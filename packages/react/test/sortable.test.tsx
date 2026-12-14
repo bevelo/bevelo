@@ -276,6 +276,10 @@ describe("Sortable", () => {
     key(row(view.container, "a"), " ");
     expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
     expect(list(view.container).getAttribute("data-state")).not.toBe("dragging");
+
+    view.rerender(<Sortable {...base({ onReorder, items: reorder(["b", "a", "c"]) })} />);
+    expect(row(view.container, "a").getAttribute("tabindex")).toBe("0");
+    expect(row(view.container, "b").getAttribute("tabindex")).toBe("-1");
     view.unmount();
   });
 

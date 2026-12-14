@@ -108,21 +108,22 @@ interface PartProps {
 function useListPart(
   component: string,
   name: string,
-  props: PartProps & { readonly index?: number },
+  props: PartProps & { readonly index?: number | undefined; readonly itemId?: string | undefined },
   fallback?: (state: { readonly text?: string }) => string,
 ): ReactNode {
   const handle = useSortableContext(component);
-  const { index, children, render, tag, ...host } = props;
+  const { index, itemId, children, render, tag, ...host } = props;
   const address = useMemo(() => ({
     ...(index === undefined ? {} : { index }),
+    ...(itemId === undefined ? {} : { id: itemId }),
     ...(tag === undefined ? {} : { tag }),
-  }), [index, tag]);
+  }), [index, itemId, tag]);
   return usePart(
     handle,
     name,
     { ...host, children: children ?? fallback ?? null },
     render,
-    index === undefined && tag === undefined ? undefined : address,
+    index === undefined && itemId === undefined && tag === undefined ? undefined : address,
   );
 }
 
@@ -139,19 +140,18 @@ export function SortableAnnouncer(props: SortableAnnouncerProps): ReactNode {
   return useListPart("SortableAnnouncer", "announcer", props);
 }
 
-export type SortableHandleProps = PartProps & {
-  /** Position among the rows, matching the repeated primitive part. */
-  readonly index: number;
-};
+/** `itemId` keeps a row's identity stable while its position changes; `index` is the positional compatibility form. */
+type SortablePositionProps =
+  | { readonly itemId: string; readonly index?: number }
+  | { readonly itemId?: undefined; readonly index: number };
+
+export type SortableHandleProps = PartProps & SortablePositionProps;
 
 export function SortableHandle(props: SortableHandleProps): ReactNode {
   return useListPart("SortableHandle", "handle", props);
 }
 
-export type SortableItemProps = PartProps & {
-  /** Position among the rows, matching the repeated primitive part. */
-  readonly index: number;
-};
+export type SortableItemProps = PartProps & SortablePositionProps;
 
 export function SortableItem(props: SortableItemProps): ReactNode {
   return useListPart("SortableItem", "item", props);

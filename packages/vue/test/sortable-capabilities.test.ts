@@ -80,8 +80,8 @@ describe("Sortable composition on Vue", () => {
             h(SortableInstructionsPart),
             h(SortableAnnouncerPart),
             ...ITEMS.map((id, index) =>
-              h(SortableItemPart, { index, key: id, tag: "li" }, {
-                default: () => [h(SortableHandlePart, { index }, { default: () => "Grip" }), "Row " + id],
+              h(SortableItemPart, { index, itemId: id, key: id, tag: "li" }, {
+                default: () => [h(SortableHandlePart, { index, itemId: id }, { default: () => "Grip" }), "Row " + id],
               }),
             ),
           ],

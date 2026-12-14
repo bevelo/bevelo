@@ -290,7 +290,7 @@ export function renderPart<Options extends PrimitiveOptions, State, Api>(
   name: string,
   hostProps: Record<string, unknown> = {},
   children?: VNodeChild,
-  address?: number | { index?: number; scope?: string; portal?: boolean },
+  address?: number | { index?: number; id?: string; scope?: string; portal?: boolean },
 ): VNodeChild {
   const part = handle.part(name, address);
   if (part === undefined) return null;
@@ -305,9 +305,10 @@ export function renderPart<Options extends PrimitiveOptions, State, Api>(
         ? undefined
         : {
             ...(address.index === undefined ? {} : { index: address.index }),
+            ...(address.id === undefined ? {} : { id: address.id }),
             ...(address.scope === undefined ? {} : { scope: address.scope }),
           };
-  const bindKey = `${name}:${normalizedAddress?.index ?? ""}:${normalizedAddress?.scope ?? ""}`;
+  const bindKey = `${name}:${normalizedAddress?.index ?? ""}:${normalizedAddress?.id ?? ""}:${normalizedAddress?.scope ?? ""}`;
   const bindEntry = partBindEntry(handle.instance, bindKey);
   const props = partProps(part, rest);
   props["ref"] = (node: unknown) => {

@@ -337,11 +337,12 @@ function normalizeAddress(address: number | PartAddress | undefined): PartAddres
   if (typeof address === "number") {
     return { index: address };
   }
-  if (address === undefined || (address.index === undefined && address.scope === undefined)) {
+  if (address === undefined || (address.index === undefined && address.id === undefined && address.scope === undefined)) {
     return undefined;
   }
   return {
     ...(address.index === undefined ? {} : { index: address.index }),
+    ...(address.id === undefined ? {} : { id: address.id }),
     ...(address.scope === undefined ? {} : { scope: address.scope }),
   };
 }

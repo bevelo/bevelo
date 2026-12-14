@@ -86,8 +86,8 @@ export function Sortable(props: SortableProps): ReactNode {
     null,
     createElement(SortableInstructions, null),
     createElement(SortableAnnouncer, null),
-    rows.map((item, index) =>
-      createElement(SortableItem, { key: item.id, index }, item.label),
+    rows.map((item) =>
+      createElement(SortableItem, { key: item.id, itemId: item.id }, item.label),
     ),
   );
 

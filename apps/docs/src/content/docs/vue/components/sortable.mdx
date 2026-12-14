@@ -38,14 +38,14 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Compose the List
 
-`SortableRootPart` takes the strict options (`items` as an id list, `@sort-change`, `handleOnly`, `label`) and the host places `SortableInstructionsPart`, `SortableAnnouncerPart`, `SortableItemPart` and `SortableHandlePart` itself. Item and handle take the row's `index`; every part takes `tag`. The instructions part renders the keyboard instructions text unless you pass your own, and the root's binding writes each announcement into the announcer.
+`SortableRootPart` takes the strict options (`items` as an id list, `@sort-change`, `handleOnly`, `label`) and the host places `SortableInstructionsPart`, `SortableAnnouncerPart`, `SortableItemPart` and `SortableHandlePart` itself. Item and handle take the row's stable `itemId` (with `index` as the compatibility fallback); every part takes `tag`. The instructions part renders the keyboard instructions text unless you pass your own, and the root's binding writes each announcement into the announcer.
 
 ```vue
 <SortableRootPart :items="ids" label="Sections" :handle-only="true" tag="ul" @sort-change="(next) => (ids = next)">
   <SortableInstructionsPart />
   <SortableAnnouncerPart />
-  <SortableItemPart v-for="(id, index) in ids" :key="id" :index="index" tag="li">
-    <SortableHandlePart :index="index">⠿</SortableHandlePart>
+  <SortableItemPart v-for="id in ids" :key="id" :item-id="id" tag="li">
+    <SortableHandlePart :item-id="id">⠿</SortableHandlePart>
     {{ id }}
   </SortableItemPart>
 </SortableRootPart>

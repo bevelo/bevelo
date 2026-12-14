@@ -106,6 +106,7 @@ export function createVuePart<Options extends PrimitiveOptions, State, Api>(
     inheritAttrs: false,
     props: {
       index: { type: Number, required: false, default: undefined },
+      itemId: { type: String, required: false, default: undefined },
       scope: { type: String, required: false, default: undefined },
     },
     setup(props, { slots, attrs }) {
@@ -116,8 +117,9 @@ export function createVuePart<Options extends PrimitiveOptions, State, Api>(
         );
       }
       return () => {
-        const address: { index?: number; scope?: string; portal?: boolean } = {};
+        const address: { index?: number; id?: string; scope?: string; portal?: boolean } = {};
         if (typeof props.index === "number") address.index = props.index;
+        if (typeof props.itemId === "string") address.id = props.itemId;
         if (typeof props.scope === "string") address.scope = props.scope;
         if (options.portal === true) address.portal = true;
         const at = Object.keys(address).length === 0 ? undefined : address;
