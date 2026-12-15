@@ -125,6 +125,16 @@ describe("pointer hits", () => {
     expect(resultOf(past)).toMatchObject({ to: { parentId: "list", before: "D" }, from: [{ before: "C" }] });
   });
 
+  it("swaps upward once the preview's leading edge passes the upper neighbour midpoint, plus hysteresis", () => {
+    // A spans 0..20 with its midpoint at 10; B's preview leading edge rides 10 px above its
+    // centre, so the raw swap point is a centre of 20 and hysteresis pushes it past 12.
+    const before = dragging(reduce(lifted, move(50, 13)));
+    expect(before.hit?.gap).toBe(1);
+    const past = dragging(reduce(before, move(50, 11)));
+    expect(past.hit?.gap).toBe(0);
+    expect(resultOf(past)).toMatchObject({ to: { parentId: "list", before: "A" }, from: [{ before: "C" }] });
+  });
+
   it("keeps the previous zone until the preview penetrates the next one", () => {
     // Columns 4 px apart: todo spans x 0..100, done 104..204.
     const adjacent = layoutOf(listZone("todo", ["A", "B", "C", "D"]), listZone("done", ["X", "Y"], 104));

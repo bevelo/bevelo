@@ -655,17 +655,17 @@ function hitTestRaw(
   const entered = zone.kind === "list" && track.lanes === 1 && source !== undefined && !own;
   const gapAt = (byMain: number, byCross: number): number => {
     if (own) {
-      const home = rows.rankOf(track.indexOf(source!.primary));
+      const index = track.indexOf(source!.primary);
       const half = sizeAlong(source!.size, axis) / 2;
-      const centre = mainOf(point, axis) - mainOf(zone.origin, axis);
-      const ahead = slotHit(track, rows, centre + byMain + half, 0, false).gap;
-      return ahead > home ? ahead : Math.min(home, slotHit(track, rows, centre + byMain - half, 0, false).gap);
+      const centre = mainOf(point, axis) - mainOf(zone.origin, axis) + byMain;
+      const leading = centre >= track.startOf(index) + half ? centre + half : centre - half;
+      return slotHit(track, rows, leading, 0, false).gap;
     }
     const at = main + byMain;
     if (!entered) return slotHit(track, rows, at, (cross + byCross) * invSpan, false).gap;
     const { gap, item } = slotHit(track, rows, at, 0);
-    if (item === null || item.index === track.count - 1 || rows.hasCarried(item.index)) return gap;
-    return at >= track.startOf(item.index + 1) ? rows.rankOf(item.index + 1) : rows.rankOf(item.index);
+    if (item === null || item.index === track.count - 1) return gap;
+    return rows.rankOf(item.index);
   };
   let gap = own || entered ? gapAt(0, 0) : raw.gap;
   if (previous?.zoneId === zone.id && previous.gap !== gap && hysteresis > 0) {
@@ -736,6 +736,9 @@ function spacingAfter(track: ItemTrack, slot: number): number {
   return at < 0 ? 0 : Math.max(0, track.startOf(at + 1) - track.startOf(at) - track.sizeOf(at));
 }
 
+/** The room a slot takes in a one-lane track: its size and the space to its neighbour. */
+const pitchOf = (track: ItemTrack, slot: number): number => track.sizeOf(slot) + spacingAfter(track, slot);
+
 /**
  * Translate for `key` now. Siblings at or after the gap open by the source size; a move
  * closes the carried slots. An item target paints its own shift. Zero outside dragging.
@@ -765,7 +768,7 @@ export function shiftOf(state: DragState, key: string): Point {
   let shift = opens ? sizeAlong(source.size, axis) + spacingAfter(track, primary) : 0;
   if (closes) {
     for (const slot of rows.carried) {
-      if (slot < index) shift -= track.sizeOf(slot) + spacingAfter(track, slot);
+      if (slot < index) shift -= pitchOf(track, slot);
       else break;
     }
   }
@@ -798,8 +801,8 @@ export function placeholderOf(state: DragState): Placeholder | null {
     const visual = closes ? target.index : at;
     start = visual < count ? track.startOf(visual) : track.total;
   } else {
-    start = at < count ? track.startOf(at) : count > 0 ? track.startOf(count - 1) + track.sizeOf(count - 1) + spacingAfter(track, count - 1) : 0;
-    if (closes) for (const slot of rows.carried) if (slot < at) start -= track.sizeOf(slot) + spacingAfter(track, slot);
+    start = at < count ? track.startOf(at) : count > 0 ? track.startOf(count - 1) + pitchOf(track, count - 1) : 0;
+    if (closes) for (const slot of rows.carried) if (slot < at) start -= pitchOf(track, slot);
   }
   return { zoneId: zone.id, index: target.index, depth: target.depth, start, size: sizeAlong(source.size, zone.axis) };
 }
