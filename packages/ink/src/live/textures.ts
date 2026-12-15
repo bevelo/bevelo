@@ -325,21 +325,62 @@ export function paperKey(grain: InkGrain | undefined): string {
 
 
 
+function selectOrders(values: Float32Array, orders: readonly number[]): readonly number[] {
+  const selected = new Array<number>(orders.length);
+  const active = orders.map((_, index) => index);
+  const recurse = (low: number, high: number, indices: readonly number[]): void => {
+    if (indices.length === 0) return;
+    if (low >= high) {
+      for (const index of indices) selected[index] = values[low]!;
+      return;
+    }
+    const a = values[low]!, b = values[(low + high) >> 1]!, c = values[high]!;
+    const pivot = a < b ? (b < c ? b : Math.max(a, c)) : (a < c ? a : Math.max(b, c));
+    let below = low, scan = low, above = high;
+    while (scan <= above) {
+      const value = values[scan]!;
+      if (value < pivot) {
+        values[scan] = values[below]!;
+        values[below] = value;
+        below += 1;
+        scan += 1;
+      } else if (value > pivot) {
+        values[scan] = values[above]!;
+        values[above] = value;
+        above -= 1;
+      } else {
+        scan += 1;
+      }
+    }
+    const left: number[] = [], right: number[] = [];
+    for (const index of indices) {
+      const order = orders[index]!;
+      if (order < below) left.push(index);
+      else if (order > above) right.push(index);
+      else selected[index] = pivot;
+    }
+    recurse(low, below - 1, left);
+    recurse(above + 1, high, right);
+  };
+  recurse(0, values.length - 1, active);
+  return selected;
+}
+
 function quantileAnchors(values: Float32Array, count: number): number[] {
-  const bins = 4096;
-  let min = Infinity, max = -Infinity;
-  for (const value of values) { min = Math.min(min, value); max = Math.max(max, value); }
-  if (!(max > min)) return Array.from({ length: count }, () => min);
-  const histogram = new Uint32Array(bins);
-  const scale = (bins - 1) / (max - min);
-  for (const value of values) histogram[Math.min(bins - 1, Math.floor((value - min) * scale))]!++;
-  return Array.from({ length: count }, (_, index) => {
-    const target = index * (values.length - 1) / Math.max(1, count - 1);
-    let seen = 0, bin = 0;
-    while (bin < bins - 1 && seen + histogram[bin]! <= target) { seen += histogram[bin]!; bin += 1; }
-    const within = histogram[bin]! <= 1 ? 0 : (target - seen) / histogram[bin]!;
-    return min + (bin + Math.min(1, Math.max(0, within))) / scale;
-  });
+  const work = values.slice();
+  const positions: [number, number, number][] = [];
+  const orderSet = new Set<number>();
+  for (let index = 0; index < count; index += 1) {
+    const position = index * (work.length - 1) / Math.max(1, count - 1);
+    const low = Math.floor(position), high = Math.min(work.length - 1, low + 1);
+    positions.push([low, high, position - low]);
+    orderSet.add(low);
+    orderSet.add(high);
+  }
+  const orders = [...orderSet].sort((a, b) => a - b);
+  const selected = selectOrders(work, orders);
+  const byOrder = new Map(orders.map((order, index) => [order, selected[index]!] as const));
+  return positions.map(([low, high, fraction]) => byOrder.get(low)! * (1 - fraction) + byOrder.get(high)! * fraction);
 }
 
 function anchored(value: number, inputs: readonly number[], outputs: readonly number[]): number {
