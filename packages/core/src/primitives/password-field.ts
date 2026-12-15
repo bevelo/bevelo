@@ -144,7 +144,7 @@ const nonEmpty = (value: string | undefined): string | undefined => (value === u
 
 type Slots = Record<string, SlotDefinition<PrimitivePasswordFieldOptions, PrimitivePasswordFieldState, PrimitivePasswordFieldApi>>;
 
-export const passwordFieldPrimitive = definePrimitive<
+export const passwordFieldPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitivePasswordFieldOptions,
   PrimitivePasswordFieldState,
   PrimitivePasswordFieldApi

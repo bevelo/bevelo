@@ -148,7 +148,7 @@ function revealTab(list: HTMLElement, tab: HTMLElement): void {
 const INDICATOR_VARIABLES = ["left", "right", "top", "bottom", "width", "height"] as const;
 
 /** The tab under the pointer, per indicator, while it follows hover. */
-const hoveredTabs = new WeakMap<HTMLElement, () => HTMLElement | undefined>();
+const hoveredTabs = /* @__PURE__ */ new WeakMap<HTMLElement, () => HTMLElement | undefined>();
 
 function writeIndicatorVariables(el: HTMLElement, box: LayoutBox | undefined): void {
   for (const name of INDICATOR_VARIABLES) {

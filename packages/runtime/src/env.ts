@@ -5,6 +5,7 @@
 // @stable — follows semver.
 
 import type { Environment, Size } from "./types";
+import { notifyListeners } from "./pure/store";
 
 /** The query every reduced-motion decision in the app reads. */
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
@@ -45,7 +46,7 @@ export function createEnvironment(win?: Window): Environment {
   // deleting the next entry silently skips a listener.
   const onMediaChange = (event: MediaChangeLike): void => {
     reduced = event.matches;
-    for (const listener of Array.from(listeners)) listener(reduced);
+    notifyListeners(listeners, reduced);
   };
 
   // Invalidate, do not measure: the resize handler runs during a resize storm and

@@ -30,7 +30,7 @@ export interface NumberInputSettings {
 const positive = (value: number | undefined): value is number =>
   typeof value === "number" && Number.isFinite(value) && value > 0;
 
-const fractionDigitsCache = new Map<string, number>();
+const fractionDigitsCache = /* @__PURE__ */ new Map<string, number>();
 
 function formatOptionsKey(format: Intl.NumberFormatOptions | undefined): string {
   return format === undefined ? "" : JSON.stringify(format);
@@ -166,8 +166,8 @@ export function displayFormat(
   return options;
 }
 
-const formatters = new Map<string, Intl.NumberFormat | null>();
-const writeFormatters = new Map<string, Intl.NumberFormat | null>();
+const formatters = /* @__PURE__ */ new Map<string, Intl.NumberFormat | null>();
+const writeFormatters = /* @__PURE__ */ new Map<string, Intl.NumberFormat | null>();
 
 function formatterFor(locale: string, options: Intl.NumberFormatOptions): Intl.NumberFormat | null {
   const key = `${locale}|${JSON.stringify(options)}`;
@@ -229,7 +229,7 @@ interface NumberSymbols {
   readonly percent: boolean;
 }
 
-const symbolCache = new Map<string, NumberSymbols>();
+const symbolCache = /* @__PURE__ */ new Map<string, NumberSymbols>();
 
 function symbolsFor(locale: string, format: Intl.NumberFormatOptions | undefined): NumberSymbols {
   const key = `${locale}|${formatOptionsKey(format)}`;

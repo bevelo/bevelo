@@ -89,14 +89,14 @@ export type CollapsibleProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
-const CollapsibleCompoundContext = createContext<Handle | null>(null);
+const CollapsibleCompoundContext = /* @__PURE__ */ createContext<Handle | null>(null);
 
 /** How the panel asks to stay in the page while closed. */
 interface PanelRetention {
   readonly keepMounted?: boolean;
   readonly hiddenUntilFound?: boolean;
 }
-const CollapsibleRetentionContext = createContext<((retention: PanelRetention) => void) | null>(null);
+const CollapsibleRetentionContext = /* @__PURE__ */ createContext<((retention: PanelRetention) => void) | null>(null);
 
 export function Collapsible(props: CollapsibleProps): ReactNode {
   const {

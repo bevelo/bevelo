@@ -5,6 +5,7 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import type { AttrSink } from "../attaching";
 import type { CellAddress, CellBounds } from "../foundation/cells";
 
@@ -137,3 +138,28 @@ export const directAttrs: AttrSink = {
     }
   },
 };
+
+/**
+ * Binds document-level capture listeners for a pointer drag session and
+ * returns a single cleanup that removes all of them.
+ */
+export function bindPointerSession(
+  doc: Document,
+  handlers: {
+    readonly move: (event: PointerEvent) => void;
+    readonly up: (event: PointerEvent) => void;
+    readonly cancel: (event: PointerEvent) => void;
+    readonly keydown?: ((event: KeyboardEvent) => void) | undefined;
+  },
+): () => void {
+  const stopMove = listen(doc, "pointermove", handlers.move, true);
+  const stopUp = listen(doc, "pointerup", handlers.up, true);
+  const stopCancel = listen(doc, "pointercancel", handlers.cancel, true);
+  const stopKey = handlers.keydown ? listen(doc, "keydown", handlers.keydown, true) : undefined;
+  return () => {
+    stopMove();
+    stopUp();
+    stopCancel();
+    stopKey?.();
+  };
+}

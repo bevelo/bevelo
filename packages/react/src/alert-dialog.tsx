@@ -14,8 +14,9 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, ReactElement, ReactNode } from "react";
 import { createDetails } from "@bevelo/core";
+import { alertDialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type { PrimitiveDialogChangeDetails } from "@bevelo/core/primitives/dialog";
-import { DialogSurface } from "./dialog-view";
+import { DialogSurfaceBase } from "./dialog-view";
 import type { DialogProps } from "./dialog-surface";
 import {
   commitControllerChange,
@@ -97,8 +98,8 @@ interface AlertDialogScope {
   /** Counts opens, so an action that outlives the open it started in changes nothing. */
   readonly session: () => number;
 }
-const AlertDialogContext = createContext<AlertDialogScope | null>(null);
-const AlertDialogShortcutContext = createContext<string>("");
+const AlertDialogContext = /* @__PURE__ */ createContext<AlertDialogScope | null>(null);
+const AlertDialogShortcutContext = /* @__PURE__ */ createContext<string>("");
 
 // What a running action still lets close the dialog.
 const CLOSES_WHILE_PENDING: readonly string[] = ["imperative", "action", "parent-close"];
@@ -210,7 +211,8 @@ export function AlertDialogContent<Payload = unknown>(props: {
   const ids = ctx.labelling.ids;
   const name = label ?? ctx.label ?? (ids.title === null ? "Alert" : "");
   return (
-    <DialogSurface
+    <DialogSurfaceBase
+      primitive={alertDialogPrimitive}
       alert
       composed
       options={{
@@ -587,7 +589,8 @@ export function AlertDialog(props: AlertDialogProps): ReactNode {
       {shape.compound ? (
         (children as ReactNode)
       ) : (
-        <DialogSurface
+        <DialogSurfaceBase
+          primitive={alertDialogPrimitive}
           alert
           options={{
             open,

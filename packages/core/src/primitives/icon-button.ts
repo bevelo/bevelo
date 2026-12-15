@@ -105,7 +105,7 @@ function iconPartState(
   };
 }
 
-export const iconButtonPrimitive = definePrimitive<
+export const iconButtonPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveIconButtonOptions,
   PrimitiveIconButtonState,
   PrimitiveIconButtonApi

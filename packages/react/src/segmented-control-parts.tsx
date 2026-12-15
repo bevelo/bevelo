@@ -10,7 +10,7 @@ import { segmentedControlPrimitive } from "@bevelo/core/primitives/segmented-con
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
-const parts = createParts(segmentedControlPrimitive, {
+const parts = /* @__PURE__ */ createParts(segmentedControlPrimitive, {
   root: "div",
   control: "div",
   "control-item": "button",

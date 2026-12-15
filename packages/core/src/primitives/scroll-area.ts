@@ -38,6 +38,7 @@ import {
   bindScrollAreaViewport,
 } from "../bindings/media-range-behavior";
 import { definePrimitive } from "../primitive";
+import { clamp } from "../internal-math";
 import { generateId } from "../id";
 import type { AttrValue } from "../description";
 import type { PartAddress } from "../primitive";
@@ -185,10 +186,6 @@ export type PrimitiveScrollAreaApi = {
   thumbKeyDown(event: ScrollAreaKeyInput, axis: ScrollAreaAxis): void;
 };
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 /** Reads a number an adapter reports as possibly absent or NaN. */
 function finite(value: number): number {
   return Number.isFinite(value) ? value : 0;
@@ -275,7 +272,7 @@ function axisOf(address: PartAddress): Axis {
   return address.index === 0 ? "x" : "y";
 }
 
-export const scrollAreaPrimitive = definePrimitive<
+export const scrollAreaPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveScrollAreaOptions,
   PrimitiveScrollAreaState,
   PrimitiveScrollAreaApi

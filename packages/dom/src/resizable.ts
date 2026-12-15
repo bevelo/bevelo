@@ -9,6 +9,8 @@
 //
 // @stable — follows semver.
 
+import { listen } from "@bevelo/runtime/events";
+
 export type ResizableDomDirection = "horizontal" | "vertical";
 
 /** A handle as the page sees it. */
@@ -43,8 +45,8 @@ const HIT_SIZE = { fine: 10, coarse: 24 };
 /** Sizes nearer than this are the same, so a limit reads as reached. */
 const EPSILON = 1e-6;
 
-const targets = new Set<ResizableHandleTarget>();
-const listening = new WeakSet<Document>();
+const targets = /* @__PURE__ */ new Set<ResizableHandleTarget>();
+const listening = /* @__PURE__ */ new WeakSet<Document>();
 let hovered: ResizableHandleTarget[] = [];
 let active: ResizableHandleTarget[] = [];
 let activeTouch = false;
@@ -64,7 +66,7 @@ export function resizableSpace(root: Element, direction: ResizableDomDirection):
 /** Makes a handle findable by the presses and hovers near it. Returns the cleanup. */
 export function registerResizableHandle(target: ResizableHandleTarget): () => void {
   targets.add(target);
-  listen(target.el.ownerDocument);
+  bindDocument(target.el.ownerDocument);
   return () => {
     targets.delete(target);
     if (hovered.includes(target)) {
@@ -127,10 +129,10 @@ export function trackResizableDrag(
     // below still see the whole gesture.
   }
   const stop = (): void => {
-    doc.removeEventListener("pointermove", move);
-    doc.removeEventListener("pointerup", up);
-    doc.removeEventListener("pointercancel", cancel);
-    doc.removeEventListener("keydown", key, true);
+    stopMove();
+    stopUp();
+    stopCancel();
+    stopKey();
     try {
       el.releasePointerCapture(pointerId);
     } catch {
@@ -164,10 +166,10 @@ export function trackResizableDrag(
     next.stopPropagation();
     finish(undefined, true);
   };
-  doc.addEventListener("pointermove", move);
-  doc.addEventListener("pointerup", up);
-  doc.addEventListener("pointercancel", cancel);
-  doc.addEventListener("keydown", key, true);
+  const stopMove = listen(doc, "pointermove", move);
+  const stopUp = listen(doc, "pointerup", up);
+  const stopCancel = listen(doc, "pointercancel", cancel);
+  const stopKey = listen(doc, "keydown", key, true);
   return () => {
     finish(undefined, false);
   };
@@ -218,7 +220,7 @@ function hitTest(
   return crossing === undefined ? [nearest.target] : [nearest.target, crossing.target];
 }
 
-function listen(doc: Document): void {
+function bindDocument(doc: Document): void {
   if (listening.has(doc)) return;
   listening.add(doc);
   const view = doc.defaultView ?? window;
@@ -276,17 +278,19 @@ function listen(doc: Document): void {
 
 /** Swallows the click a press beside a handle would otherwise send on release. */
 function swallowNextClick(doc: Document): void {
-  const swallow = (event: Event): void => {
-    event.preventDefault();
-    event.stopPropagation();
-    doc.removeEventListener("click", swallow, true);
-  };
-  doc.addEventListener("click", swallow, true);
+  const stopSwallow = listen(
+    doc,
+    "click",
+    (event: Event) => {
+      event.preventDefault();
+      event.stopPropagation();
+      stopSwallow();
+    },
+    true,
+  );
   // No click follows a press the page handled some other way, so the listener
   // lets the next real click through rather than waiting for one.
-  (doc.defaultView ?? window).setTimeout(() => {
-    doc.removeEventListener("click", swallow, true);
-  }, 0);
+  (doc.defaultView ?? window).setTimeout(stopSwallow, 0);
 }
 
 /**
@@ -301,16 +305,16 @@ function holdTouch(doc: Document): void {
   const end = (event: Event): void => {
     if ((event as TouchEvent).touches.length === 0) releaseTouch();
   };
+  // Capturing, so a page handler that stops the event cannot keep it held.
+  const stopMove = listen(doc, "touchmove", hold, { capture: true, passive: false });
+  const stopEnd = listen(doc, "touchend", end, true);
+  const stopCancel = listen(doc, "touchcancel", end, true);
   releaseTouch = () => {
-    doc.removeEventListener("touchmove", hold, true);
-    doc.removeEventListener("touchend", end, true);
-    doc.removeEventListener("touchcancel", end, true);
+    stopMove();
+    stopEnd();
+    stopCancel();
     releaseTouch = () => {};
   };
-  // Capturing, so a page handler that stops the event cannot keep it held.
-  doc.addEventListener("touchmove", hold, { capture: true, passive: false });
-  doc.addEventListener("touchend", end, true);
-  doc.addEventListener("touchcancel", end, true);
 }
 
 function setHovered(next: ResizableHandleTarget[]): void {
@@ -345,7 +349,7 @@ function updateCursor(doc: Document): void {
   setPageStyle(doc, `*,*::before,*::after{cursor:${cursor}!important;${dragging}}`);
 }
 
-const sheets = new WeakMap<Document, { css: string; set: (css: string) => void }>();
+const sheets = /* @__PURE__ */ new WeakMap<Document, { css: string; set: (css: string) => void }>();
 
 /**
  * One style sheet per document, adopted after the page's own, so its important

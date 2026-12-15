@@ -138,10 +138,10 @@ type ColorPickerHandle_ = HeadlessHandle<
   PrimitiveColorPickerApi
 >;
 
-const ColorPickerHandleContext = createContext<ColorPickerHandle_ | null>(null);
+const ColorPickerHandleContext = /* @__PURE__ */ createContext<ColorPickerHandle_ | null>(null);
 
 /** The presets a composed tree names, read off the swatch-item parts. */
-const ColorPickerScopeContext = createContext<{
+const ColorPickerScopeContext = /* @__PURE__ */ createContext<{
   readonly presets: readonly string[];
   /** Absent when the host passes `presets`: the items then name presets, they do not make them. */
   readonly register?: RegisterEntry<CollectionEntry> | undefined;
@@ -159,10 +159,10 @@ const ColorPickerScopeContext = createContext<{
 export type ColorPickerPartProps = PartHostProps<PrimitiveState>;
 
 /** The contextual scope an area's thumb and canvas read: "x/y", or undefined for the space's pair. */
-const AreaScopeContext = createContext<string | undefined>(undefined);
+const AreaScopeContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 /** The contextual scope a slider's thumb reads: "channel/orientation". */
-const SliderScopeContext = createContext<string | undefined>(undefined);
+const SliderScopeContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 /** A part's address for a scope, or none when the part has no scope to name. */
 function scopeOptions(scope: string | undefined): { scope: string } | undefined {

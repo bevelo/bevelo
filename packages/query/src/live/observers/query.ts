@@ -1,13 +1,13 @@
-// Single-query watcher and observer.
+// Single-query store, watcher, and observer.
 import { serializeKey } from "../../pure/key";
 import { isEntryStale } from "../../pure/policy";
 import { deriveQuerySnapshot } from "../../pure/state";
 import {
   skipToken,
-  type QueryEntryState,
-  type QueryKey,
   type NonFunctionGuard,
   type PlaceholderDataFn,
+  type QueryEntryState,
+  type QueryKey,
   type QueryRefetchOptions,
   type QuerySnapshot,
   type QuerySpec,
@@ -19,26 +19,35 @@ import type { QueryClientCore } from "../client-types";
 import type { ClockTimerHandle } from "../drivers";
 import {
   PENDING_PROMISE,
-  evalEnabled,
-  evalInterval,
-  evalTrigger,
   hashOfSpec,
-  normalizeSpec,
   notifyListeners,
-  resolveChangeProps,
   samePrimitiveKey,
   shareValue,
   shallowSnapshotEqual,
 } from "./shared";
 
-export interface QueryWatcherHandle<
+export interface QueryStoreHandle<
   TQueryFnData = unknown,
   TError = Error,
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 > extends ReadableStore<QuerySnapshot<TData, TError>> {
   update(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): void;
-  getOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): QuerySnapshot<TData, TError>;
+  getOptimistic(
+    options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
+    target?: QueryEntry<TQueryFnData, TError, TQueryKey>,
+  ): QuerySnapshot<TData, TError>;
+  getCurrentQuery(): QueryEntry<TQueryFnData, TError, TQueryKey>;
+  track<TSnapshot extends QuerySnapshot<unknown, unknown>>(snapshot: TSnapshot, onPropTracked?: (key: string) => void): TSnapshot;
+  dispose(): void;
+}
+
+export interface QueryWatcherHandle<
+  TQueryFnData = unknown,
+  TError = Error,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+> extends QueryStoreHandle<TQueryFnData, TError, TData, TQueryKey> {
   /** Computes a result for an explicit entry/options pair without mutating current state. */
   createResult(
     entry: QueryEntry<TQueryFnData, TError, TQueryKey>,
@@ -46,8 +55,6 @@ export interface QueryWatcherHandle<
   ): QuerySnapshot<TData, TError>;
   /** Fetches the entry for `options` and returns its computed result. */
   fetchOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): Promise<QuerySnapshot<TData, TError>>;
-  getCurrentQuery(): QueryEntry<TQueryFnData, TError, TQueryKey>;
-  track<TSnapshot extends QuerySnapshot<unknown, unknown>>(snapshot: TSnapshot, onPropTracked?: (key: string) => void): TSnapshot;
   trackProp(key: string): void;
   hasListeners(): boolean;
   onQueryUpdate(): void;
@@ -55,11 +62,32 @@ export interface QueryWatcherHandle<
   shouldFetchOnWindowFocus(): boolean;
   shouldFetchOnReconnect(): boolean;
   refetch(options?: QueryRefetchOptions): Promise<QuerySnapshot<TData, TError>>;
-  dispose(): void;
 }
 
-/** Creates a reactive watcher for a single query with tracked properties and select memoization. */
-export function createQueryWatcher<
+const DEFAULT_DIFF_KEYS = ["status", "fetchPhase", "data", "error", "isPlaceholderData", "isEnabled"] as const;
+
+function normalizeSpec<TQueryFnData, TError, TData, TQueryKey extends QueryKey>(
+  spec: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
+): QuerySpec<TQueryFnData, TError, TData, TQueryKey> {
+  return spec.suspense === true && spec.throwOnError === undefined ? { ...spec, throwOnError: true } : spec;
+}
+
+function evalEnabled<TData, TError, TQueryKey extends QueryKey>(
+  spec: QuerySpec<TData, TError, unknown, TQueryKey>,
+  entry: QueryEntry<TData, TError, TQueryKey>,
+) {
+  return spec.queryFn !== skipToken && (typeof spec.enabled === "function" ? spec.enabled(entry) : spec.enabled !== false);
+}
+
+function evalTrigger<TData, TError, TQueryKey extends QueryKey>(
+  trigger: RefetchTrigger<TData, TError, TQueryKey> | undefined,
+  entry: QueryEntry<TData, TError, TQueryKey>,
+): boolean | "always" {
+  return typeof trigger === "function" ? trigger(entry) : (trigger ?? true);
+}
+
+/** Creates a minimal reactive store for a single query (used directly by React hooks). */
+export function createQueryStore<
   TQueryFnData = unknown,
   TError = Error,
   TData = TQueryFnData,
@@ -67,10 +95,12 @@ export function createQueryWatcher<
 >(
   client: QueryClientCore,
   initialOptions: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-): QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey> {
-  let options = normalizeSpec(client.defaultQueryOptions(initialOptions));
+): QueryStoreHandle<TQueryFnData, TError, TData, TQueryKey> {
+  const resolveOpts = (spec: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) =>
+    normalizeSpec(client.defaultQueryOptions(spec));
   const resolveEntry = (spec: typeof options) => client.getQueryCache().build(spec);
 
+  let options = resolveOpts(initialOptions);
   let entry = resolveEntry(options);
   let currentResult!: QuerySnapshot<TData, TError>;
   let fetchedAfterMount = false;
@@ -83,145 +113,130 @@ export function createQueryWatcher<
   const listeners = new Set<() => void>();
   const trackedKeys = new Set<string>();
   let mounted = false;
-  let lastEntryRef: QueryEntry<TQueryFnData, TError, TQueryKey> | undefined;
   let lastStateRef: QueryEntryState<TQueryFnData, TError> | undefined;
   let lastPromiseRef: Promise<TQueryFnData> | undefined;
-  let lastSelectRef: typeof options.select;
-  let lastPlaceholderRef: typeof options.placeholderData;
-  let lastStaleRef: typeof options.staleTime;
+  let lastOpts: typeof options | undefined;
   let lastEnabledFlag: boolean | undefined;
-  let lastFetched = false;
-  let lastPromiseData: TData | undefined;
-  let lastResolvedPromise: Promise<TData> | undefined;
-  let lastRawPromise: Promise<TQueryFnData> | undefined;
-  let lastPromiseSpec: typeof options | undefined;
-  let lastProjectedPromise: Promise<TData> | undefined;
+  let lastPromiseKey: unknown;
+  let lastPromiseSelect: typeof options.select;
+  let lastPromiseOut: Promise<TData> | undefined;
   let lastTrackedSnap: QuerySnapshot<unknown, unknown> | undefined;
   let lastTrackedCb: ((key: string) => void) | undefined;
   let lastTrackedProxy: QuerySnapshot<unknown, unknown> | undefined;
 
-  const clearTimer = (): void => {
-    if (intervalTimer !== undefined) {
-      intervalTimer.cancel();
-      intervalTimer = undefined;
+  const env = () => client.getRuntimeEnv();
+  const isStaleOf = (target = entry, spec = options) =>
+    isEntryStale(target.state, spec.staleTime, env().clock.now(), target);
+  const changePropsOf = (spec = options) => {
+    const p = spec.notifyOnChangeProps ?? spec.trackedProps;
+    return (typeof p === "function" ? p() : p) as readonly string[] | "all" | undefined;
+  };
+
+  const clearTimer = () => {
+    intervalTimer?.cancel();
+    intervalTimer = undefined;
+  };
+
+  const unmount = () => {
+    if (mounted) {
+      mounted = false;
+      clearTimer();
+      entry.removeObserver(watcherRef);
+      client.unmount();
     }
   };
 
-  function scheduleInterval(target: typeof entry, spec: typeof options): void {
+  function scheduleInterval(target: typeof entry, spec: typeof options) {
     if (spec.refetchInterval === undefined && intervalTimer === undefined) return;
     clearTimer();
     if (!mounted) return;
-    const ms = evalInterval(spec.refetchInterval, target);
+    const raw = spec.refetchInterval;
+    const ms = typeof raw === "function" ? (raw(target) ?? false) : (raw ?? false);
     if (typeof ms !== "number" || ms <= 0 || !Number.isFinite(ms)) return;
-    const env = client.getRuntimeEnv();
-    intervalTimer = env.clock.setTimeout(() => {
+    const runtime = env();
+    intervalTimer = runtime.clock.setTimeout(() => {
       intervalTimer = undefined;
       if (!mounted) return;
-      if ((env.focus.get() || spec.refetchIntervalInBackground) && evalEnabled(spec.enabled, target, spec.queryFn === skipToken)) {
-        void executeFetch({ cancelRefetch: false });
+      if ((runtime.focus.get() || spec.refetchIntervalInBackground) && evalEnabled(spec, target)) {
+        void runFetch(false);
       }
       scheduleInterval(entry, options);
     }, ms);
   }
 
-  function applySelect(raw: TQueryFnData, spec: typeof options, memoize: boolean): { readonly data?: TData | undefined; readonly error: TError | null } {
-    if (!spec.select) {
-      const val = raw as unknown as TData;
-      if (memoize) {
-        lastRawData = raw;
-        lastSelectFn = undefined;
-        lastSelectedData = val;
-      }
-      return { data: val, error: null };
-    }
+  function applySelect(raw: TQueryFnData, spec: typeof options, memoize: boolean): TData {
     if (memoize && Object.is(raw, lastRawData) && spec.select === lastSelectFn) {
-      return { data: lastSelectedData, error: null };
+      return lastSelectedData as TData;
     }
-    try {
-      const val = shareValue(spec.structuralSharing, memoize ? lastSelectedData : undefined, spec.select(raw));
-      if (memoize) {
-        lastRawData = raw;
-        lastSelectFn = spec.select;
-        lastSelectedData = val;
-      }
-      return { data: val, error: null };
-    } catch (err) {
-      return { error: err as TError };
+    const val = spec.select
+      ? shareValue(spec.structuralSharing, memoize ? lastSelectedData : undefined, spec.select(raw))
+      : (raw as unknown as TData);
+    if (memoize) {
+      lastRawData = raw;
+      lastSelectFn = spec.select;
+      lastSelectedData = val;
     }
-  }
-
-  function projectPromise(rawPromise: Promise<TQueryFnData>, spec: typeof options): Promise<TData> {
-    if (rawPromise === lastRawPromise && spec === lastPromiseSpec && lastProjectedPromise !== undefined) {
-      return lastProjectedPromise;
-    }
-    const projectedPromise = rawPromise.then((raw) => {
-      const out = applySelect(raw, spec, false);
-      if (out.error !== null) throw out.error;
-      return out.data as TData;
-    });
-    void projectedPromise.catch(() => undefined);
-    lastRawPromise = rawPromise;
-    lastPromiseSpec = spec;
-    lastProjectedPromise = projectedPromise;
-    return projectedPromise;
+    return val;
   }
 
   function computeResult(target: typeof entry, spec: typeof options, optimistic = false): QuerySnapshot<TData, TError> {
     const state = target.state;
-    const env = client.getRuntimeEnv();
-    const isEnabled = evalEnabled(spec.enabled, target, spec.queryFn === skipToken);
+    const isEnabled = evalEnabled(spec, target);
     let selected: TData | undefined;
     let selectError: TError | null = null;
     let isPlaceholder = false;
 
-    if (state.data !== undefined) {
-      const out = applySelect(state.data, spec, !optimistic);
-      selected = out.data;
-      selectError = out.error;
-      if (!optimistic) {
-        prevRawData = state.data;
-        prevEntry = target;
-      }
-    } else if (state.status === "pending" && spec.placeholderData !== undefined) {
-      const rawPh =
-        typeof spec.placeholderData === "function"
-          ? (spec.placeholderData as PlaceholderDataFn<TQueryFnData, TError, TQueryKey>)(
-              prevRawData as NonFunctionGuard<TQueryFnData> | undefined,
-              prevEntry,
-            )
-          : (spec.placeholderData as TQueryFnData);
-      if (rawPh !== undefined) {
-        const out = applySelect(rawPh, spec, false);
-        if (out.error !== null) selectError = out.error;
-        else if (out.data !== undefined) {
-          selected = out.data;
-          isPlaceholder = true;
+    try {
+      if (state.data !== undefined) {
+        selected = applySelect(state.data, spec, !optimistic);
+        if (!optimistic) {
+          prevRawData = state.data;
+          prevEntry = target;
+        }
+      } else if (state.status === "pending" && spec.placeholderData !== undefined) {
+        const rawPh =
+          typeof spec.placeholderData === "function"
+            ? (spec.placeholderData as PlaceholderDataFn<TQueryFnData, TError, TQueryKey>)(
+                prevRawData as NonFunctionGuard<TQueryFnData> | undefined,
+                prevEntry,
+              )
+            : (spec.placeholderData as TQueryFnData);
+        if (rawPh !== undefined) {
+          selected = applySelect(rawPh, spec, false);
+          if (selected !== undefined) isPlaceholder = true;
         }
       }
+    } catch (err) {
+      selectError = err as TError;
     }
 
-    let promise: Promise<TData>;
+    let promise: Promise<TData> = PENDING_PROMISE;
     if (target.promise !== undefined) {
-      promise = projectPromise(target.promise, spec);
-    } else if (state.status === "success" && selected !== undefined) {
-      if (!Object.is(selected, lastPromiseData) || lastResolvedPromise === undefined) {
-        lastPromiseData = selected;
-        lastResolvedPromise = Promise.resolve(selected);
+      if (!spec.select) {
+        promise = target.promise as unknown as Promise<TData>;
+      } else if (target.promise === lastPromiseKey && spec.select === lastPromiseSelect && lastPromiseOut !== undefined) {
+        promise = lastPromiseOut;
+      } else {
+        promise = target.promise.then((raw) => applySelect(raw, spec, false));
+        void promise.catch(() => undefined);
+        lastPromiseKey = target.promise;
+        lastPromiseSelect = spec.select;
+        lastPromiseOut = promise;
       }
-      promise = lastResolvedPromise;
-    } else {
-      promise = PENDING_PROMISE;
+    } else if (state.status === "success" && selected !== undefined) {
+      if (!Object.is(selected, lastPromiseKey) || lastPromiseSelect !== undefined || lastPromiseOut === undefined) {
+        lastPromiseKey = selected;
+        lastPromiseSelect = undefined;
+        lastPromiseOut = Promise.resolve(selected);
+      }
+      promise = lastPromiseOut;
     }
 
     if (!optimistic) {
-      lastEntryRef = target;
       lastStateRef = state;
       lastPromiseRef = target.promise;
-      lastSelectRef = spec.select;
-      lastPlaceholderRef = spec.placeholderData;
-      lastStaleRef = spec.staleTime;
+      lastOpts = spec;
       lastEnabledFlag = isEnabled;
-      lastFetched = fetchedAfterMount;
     }
 
     return deriveQuerySnapshot<TQueryFnData, TData, TError, TQueryKey>({
@@ -233,20 +248,15 @@ export function createQueryWatcher<
       selectError,
       staleTime: spec.staleTime,
       query: target,
-      now: env.clock.now(),
+      now: env().clock.now(),
       refetch,
       promise,
     });
   }
 
-  function shouldFetch(target: typeof entry, spec: typeof options, isNew: boolean): boolean {
-    if (!evalEnabled(spec.enabled, target, spec.queryFn === skipToken)) return false;
-    const isStale = isEntryStale(
-      target.state,
-      spec.staleTime,
-      client.getRuntimeEnv().clock.now(),
-      target,
-    );
+  function shouldFetch(target: typeof entry, spec: typeof options, isNew: boolean) {
+    if (!evalEnabled(spec, target)) return false;
+    const isStale = isStaleOf(target, spec);
     const mountPolicy = evalTrigger(spec.refetchOnMount, target);
     if (mountPolicy === false) {
       return target.state.status === "pending" && target.state.data === undefined && target.state.fetchPhase === "idle";
@@ -255,57 +265,26 @@ export function createQueryWatcher<
     return mountPolicy === "always" ? isNew || isStale || target.state.invalidated : isStale;
   }
 
-  function shouldFetchOn(trigger: RefetchTrigger<TQueryFnData, TError, TQueryKey> | undefined): boolean {
-    if (!evalEnabled(options.enabled, entry, options.queryFn === skipToken)) return false;
-    const decision = evalTrigger(trigger, entry);
-    return (
-      decision !== false &&
-      (decision === "always" ||
-        isEntryStale(
-          entry.state,
-          options.staleTime,
-          client.getRuntimeEnv().clock.now(),
-          entry,
-        ))
-    );
-  }
-
-  async function runFetch(opts?: { readonly cancelRefetch?: boolean | undefined; readonly throwOnError?: boolean | undefined }): Promise<QuerySnapshot<TData, TError>> {
+  async function runFetch(cancelRefetch = true, throwOnError?: boolean) {
     try {
-      await entry.fetch(options, {
-        cancelRefetch: opts?.cancelRefetch ?? true,
-      });
-      fetchedAfterMount = true;
-      updateResult();
-      return currentResult;
+      await entry.fetch(options, { cancelRefetch });
     } catch (err) {
+      if (throwOnError) throw err;
+    } finally {
+      if (!fetchedAfterMount) lastStateRef = undefined;
       fetchedAfterMount = true;
       updateResult();
-      if (opts?.throwOnError) throw err;
-      return currentResult;
     }
+    return currentResult;
   }
-
-  const executeFetch = (opts?: { readonly cancelRefetch?: boolean | undefined }) =>
-    runFetch({ ...opts, throwOnError: false });
 
   const refetch = (opts?: QueryRefetchOptions) =>
-    options.queryFn === skipToken ? Promise.resolve(currentResult) : runFetch(opts);
+    options.queryFn === skipToken ? Promise.resolve(currentResult) : runFetch(opts?.cancelRefetch ?? true, opts?.throwOnError);
 
-  function hasDiff(prev: QuerySnapshot<TData, TError>, next: QuerySnapshot<TData, TError>): boolean {
-    const explicit = resolveChangeProps(options.notifyOnChangeProps ?? options.trackedProps);
-    if (explicit === "all") return !shallowSnapshotEqual(prev, next);
-    const keys = Array.isArray(explicit) ? explicit : trackedKeys;
-    if (keys === trackedKeys && trackedKeys.size === 0) {
-      return (
-        prev.status !== next.status ||
-        prev.fetchPhase !== next.fetchPhase ||
-        !Object.is(prev.data, next.data) ||
-        !Object.is(prev.error, next.error) ||
-        prev.isPlaceholderData !== next.isPlaceholderData ||
-        prev.isEnabled !== next.isEnabled
-      );
-    }
+  function hasDiff(prev: QuerySnapshot<TData, TError>, next: QuerySnapshot<TData, TError>) {
+    const explicit = changePropsOf();
+    if (explicit === "all") return true;
+    const keys = Array.isArray(explicit) ? explicit : trackedKeys.size > 0 ? trackedKeys : DEFAULT_DIFF_KEYS;
     const p = prev as unknown as Record<string, unknown>;
     const n = next as unknown as Record<string, unknown>;
     for (const k of keys) {
@@ -314,30 +293,19 @@ export function createQueryWatcher<
     return false;
   }
 
-  function updateResult(silent = false): void {
+  function updateResult(silent = false) {
     const prev = currentResult;
-    const nowEnabled = evalEnabled(options.enabled, entry, options.queryFn === skipToken);
     if (
       prev !== undefined &&
-      entry === lastEntryRef &&
       entry.state === lastStateRef &&
       entry.promise === lastPromiseRef &&
-      options.select === lastSelectRef &&
-      options.placeholderData === lastPlaceholderRef &&
-      options.staleTime === lastStaleRef &&
-      nowEnabled === lastEnabledFlag &&
-      fetchedAfterMount === lastFetched &&
+      options.select === lastOpts?.select &&
+      options.placeholderData === lastOpts?.placeholderData &&
+      options.staleTime === lastOpts?.staleTime &&
+      evalEnabled(options, entry) === lastEnabledFlag &&
       !(entry.state.data === undefined && typeof options.placeholderData === "function")
     ) {
-      const nextIsStale =
-        prev.isPlaceholderData ||
-        isEntryStale(
-          entry.state,
-          options.staleTime,
-          client.getRuntimeEnv().clock.now(),
-          entry,
-        );
-      if (nextIsStale === prev.isStale) return;
+      if ((prev.isPlaceholderData || isStaleOf()) === prev.isStale) return;
     }
     const next = computeResult(entry, options);
     if (prev && shallowSnapshotEqual(prev, next)) return;
@@ -346,32 +314,26 @@ export function createQueryWatcher<
   }
 
   const watcherRef: QueryWatcherRef = {
-    get staleTime() {
-      return options.staleTime as QueryWatcherRef["staleTime"];
-    },
     get gcTime() {
       return options.gcTime;
     },
-    get refetchOnFocus() {
-      return (options.refetchOnWindowFocus ?? options.refetchOnFocus) as QueryWatcherRef["refetchOnFocus"];
-    },
-    get refetchOnReconnect() {
-      return options.refetchOnReconnect as QueryWatcherRef["refetchOnReconnect"];
-    },
-    isEnabled: () => evalEnabled(options.enabled, entry, options.queryFn === skipToken),
-    onEntryUpdate(action): void {
-      if (action.type === "success" || action.type === "error") fetchedAfterMount = true;
-      else if (action.type === "reset") fetchedAfterMount = false;
+    isEnabled: () => evalEnabled(options, entry),
+    onEntryUpdate(action) {
+      if (action.type === "success" || action.type === "error") {
+        if (!fetchedAfterMount) lastStateRef = undefined;
+        fetchedAfterMount = true;
+      } else if (action.type === "reset") {
+        if (fetchedAfterMount) lastStateRef = undefined;
+        fetchedAfterMount = false;
+      }
       updateResult();
       scheduleInterval(entry, options);
     },
-    onEntryDestroy: () => undefined,
-    triggerRefetchFromSignal(trigger, forceType): void {
-      if (!evalEnabled(options.enabled, entry, options.queryFn === skipToken)) return;
-      const decision = evalTrigger(trigger as RefetchTrigger<TQueryFnData, TError, TQueryKey> | undefined, entry);
-      if (decision !== false && (decision === "always" || entry.isStale(options.staleTime))) {
-        if (forceType === "focus" || forceType === "reconnect") void executeFetch({ cancelRefetch: false });
-      }
+    onSignal(type) {
+      if (!evalEnabled(options, entry)) return;
+      const trigger = type === "focus" ? (options.refetchOnWindowFocus ?? options.refetchOnFocus) : options.refetchOnReconnect;
+      const decision = evalTrigger(trigger, entry);
+      if (decision !== false && (decision === "always" || isStaleOf())) void runFetch(false);
     },
   };
 
@@ -380,52 +342,27 @@ export function createQueryWatcher<
   return {
     get: () => currentResult,
     getCurrentQuery: () => entry,
-    subscribe(listener: () => void): () => void {
+    subscribe(listener: () => void) {
       const wasEmpty = listeners.size === 0;
       listeners.add(listener);
       if (wasEmpty) {
         mounted = true;
-        entry.addWatcher(watcherRef);
+        entry.addObserver(watcherRef);
         client.mount();
-        if (shouldFetch(entry, options, true)) void executeFetch({ cancelRefetch: false });
+        if (shouldFetch(entry, options, true)) void runFetch(false);
         scheduleInterval(entry, options);
       }
       return () => {
         listeners.delete(listener);
-        if (listeners.size === 0) {
-          mounted = false;
-          clearTimer();
-          entry.removeWatcher(watcherRef);
-          client.unmount();
-        }
+        if (listeners.size === 0) unmount();
       };
     },
-    getOptimistic(nextSpec): QuerySnapshot<TData, TError> {
-      const merged = normalizeSpec(client.defaultQueryOptions(nextSpec));
-      return computeResult(resolveEntry(merged), merged, true);
-    },
-    createResult(target, nextSpec): QuerySnapshot<TData, TError> {
-      const merged = normalizeSpec(client.defaultQueryOptions(nextSpec));
-      return computeResult(target, merged, true);
-    },
-    async fetchOptimistic(nextSpec): Promise<QuerySnapshot<TData, TError>> {
-      const merged = normalizeSpec(client.defaultQueryOptions(nextSpec));
-      const target = resolveEntry(merged);
-      if (
-        target.state.data === undefined ||
-        isEntryStale(
-          target.state,
-          merged.staleTime,
-          client.getRuntimeEnv().clock.now(),
-          target,
-        )
-      ) {
-        await target.fetch(merged).catch(() => undefined);
-      }
-      return computeResult(target, merged, true);
+    getOptimistic(nextSpec, explicitTarget): QuerySnapshot<TData, TError> {
+      const merged = resolveOpts(nextSpec);
+      return computeResult(explicitTarget ?? resolveEntry(merged), merged, true);
     },
     track<TSnapshot extends QuerySnapshot<unknown, unknown>>(snapshot: TSnapshot, onPropTracked?: (key: string) => void): TSnapshot {
-      if (resolveChangeProps(options.notifyOnChangeProps ?? options.trackedProps) !== undefined) return snapshot;
+      if (changePropsOf() !== undefined) return snapshot;
       if (snapshot === lastTrackedSnap && onPropTracked === lastTrackedCb && lastTrackedProxy !== undefined) {
         return lastTrackedProxy as TSnapshot;
       }
@@ -443,64 +380,116 @@ export function createQueryWatcher<
       lastTrackedProxy = proxy;
       return proxy;
     },
-    update(nextSpec): void {
+    update(nextSpec) {
       const prevHash = entry.queryHash;
-      const wasEnabled = evalEnabled(options.enabled, entry, options.queryFn === skipToken);
-      const merged = normalizeSpec(client.defaultQueryOptions(nextSpec));
+      const wasEnabled = evalEnabled(options, entry);
+      const merged = resolveOpts(nextSpec);
       const nextHash =
         merged.queryHash !== undefined || merged.queryKeyHashFn !== undefined
           ? hashOfSpec(merged)
           : samePrimitiveKey(options.queryKey, merged.queryKey)
             ? prevHash
             : serializeKey(merged.queryKey);
+      const same = prevHash === nextHash;
       const prevInterval = options.refetchInterval;
       options = merged;
 
-      if (prevHash !== nextHash) {
-        if (mounted) entry.removeWatcher(watcherRef);
+      if (same) {
+        entry.setOptions(merged);
+      } else {
+        if (mounted) entry.removeObserver(watcherRef);
         fetchedAfterMount = false;
+        lastStateRef = undefined;
         lastRawData = undefined;
         lastSelectedData = undefined;
         lastSelectFn = undefined;
         entry = resolveEntry(merged);
-        if (mounted) entry.addWatcher(watcherRef);
-      } else {
-        entry.setOptions(merged);
+        if (mounted) entry.addObserver(watcherRef);
       }
 
-      updateResult(prevHash === nextHash);
+      updateResult(same);
 
-      const isNowEnabled = evalEnabled(options.enabled, entry, options.queryFn === skipToken);
       if (
         mounted &&
-        (prevHash !== nextHash || (!wasEnabled && isNowEnabled)) &&
+        (!same || (!wasEnabled && evalEnabled(options, entry))) &&
         !(options.suspense === true && entry.state.status === "error")
       ) {
-        if (shouldFetch(entry, options, prevHash !== nextHash)) void executeFetch({ cancelRefetch: false });
+        if (shouldFetch(entry, options, !same)) void runFetch(false);
       }
-      if (mounted && (prevHash !== nextHash || prevInterval !== merged.refetchInterval)) {
+      if (mounted && (!same || prevInterval !== merged.refetchInterval)) {
         scheduleInterval(entry, options);
       }
     },
-    trackProp(key): void {
-      trackedKeys.add(key);
-    },
-    hasListeners: (): boolean => listeners.size > 0,
-    onQueryUpdate: (): void => undefined,
-    updateResult(): void {
-      updateResult();
-    },
-    shouldFetchOnWindowFocus: (): boolean => shouldFetchOn(options.refetchOnWindowFocus ?? options.refetchOnFocus),
-    shouldFetchOnReconnect: (): boolean => shouldFetchOn(options.refetchOnReconnect),
-    refetch,
-    dispose(): void {
+    dispose() {
       listeners.clear();
-      if (mounted) {
-        mounted = false;
-        clearTimer();
-        entry.removeWatcher(watcherRef);
-        client.unmount();
+      unmount();
+    },
+  };
+}
+
+/** Creates a full-surface reactive watcher for a single query with TanStack observer helpers. */
+export function createQueryWatcher<
+  TQueryFnData = unknown,
+  TError = Error,
+  TData = TQueryFnData,
+  TQueryKey extends QueryKey = QueryKey,
+>(
+  client: QueryClientCore,
+  initialOptions: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
+): QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey> {
+  const store = createQueryStore(client, initialOptions);
+  let opts = initialOptions;
+  let subCount = 0;
+
+  const shouldFetchSignal = (trigger: RefetchTrigger<TQueryFnData, TError, TQueryKey> | undefined) => {
+    const defaulted = client.defaultQueryOptions(opts);
+    const current = store.getCurrentQuery();
+    if (!evalEnabled(defaulted, current)) return false;
+    const d = evalTrigger(trigger, current);
+    return d !== false && (d === "always" || current.isStale(defaulted.staleTime));
+  };
+
+  return {
+    get: store.get,
+    getCurrentQuery: store.getCurrentQuery,
+    getOptimistic: store.getOptimistic,
+    track: store.track,
+    subscribe(listener) {
+      subCount += 1;
+      const unsub = store.subscribe(listener);
+      return () => {
+        subCount = Math.max(0, subCount - 1);
+        unsub();
+      };
+    },
+    update(nextSpec) {
+      opts = nextSpec;
+      store.update(nextSpec);
+    },
+    createResult: (target, nextSpec) => store.getOptimistic(nextSpec, target),
+    async fetchOptimistic(nextSpec) {
+      const merged = client.defaultQueryOptions(nextSpec);
+      const target = client.getQueryCache().build(merged);
+      if (target.state.data === undefined || target.isStale(merged.staleTime)) {
+        await target.fetch(merged).catch(() => undefined);
       }
+      return store.getOptimistic(merged, target);
+    },
+    trackProp(key) {
+      void (store.track(store.get()) as unknown as Record<string, unknown>)[key];
+    },
+    hasListeners: () => subCount > 0,
+    onQueryUpdate: () => undefined,
+    updateResult: () => store.update(opts),
+    shouldFetchOnWindowFocus: () => {
+      const d = client.defaultQueryOptions(opts);
+      return shouldFetchSignal(d.refetchOnWindowFocus ?? d.refetchOnFocus);
+    },
+    shouldFetchOnReconnect: () => shouldFetchSignal(client.defaultQueryOptions(opts).refetchOnReconnect),
+    refetch: (o) => store.get().refetch(o),
+    dispose() {
+      subCount = 0;
+      store.dispose();
     },
   };
 }
@@ -512,48 +501,48 @@ export class QueryObserver<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 > {
-  readonly #w: QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey>;
+  readonly #watcher: QueryWatcherHandle<TQueryFnData, TError, TData, TQueryKey>;
   options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>;
 
   constructor(client: QueryClientCore, options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) {
     this.options = options;
-    this.#w = createQueryWatcher(client, options);
+    this.#watcher = createQueryWatcher(client, options);
   }
 
-  subscribe = (listener: (result: QuerySnapshot<TData, TError>) => void): (() => void) =>
-    this.#w.subscribe(() => listener(this.#w.get()));
+  subscribe = (listener: (result: QuerySnapshot<TData, TError>) => void) =>
+    this.#watcher.subscribe(() => listener(this.#watcher.get()));
 
-  setOptions(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): void {
+  setOptions(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) {
     this.options = options;
-    this.#w.update(options);
+    this.#watcher.update(options);
   }
 
   /** Methods are arrow fields already; kept for TanStack Query parity. */
-  bindMethods = (): void => undefined;
+  bindMethods = () => undefined;
 
-  getCurrentResult = () => this.#w.get();
-  getOptimisticResult = (options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) => this.#w.getOptimistic(options);
+  getCurrentResult = () => this.#watcher.get();
+  getOptimisticResult = (options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) => this.#watcher.getOptimistic(options);
   createResult = (
     query: QueryEntry<TQueryFnData, TError, TQueryKey>,
     options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>,
-  ): QuerySnapshot<TData, TError> => this.#w.createResult(query, options);
-  getCurrentQuery = () => this.#w.getCurrentQuery();
+  ) => this.#watcher.createResult(query, options);
+  getCurrentQuery = () => this.#watcher.getCurrentQuery();
   trackResult = (result: QuerySnapshot<TData, TError>, onPropTracked?: (key: string) => void) =>
-    this.#w.track(result, onPropTracked);
-  trackProp = (key: keyof QuerySnapshot<TData, TError>): void => this.#w.trackProp(String(key));
-  hasListeners = (): boolean => this.#w.hasListeners();
-  onQueryUpdate = (): void => this.#w.updateResult();
-  onSubscribe = (): void => undefined;
-  onUnsubscribe = (): void => undefined;
-  updateResult = (): void => this.#w.updateResult();
-  shouldFetchOnReconnect = (): boolean => this.#w.shouldFetchOnReconnect();
-  shouldFetchOnWindowFocus = (): boolean => this.#w.shouldFetchOnWindowFocus();
-  fetch = (options?: QueryRefetchOptions): Promise<QuerySnapshot<TData, TError>> =>
-    this.#w.refetch({ ...options, cancelRefetch: options?.cancelRefetch ?? true });
-  refetch = (options?: QueryRefetchOptions) => this.#w.refetch(options);
-  destroy = () => this.#w.dispose();
+    this.#watcher.track(result, onPropTracked);
+  trackProp = (key: keyof QuerySnapshot<TData, TError>) => this.#watcher.trackProp(String(key));
+  hasListeners = () => this.#watcher.hasListeners();
+  onQueryUpdate = () => this.#watcher.updateResult();
+  onSubscribe = () => undefined;
+  onUnsubscribe = () => undefined;
+  updateResult = () => this.#watcher.updateResult();
+  shouldFetchOnReconnect = () => this.#watcher.shouldFetchOnReconnect();
+  shouldFetchOnWindowFocus = () => this.#watcher.shouldFetchOnWindowFocus();
+  fetch = (options?: QueryRefetchOptions) =>
+    this.#watcher.refetch({ ...options, cancelRefetch: options?.cancelRefetch ?? true });
+  refetch = (options?: QueryRefetchOptions) => this.#watcher.refetch(options);
+  destroy = () => this.#watcher.dispose();
 
-  fetchOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>): Promise<QuerySnapshot<TData, TError>> {
-    return this.#w.fetchOptimistic(options);
+  fetchOptimistic(options: QuerySpec<TQueryFnData, TError, TData, TQueryKey>) {
+    return this.#watcher.fetchOptimistic(options);
   }
 }

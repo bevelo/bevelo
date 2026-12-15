@@ -27,7 +27,7 @@ export type SheetRootPartProps = HeadlessRootPropsOf<typeof sheetPrimitive> & {
   readonly children?: ReactNode;
 };
 
-const parts = createParts(sheetPrimitive, {
+const parts = /* @__PURE__ */ createParts(sheetPrimitive, {
   root: { portal: true },
   body: "div",
   handle: "button",

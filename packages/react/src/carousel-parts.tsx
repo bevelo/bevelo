@@ -24,7 +24,7 @@ export type CarouselRootPartProps = HeadlessRootProps<PrimitiveCarouselOptions> 
   readonly children?: ReactNode;
 };
 
-const parts = createParts(carouselPrimitive, {
+const parts = /* @__PURE__ */ createParts(carouselPrimitive, {
   viewport: {},
   track: {},
   slide: {},

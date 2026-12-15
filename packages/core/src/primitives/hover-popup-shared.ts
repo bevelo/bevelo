@@ -13,11 +13,11 @@ interface FocusSource {
   windowLeft: boolean;
 }
 
-const focusSources = new WeakMap<Document, FocusSource>();
+const focusSources = /* @__PURE__ */ new WeakMap<Document, FocusSource>();
 
 // Keys that press or dismiss something: focus that follows them is a popup
 // moving focus in or handing it back, not the user travelling with the keyboard.
-const ACTIVATING_KEYS = new Set(["Enter", " ", "Escape"]);
+const ACTIVATING_KEYS = /* @__PURE__ */ new Set(["Enter", " ", "Escape"]);
 
 /**
  * Starts telling keyboard focus apart in `doc`. Call it when a trigger mounts,

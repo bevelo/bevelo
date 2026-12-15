@@ -161,7 +161,7 @@ function controlListeners(
   };
 }
 
-export const switchPrimitive = definePrimitive<
+export const switchPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSwitchOptions,
   PrimitiveSwitchState,
   PrimitiveSwitchApi
@@ -342,7 +342,7 @@ export const switchPrimitive = definePrimitive<
             slot: "switch-input",
           });
           return {
-            ...(carrier ?? {}),
+            ...carrier,
             form: options.form || undefined,
           } as Record<string, AttrValue>;
         },

@@ -22,7 +22,7 @@ interface Elements {
   input: HTMLInputElement | null;
 }
 
-const bound = new WeakMap<PrimitiveFileFieldApi, Elements>();
+const bound = /* @__PURE__ */ new WeakMap<PrimitiveFileFieldApi, Elements>();
 
 function elementsOf(api: PrimitiveFileFieldApi): Elements {
   let found = bound.get(api);
@@ -298,7 +298,7 @@ function pastedFiles(event: ClipboardEvent): File[] {
     .filter((file): file is File => file !== null);
 }
 
-const claimed = new WeakSet<Event>();
+const claimed = /* @__PURE__ */ new WeakSet<Event>();
 const isFileInput = (target: EventTarget | null): boolean => target instanceof HTMLInputElement && target.type === "file";
 
 // The MIME types common extensions arrive with, so a drag can be judged before

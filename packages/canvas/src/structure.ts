@@ -1,6 +1,7 @@
 // Groups and frames containment index with incremental leaf updates.
 // @experimental — may change in any minor release.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import type { Rect } from "./surface";
 import { isGeometryField } from "./fields";
 import { WHOLE, rectsIntersect, unionBoxes } from "./geometry";
@@ -172,7 +173,7 @@ export function createStructure<T extends CanvasElement>(options: StructureOptio
 
   const emit = (change: CanvasChange): void => {
     if (change.ids.length === 0) return;
-    for (const listener of Array.from(listeners)) listener(change);
+    notifyListeners(listeners, change);
   };
 
   const cmpByOrder = (aId: string, aOrder: string, bId: string, bOrder: string): number =>

@@ -2,12 +2,13 @@
   // @stable — follows semver.
   import type { Snippet } from "svelte";
   import type { PrimitiveSortableBoardOptions } from "@bevelo/core/primitives/sortable-board-strict";
+  import type { PreviewStrategy } from "@bevelo/dnd/dom";
   import type { PrimitiveProps } from "./props.js";
 
   /** Props for `StrictSortableBoard`. `containers` and `selectedIds` are bindable. */
   export interface StrictSortableBoardProps
     extends PrimitiveProps<
-      PrimitiveSortableBoardOptions,
+      PrimitiveSortableBoardOptions<PreviewStrategy>,
       {
         /** The host's board markup: containers marked `data-container-id`, rows marked `data-id`. */
         children?: Snippet | undefined;

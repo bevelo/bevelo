@@ -90,34 +90,36 @@ export function reduceQueryState<TData, TError>(
         fetchFailureReason: null,
       };
     case "pause":
-      return state.fetchPhase === "fetching"
-        ? { ...state, fetchPhase: "paused", fetchStatus: "paused" }
-        : state;
+      return state.fetchPhase === "fetching" ? { ...state, fetchPhase: "paused", fetchStatus: "paused" } : state;
     case "continue":
-      return state.fetchPhase === "paused"
-        ? { ...state, fetchPhase: "fetching", fetchStatus: "fetching" }
-        : state;
+      return state.fetchPhase === "paused" ? { ...state, fetchPhase: "fetching", fetchStatus: "fetching" } : state;
     case "fail":
       return {
         ...state,
         fetchFailureCount: state.fetchFailureCount + 1,
         fetchFailureReason: action.error,
       };
-    case "success": {
+    case "success":
+    case "setData": {
       const nextData = applyStructuralSharing(state.data, action.data, action.structuralSharing);
+      const isSuccess = action.type === "success";
       return {
         ...state,
-        data: nextData === undefined ? state.data : nextData,
+        data: isSuccess && nextData === undefined ? state.data : nextData,
         dataUpdatedAt: action.updatedAt,
         dataUpdateCount: state.dataUpdateCount + 1,
         error: null,
-        fetchFailureCount: 0,
-        fetchFailureReason: null,
         invalidated: false,
         isInvalidated: false,
         status: "success",
-        fetchPhase: "idle",
-        fetchStatus: "idle",
+        ...(isSuccess
+          ? {
+              fetchFailureCount: 0,
+              fetchFailureReason: null,
+              fetchPhase: "idle" as const,
+              fetchStatus: "idle" as const,
+            }
+          : {}),
       };
     }
     case "error":
@@ -138,19 +140,6 @@ export function reduceQueryState<TData, TError>(
       return { ...state, invalidated: true, isInvalidated: true };
     case "reset":
       return initialQueryState<TData, TError>();
-    case "setData": {
-      const nextData = applyStructuralSharing(state.data, action.data, action.structuralSharing);
-      return {
-        ...state,
-        data: nextData,
-        dataUpdatedAt: action.updatedAt,
-        dataUpdateCount: state.dataUpdateCount + 1,
-        error: null,
-        invalidated: false,
-        isInvalidated: false,
-        status: "success",
-      };
-    }
   }
 }
 
@@ -172,46 +161,30 @@ export interface DeriveSnapshotInput<TQueryFnData, TData, TError, TQueryKey exte
 export function deriveQuerySnapshot<TQueryFnData, TData, TError, TQueryKey extends QueryKey = QueryKey>(
   input: DeriveSnapshotInput<TQueryFnData, TData, TError, TQueryKey>,
 ): QuerySnapshot<TData, TError> {
-  const {
-    state,
-    selectedData,
-    isPlaceholder,
-    isFetchedAfterMount,
-    isEnabled = true,
-    selectError = null,
-    staleTime,
-    query,
-    now,
-    refetch,
-    promise,
-  } = input;
-
-  const isFetching = state.fetchPhase === "fetching";
-  const isPaused = state.fetchPhase === "paused";
-  const isStale = isPlaceholder || isEntryStale(state, staleTime, now, query);
-  const isFetched = state.dataUpdateCount > 0 || state.errorUpdateCount > 0;
-  const effectiveError = selectError ?? (state.status === "error" ? state.error : null);
-  const effectiveData = selectError !== null ? undefined : selectedData;
-  const hasData = effectiveData !== undefined;
-
-  const isPlaceholderActive = isPlaceholder && hasData;
-  const isError = !isPlaceholderActive && effectiveError !== null;
-  const isSuccess = isPlaceholderActive || (!isError && state.status === "success" && hasData);
+  const s = input.state;
+  const isFetching = s.fetchPhase === "fetching";
+  const selectErr = input.selectError ?? null;
+  const effError = selectErr ?? (s.status === "error" ? s.error : null);
+  const effData = selectErr !== null ? undefined : input.selectedData;
+  const hasData = effData !== undefined;
+  const isPlaceholderData = input.isPlaceholder && hasData;
+  const isError = !isPlaceholderData && effError !== null;
+  const isSuccess = isPlaceholderData || (!isError && s.status === "success" && hasData);
   const isPending = !isError && !isSuccess;
   const isLoading = isPending && isFetching;
 
   return {
     status: isSuccess ? "success" : isError ? "error" : "pending",
-    data: effectiveData,
-    error: isError ? effectiveError : null,
-    dataUpdatedAt: state.dataUpdatedAt,
-    errorUpdatedAt: state.errorUpdatedAt,
-    failureCount: state.fetchFailureCount,
-    failureReason: state.fetchFailureReason,
-    errorUpdateCount: state.errorUpdateCount,
-    fetchPhase: state.fetchPhase,
-    fetchStatus: state.fetchPhase,
-    isEnabled,
+    data: effData,
+    error: isError ? effError : null,
+    dataUpdatedAt: s.dataUpdatedAt,
+    errorUpdatedAt: s.errorUpdatedAt,
+    failureCount: s.fetchFailureCount,
+    failureReason: s.fetchFailureReason,
+    errorUpdateCount: s.errorUpdateCount,
+    fetchPhase: s.fetchPhase,
+    fetchStatus: s.fetchPhase,
+    isEnabled: input.isEnabled ?? true,
     isPending,
     isLoading,
     isInitialLoading: isLoading,
@@ -220,14 +193,14 @@ export function deriveQuerySnapshot<TQueryFnData, TData, TError, TQueryKey exten
     isRefetchError: isError && hasData,
     isSuccess,
     isFetching,
-    isPaused,
-    isPlaceholderData: isPlaceholderActive,
+    isPaused: s.fetchPhase === "paused",
+    isPlaceholderData,
     isRefetching: isFetching && !isPending,
-    isStale,
-    isFetched,
-    isFetchedAfterMount,
-    refetch,
-    promise,
+    isStale: input.isPlaceholder || isEntryStale(s, input.staleTime, input.now, input.query),
+    isFetched: s.dataUpdateCount > 0 || s.errorUpdateCount > 0,
+    isFetchedAfterMount: input.isFetchedAfterMount,
+    refetch: input.refetch,
+    promise: input.promise,
   } as QuerySnapshot<TData, TError>;
 }
 

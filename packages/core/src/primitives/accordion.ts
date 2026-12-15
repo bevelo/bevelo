@@ -246,7 +246,7 @@ function prefixOf(
   return options.id !== undefined && options.id !== "" ? options.id : state.autoId;
 }
 
-export const accordionPrimitive = definePrimitive<
+export const accordionPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAccordionOptions,
   PrimitiveAccordionState,
   PrimitiveAccordionApi

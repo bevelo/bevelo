@@ -36,7 +36,7 @@ export class MarkupParseError extends Error {
   }
 }
 
-const VOID_ELEMENTS = new Set([
+const VOID_ELEMENTS = /* @__PURE__ */ new Set([
   "area",
   "base",
   "br",

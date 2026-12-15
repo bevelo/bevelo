@@ -11,7 +11,7 @@ import { tokenInputPrimitive } from "@bevelo/core/primitives/token-input";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
-const parts = createParts(tokenInputPrimitive, {
+const parts = /* @__PURE__ */ createParts(tokenInputPrimitive, {
   root: "div",
   input: "div",
   chips: "div",

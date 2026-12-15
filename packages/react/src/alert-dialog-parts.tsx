@@ -21,9 +21,9 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type AlertDialogRootPartProps = HeadlessRootPropsOf<typeof alertDialogPrimitive>;
 
-const AlertDialogContext = createContext<DialogPrimitiveHandle | null>(null);
+const AlertDialogContext = /* @__PURE__ */ createContext<DialogPrimitiveHandle | null>(null);
 
-const optionNames = new Set<string>(alertDialogPrimitive.optionNames);
+const optionNames = /* @__PURE__ */ new Set<string>(alertDialogPrimitive.optionNames);
 
 function partHandle(part: string): DialogPrimitiveHandle {
   return requireScope(useContext(AlertDialogContext), part, "AlertDialogRootPart");

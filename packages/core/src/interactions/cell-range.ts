@@ -18,13 +18,14 @@
 // Internal module: not a public subpath.
 
 import type { FrameLoop } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
 import type { CellAddress, CellRange } from "../foundation/cells";
 import { cellBounds } from "../foundation/cells";
-import { cellAddressOf, cellHitAt, closestPart, directAttrs } from "./shared";
+import { bindPointerSession, cellAddressOf, cellHitAt, closestPart, directAttrs } from "./shared";
 
 const CELL_SELECTOR = "[data-row][data-col]";
 
@@ -123,6 +124,7 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
   };
 
   let marker: { scope: Element | Document; sink: AttrSink } | undefined;
+  let unbindSession: (() => void) | null = null;
 
   const endSession = (): void => {
     const s = session;
@@ -130,9 +132,8 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
       return;
     }
     session = null;
-    s.doc.removeEventListener("pointermove", onPointerMove, true);
-    s.doc.removeEventListener("pointerup", onPointerUp, true);
-    s.doc.removeEventListener("pointercancel", onPointerCancel, true);
+    unbindSession?.();
+    unbindSession = null;
     s.stopFrame?.();
     s.sink.set(markerElement(s.scope), "data-cell-range", rangeAttr(s.anchor, s.end));
     anchor.set(undefined);
@@ -246,9 +247,11 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
     marker = { scope, sink };
     publish(s);
     s.sink.set(markerElement(scope), "data-cell-range", rangeAttr(anchorCell, endCell));
-    s.doc.addEventListener("pointermove", onPointerMove, true);
-    s.doc.addEventListener("pointerup", onPointerUp, true);
-    s.doc.addEventListener("pointercancel", onPointerCancel, true);
+    unbindSession = bindPointerSession(s.doc, {
+      move: onPointerMove,
+      up: onPointerUp,
+      cancel: onPointerCancel,
+    });
     const active = s;
     const stopFrame = options.frame?.job({
       kind: "read",
@@ -295,9 +298,9 @@ export function createCellRange(options: CellRangeOptions = {}): CellRangeBehavi
         }
         start(event, scope, sel, sink, bindOptions.ignore);
       };
-      scope.addEventListener("pointerdown", onPointerDown, true);
+      const stopDown = listen(scope, "pointerdown", onPointerDown, true);
       return () => {
-        scope.removeEventListener("pointerdown", onPointerDown, true);
+        stopDown();
         bound.delete(scope);
         if (session !== null && session.scope === scope) {
           endSession();

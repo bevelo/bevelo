@@ -18,6 +18,7 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { atom, effect } from "../signal";
 import type { Atom, Cleanup, ReadonlySignal } from "../signal";
 import { announce as platformAnnounce } from "../platform";
@@ -34,7 +35,7 @@ import type {
   SwipeOpen,
   SwipeSide,
 } from "../foundation/direct-manipulation/swipe";
-import { closestPart, directAttrs, isRtl, queryParts } from "./shared";
+import { bindPointerSession, closestPart, directAttrs, isRtl, queryParts } from "./shared";
 
 export type { SwipeDraft, SwipeOpen, SwipeSide, SwipeState } from "../foundation/direct-manipulation/swipe";
 
@@ -269,19 +270,15 @@ export function createSwipeActions(options: SwipeActionsOptions = {}): SwipeActi
         draftAtom.set(null);
       };
 
-      const removeGestureListeners = (g: Gesture): void => {
-        g.doc.removeEventListener("pointermove", onPointerMove, true);
-        g.doc.removeEventListener("pointerup", onPointerUp, true);
-        g.doc.removeEventListener("pointercancel", onPointerCancel, true);
-        g.doc.removeEventListener("keydown", onGestureKey, true);
-      };
+      let unbindGesture: (() => void) | null = null;
 
       const finishGesture = (g: Gesture): void => {
         if (g.phase === "done") {
           return;
         }
         g.phase = "done";
-        removeGestureListeners(g);
+        unbindGesture?.();
+        unbindGesture = null;
         try {
           (g.row as HTMLElement).releasePointerCapture?.(g.pointerId);
         } catch {
@@ -478,10 +475,12 @@ export function createSwipeActions(options: SwipeActionsOptions = {}): SwipeActi
           phase: "pending",
         };
         const g = gesture;
-        g.doc.addEventListener("pointermove", onPointerMove, true);
-        g.doc.addEventListener("pointerup", onPointerUp, true);
-        g.doc.addEventListener("pointercancel", onPointerCancel, true);
-        g.doc.addEventListener("keydown", onGestureKey, true);
+        unbindGesture = bindPointerSession(g.doc, {
+          move: onPointerMove,
+          up: onPointerUp,
+          cancel: onPointerCancel,
+          keydown: onGestureKey,
+        });
       };
 
       const onKeyDown = (event: Event): void => {
@@ -525,16 +524,16 @@ export function createSwipeActions(options: SwipeActionsOptions = {}): SwipeActi
         focusable?.focus();
       };
 
-      scope.addEventListener("pointerdown", onPointerDown, true);
-      scope.addEventListener("keydown", onKeyDown);
+      const stopDown = listen(scope, "pointerdown", onPointerDown, true);
+      const stopKeyDown = listen(scope, "keydown", onKeyDown);
 
       return () => {
         if (gesture !== null) {
           clearGestureDom(gesture);
           finishGesture(gesture);
         }
-        scope.removeEventListener("pointerdown", onPointerDown, true);
-        scope.removeEventListener("keydown", onKeyDown);
+        stopDown();
+        stopKeyDown();
         stopProject();
         // Style writes bypass the attr sink, so the sweep is explicit: every
         // row under the scope loses the transient and resting offsets.

@@ -1,5 +1,20 @@
 # Changelog
 
+## Unreleased
+
+### Sortable
+
+- **Stable row identity.** Strict sortable item and handle parts accept a stable `itemId` in React, Vue, Solid and Svelte composition, and the high-level adapters pass row identity through the kernel. A controlled reorder can no longer transiently reassign one row's attributes to another row or move the roving tab stop away from the row that was just dragged.
+- **Data-driven rich rows.** The React and Solid `Sortable` facades accept typed row objects and a `renderItem` callback; the Vue `item` slot and Svelte `item` snippet receive the item, row state and `handleProps`. `itemClassName` puts host classes on the generated row element. Hosts can render controls inside a row without wiring item refs, handles or engine instances themselves.
+- **Production list options.** Strict sortable lists and boards accept `itemLabel`, `disabledIds`, `hysteresis` and `preview`, so accessible names, non-draggable rows with disabled state, targeting tolerance and drag previews are part of the controlled contract rather than host-side engine wiring. The data-driven facades announce the row label by default and `itemLabel` overrides it.
+- **Commit metadata.** Strict lists emit `onSortCommit` with `{ ids, activeIds }` while the existing `onSortChange` order callback and `bevelo-sort-change` event keep their original shape. The React, Solid, Vue and Svelte facades pass the moved ids as `onReorder`/`reorder`'s second argument, and web components expose the object through `bevelo-sort-commit`.
+- **External handle geometry.** Strict sortable lists accept `hitSlop`, exposing the drag engine's hit-frame expansion through the controlled contract so a visual handle in a gutter outside the list can still own a strictly vertical drag.
+- **Pointer hit projection.** Strict sortable lists and boards accept `hitPoint: "pointer"`, so compact rows can target insertion positions from the pointer instead of the dragged preview centre. This keeps the end of the final row or grouped container reachable when the preview centre has already moved outside the container.
+- **Vertical grouped containers.** Strict sortable boards accept `containerFlow: "vertical"`. Idle arrow focus reads vertically stacked groups as one top-to-bottom sequence, and keyboard drags can cross a container edge into the adjacent group.
+- **Grouped handle semantics.** Strict sortable board handles are aria-hidden visual handles like flat-list handles; keyboard interaction stays on the row.
+- **Empty grouped containers.** Strict board empty-container placeholders use `role="listitem"`, keeping a list container semantically valid while an empty drop target is present.
+- **Board commit metadata.** Strict boards emit `onBoardCommit` with `{ containers, activeIds }` while `onBoardChange` keeps its original shape. Vue emits `board-commit`, and web components dispatch a `board-commit` event with the same object.
+
 ## 0.1.6
 
 ### Drag and drop

@@ -8,7 +8,7 @@
 import type { PrimitiveFieldApi } from "./field";
 
 /** The roles a field's label names: a field control, or the group a composite control is. A checkbox, radio or switch carries a label of its own. */
-const FIELD_NAMED_ROLES = new Set([
+const FIELD_NAMED_ROLES = /* @__PURE__ */ new Set([
   "textbox",
   "searchbox",
   "combobox",
@@ -18,7 +18,7 @@ const FIELD_NAMED_ROLES = new Set([
   "radiogroup",
   "group",
 ]);
-const FIELD_UNNAMED_INPUT_TYPES = new Set(["hidden", "checkbox", "radio", "file", "button", "submit", "reset", "image"]);
+const FIELD_UNNAMED_INPUT_TYPES = /* @__PURE__ */ new Set(["hidden", "checkbox", "radio", "file", "button", "submit", "reset", "image"]);
 
 function namedByField(attrs: Readonly<Record<string, unknown>>, tag: string): boolean {
   const hidden = attrs["hidden"];

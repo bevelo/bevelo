@@ -44,14 +44,15 @@ for (const adapter of ADAPTERS) {
       const list = page.locator("[data-sortable-list]");
       const before = await idsOf(list);
       const rows = list.locator('[role="listitem"]');
+      const firstLabel = (await rows.first().textContent())?.trim() ?? before[0]!;
       const box = await rows.last().boundingBox();
       if (box === null) throw new Error("the last row has no box");
       await drag(page, rows.first(), { x: box.x + box.width / 2, y: box.y + box.height - 2 });
       const expected = [...before.slice(1), before[0]!];
       await expect.poll(() => committedOrder(page, list, adapter)).toEqual(expected);
       await expect(page.locator("[data-log]")).toContainText(adapter === "web" ? expected.join(", ") : expected.join(" → "));
-      // The announcer names a row by its id.
-      await expect(list.locator('[data-part="announcer"]')).toHaveText(`${before[0]} dropped, moved position ${before.length} of ${before.length}.`);
+      const announcedName = adapter === "web" ? before[0]! : firstLabel;
+      await expect(list.locator('[data-part="announcer"]')).toHaveText(`${announcedName} dropped, moved position ${before.length} of ${before.length}.`);
       await expect(list).toHaveAttribute("data-state", "idle");
       await expectSettled(page, list, [DRAG_TRANSLATE]);
     });

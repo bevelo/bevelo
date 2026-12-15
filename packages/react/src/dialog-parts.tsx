@@ -23,9 +23,9 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type DialogRootPartProps = HeadlessRootPropsOf<typeof dialogPrimitive>;
 
-const DialogContext = createContext<DialogPrimitiveHandle | null>(null);
+const DialogContext = /* @__PURE__ */ createContext<DialogPrimitiveHandle | null>(null);
 
-const optionNames = new Set<string>(dialogPrimitive.optionNames);
+const optionNames = /* @__PURE__ */ new Set<string>(dialogPrimitive.optionNames);
 
 /**
  * The composition root: it creates the instance and renders the panel the

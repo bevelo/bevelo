@@ -26,6 +26,7 @@ import { createElement, Fragment, useEffect, useMemo, useRef } from "react";
 import { useFieldBinding } from "./field-context";
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { afterFormReset, textareaPrimitive } from "@bevelo/core";
+import { listen } from "@bevelo/runtime/events";
 import type {
   PrimitiveTextareaApi,
   TextareaPartState,
@@ -195,7 +196,7 @@ export function Textarea(props: TextareaProps): ReactNode {
     }
     const el = control.current!;
     let cancel: (() => void) | undefined;
-    const onReset = (event: Event) => {
+    const stop = listen(form, "reset", (event) => {
       cancel?.();
       cancel = afterFormReset(el, event, (edited) => {
         // Text typed since the reset stays.
@@ -203,10 +204,9 @@ export function Textarea(props: TextareaProps): ReactNode {
           kernel.setValue(defaultValue);
         }
       });
-    };
-    form.addEventListener("reset", onReset);
+    });
     return () => {
-      form.removeEventListener("reset", onReset);
+      stop();
       cancel?.();
     };
   }, [kernel, value, defaultValue]);

@@ -18,7 +18,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type CardRootPartProps = HeadlessRootPropsOf<typeof cardPrimitive>;
 
-const parts = createParts(cardPrimitive, {
+const parts = /* @__PURE__ */ createParts(cardPrimitive, {
   action: {},
   title: {},
   description: {},

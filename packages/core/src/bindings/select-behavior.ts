@@ -71,7 +71,7 @@ interface SelectBindController {
 const HOLD_MS = 200;
 const DRAG_PX = 4;
 
-const controllers = new WeakMap<object, SelectBindController>();
+const controllers = /* @__PURE__ */ new WeakMap<object, SelectBindController>();
 
 /** Whether focus moves to the options while the list is open. */
 function focusInList(opts: SelectBindOptions): boolean {

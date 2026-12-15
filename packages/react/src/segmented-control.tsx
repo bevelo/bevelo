@@ -87,7 +87,7 @@ function SegmentedInput(props: { readonly handle: SegmentedHandle }): ReactNode 
   return usePart(props.handle, "input", {}, undefined);
 }
 
-const SegmentedCompoundContext = createContext<{
+const SegmentedCompoundContext = /* @__PURE__ */ createContext<{
   readonly handle: SegmentedHandle;
   readonly indexByValue: Map<string, number>;
   readonly rootRef: RefObject<HTMLElement | null>;

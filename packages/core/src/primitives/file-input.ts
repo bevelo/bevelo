@@ -53,6 +53,7 @@ import { definePrimitive } from "../primitive";
 import type { PartAddress, SlotDefinition } from "../primitive";
 import type { AttrValue } from "../description";
 import { preventInputDefault } from "../kernel/input";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { createDetails, resolveSource } from "../kernel/details";
 import type { ChangeDetails, ChangeSource } from "../kernel/details";
 import {
@@ -161,14 +162,6 @@ export type PrimitiveFileInputApi = {
   drop(): void;
 };
 
-/** Whether two lists hold the same files, in the same order. */
-function sameFiles(left: readonly File[], right: readonly File[]): boolean {
-  if (left.length !== right.length) {
-    return false;
-  }
-  return left.every((file, index) => file === right[index]);
-}
-
 /** Whether the control keeps more than one file; `directory` implies it. */
 function takesMany(options: PrimitiveFileInputOptions): boolean {
   return options.multiple === true || options.directory === true;
@@ -219,7 +212,7 @@ function captureAttribute(
   return capture === false ? undefined : capture;
 }
 
-export const fileInputPrimitive = definePrimitive<
+export const fileInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveFileInputOptions,
   PrimitiveFileInputState,
   PrimitiveFileInputApi
@@ -275,7 +268,7 @@ export const fileInputPrimitive = definePrimitive<
     if (controlled !== state.controlled) {
       next.controlled = controlled;
     }
-    if (options.value !== undefined && !sameFiles(options.value, state.files)) {
+    if (options.value !== undefined && !shallowEqualArray(options.value, state.files)) {
       next.files = [...options.value];
     }
     return Object.keys(next).length === 0

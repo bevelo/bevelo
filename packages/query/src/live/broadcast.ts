@@ -81,7 +81,7 @@ export function syncQueryClientAcrossTabs(options: BroadcastSyncOptions): () => 
     }
   });
 
-  channel.onmessage = (rawEvent): void => {
+  channel.onmessage = (rawEvent) => {
     const msg = rawEvent.data as Partial<SyncMessage> | null | undefined;
     if (!msg || typeof msg !== "object" || msg.sender === sender || !Array.isArray(msg.queryKey)) {
       return;

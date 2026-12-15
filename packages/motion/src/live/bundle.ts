@@ -13,6 +13,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import { decomposePair } from "../pure/decompose";
 import { mixValue, parseValue } from "../pure/values";
 import type { KeyframesPolicy, ParsedValue, Policy, PropertyRole, ResolvedPolicy, TimingOverrides } from "../pure/types";
@@ -283,11 +284,11 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       if (sequence !== undefined) {
         const running = sampleSequence(now);
-        for (const listener of Array.from(listeners)) listener(sequence.value);
+        notifyListeners(listeners, sequence.value);
         return running;
       }
       if (jumpText !== undefined) {
-        for (const listener of Array.from(listeners)) listener(jumpText);
+        notifyListeners(listeners, jumpText);
         return false;
       }
       let running = false;
@@ -296,7 +297,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       if (!running) retargeting = false;
       const value = formatCurrent();
-      for (const listener of Array.from(listeners)) listener(value);
+      notifyListeners(listeners, value);
       return running;
     },
 
@@ -320,7 +321,7 @@ export function createValueTrack(spec: ValueTrackSpec, deps?: ValueTrackDeps): V
       }
       lastIntent = spec.intent();
       const value = formatCurrent();
-      for (const listener of Array.from(listeners)) listener(value);
+      notifyListeners(listeners, value);
     },
 
     launch(input?: ValueLaunchInput): void {

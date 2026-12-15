@@ -103,7 +103,7 @@ export function comboboxFuzzySegments(text: string, query: string): readonly Com
   return fuzzySegments(text, query);
 }
 
-const listFormats = new Map<string, Intl.ListFormat>();
+const listFormats = /* @__PURE__ */ new Map<string, Intl.ListFormat>();
 
 /**
  * The selected labels as one string, the tail beyond `maxLabels` folded into a

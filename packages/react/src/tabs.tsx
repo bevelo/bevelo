@@ -280,7 +280,7 @@ interface TabsScope {
   readonly setFollowHover: (follow: boolean) => void;
 }
 
-const TabsScopeContext = createContext<TabsScope | null>(null);
+const TabsScopeContext = /* @__PURE__ */ createContext<TabsScope | null>(null);
 
 /**
  * The tabs a composed tree names, as the primitive's item model.

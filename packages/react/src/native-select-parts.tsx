@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type NativeSelectRootPartProps = HeadlessRootPropsOf<typeof nativeSelectPrimitive>;
 
-const parts = createParts(nativeSelectPrimitive, {
+const parts = /* @__PURE__ */ createParts(nativeSelectPrimitive, {
   root: "div",
   icon: "span",
 });

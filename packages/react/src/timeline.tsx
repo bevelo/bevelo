@@ -144,7 +144,7 @@ interface TimelineSurface {
   readonly feed: boolean;
 }
 
-const TimelineCompoundContext = createContext<TimelineSurface | null>(null);
+const TimelineCompoundContext = /* @__PURE__ */ createContext<TimelineSurface | null>(null);
 
 const ITEM_SELECTOR = '[data-slot="timeline-item"]';
 
@@ -160,7 +160,7 @@ interface TimelineItemSurface {
   readonly register: (part: TimelinePartName) => () => void;
 }
 
-const TimelineItemContext = createContext<TimelineItemSurface | null>(null);
+const TimelineItemContext = /* @__PURE__ */ createContext<TimelineItemSurface | null>(null);
 
 /**
  * An event's status as boolean hooks, so a stylesheet and a spec can select one

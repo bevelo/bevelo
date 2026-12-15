@@ -28,6 +28,7 @@
 //
 // @experimental
 
+import { listen } from "@bevelo/runtime/events";
 import { accessibleName, accessibleRole, isLaidOutAsBlock } from "./a11y";
 import { isBlockTag } from "./foundation/text-name";
 import { trackInputModality } from "./foundation/focus";
@@ -58,7 +59,7 @@ export {
   unregisterAgentElement,
 };
 
-const commitListeners = new Set<(root: Element) => void>();
+const commitListeners = /* @__PURE__ */ new Set<(root: Element) => void>();
 
 function dispatchCommitListeners(root: Element): void {
   if (commitListeners.size === 0) {
@@ -353,7 +354,7 @@ export interface AgentQuery {
 
 /** Roles worth describing. Anything else is walked through, so a `<div>` full of
  * buttons still yields buttons and a `<section>` yields its heading. */
-const DESCRIBED_ROLES = new Set([
+const DESCRIBED_ROLES = /* @__PURE__ */ new Set([
   "alert",
   "alertdialog",
   "article",
@@ -413,11 +414,11 @@ const DESCRIBED_ROLES = new Set([
 ]);
 
 /** Elements that never describe anything, whatever their role says. */
-const SKIPPED_TAGS = new Set(["script", "style", "template", "noscript", "head"]);
+const SKIPPED_TAGS = /* @__PURE__ */ new Set(["script", "style", "template", "noscript", "head"]);
 
 
 /** Roles whose descendants a snapshot flattens into `items`. */
-const ITEM_ROLES = new Set([
+const ITEM_ROLES = /* @__PURE__ */ new Set([
   "menuitem",
   "menuitemcheckbox",
   "menuitemradio",
@@ -427,9 +428,9 @@ const ITEM_ROLES = new Set([
   "tab",
   "treeitem",
 ]);
-const BUTTON_ROLES = new Set(["button"]);
+const BUTTON_ROLES = /* @__PURE__ */ new Set(["button"]);
 /** Roles that make their text a `row` for everything inside them. */
-const ROW_ROLES = new Set([
+const ROW_ROLES = /* @__PURE__ */ new Set([
   "cell",
   "gridcell",
   "listitem",
@@ -447,8 +448,8 @@ const MAX_TEXT = 200;
 const MAX_OUTLINE_TEXT = 80;
 
 /** ref -> element, pruned on every snapshot, with the reverse index for lookups. */
-const registry = new Map<string, Element>();
-const refs = new WeakMap<Element, string>();
+const registry = /* @__PURE__ */ new Map<string, Element>();
+const refs = /* @__PURE__ */ new WeakMap<Element, string>();
 let sequence = 0;
 
 function refFor(element: Element): string {
@@ -692,7 +693,7 @@ function errorTextOf(element: Element): string | undefined {
 }
 
 const REDACTED = "[redacted]";
-const passwordFields = new WeakSet<HTMLInputElement>();
+const passwordFields = /* @__PURE__ */ new WeakSet<HTMLInputElement>();
 
 /** Whether a field's value must never reach a transcript: a password input
  * (revealed or not, its component says so), a kit component marked secret, or
@@ -1935,7 +1936,7 @@ export interface ObserveMeta {
  * is how `observe` tells a model's click from a person's. */
 let agentActionDepth = 0;
 
-const modalityTrackers = new WeakMap<Document, InputModalityTracker>();
+const modalityTrackers = /* @__PURE__ */ new WeakMap<Document, InputModalityTracker>();
 
 function modalityFor(doc: Document): InputModalityTracker {
   let tracker = modalityTrackers.get(doc);
@@ -2031,24 +2032,23 @@ export function observe(
   });
 
   const onDomEvent = (): void => schedule();
-  within.addEventListener("input", onDomEvent, true);
-  within.addEventListener("change", onDomEvent, true);
-  within.addEventListener("focusin", onDomEvent, true);
-  within.addEventListener("focusout", onDomEvent, true);
+  const domStops = [
+    listen(within, "input", onDomEvent, true),
+    listen(within, "change", onDomEvent, true),
+    listen(within, "focusin", onDomEvent, true),
+    listen(within, "focusout", onDomEvent, true),
+  ];
 
   return () => {
     commitListeners.delete(onCommit);
     observer.disconnect();
-    within.removeEventListener("input", onDomEvent, true);
-    within.removeEventListener("change", onDomEvent, true);
-    within.removeEventListener("focusin", onDomEvent, true);
-    within.removeEventListener("focusout", onDomEvent, true);
+    for (const stop of domStops) stop();
   };
 }
 
 
 /** Change kinds `undo` can take back by re-issuing the inverse gesture. */
-const CLICK_INVERSE = new Set<AgentChange["change"]>([
+const CLICK_INVERSE = /* @__PURE__ */ new Set<AgentChange["change"]>([
   "checked",
   "pressed",
   "selected",
@@ -2121,7 +2121,7 @@ interface HistorySink {
   record(entry: StoredEntry): void;
 }
 
-const historySinks = new Set<HistorySink>();
+const historySinks = /* @__PURE__ */ new Set<HistorySink>();
 
 /** `act` publishes every step here; with no history alive the check is one
  * Set.size read, so acting stays free when nobody is listening. */

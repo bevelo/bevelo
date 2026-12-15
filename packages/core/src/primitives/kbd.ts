@@ -12,6 +12,7 @@
 //
 // @stable
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 
@@ -39,10 +40,6 @@ function normalize(keys: readonly string[] | undefined): readonly string[] {
   return (keys ?? []).filter((key) => key.trim() !== "");
 }
 
-function sameKeys(left: readonly string[], right: readonly string[]): boolean {
-  return left.length === right.length && left.every((key, index) => key === right[index]);
-}
-
 function derive(options: PrimitiveKbdOptions): PrimitiveKbdState {
   return {
     label: options.label ?? "",
@@ -52,7 +49,7 @@ function derive(options: PrimitiveKbdOptions): PrimitiveKbdState {
   };
 }
 
-export const kbdPrimitive = definePrimitive<PrimitiveKbdOptions, PrimitiveKbdState>({
+export const kbdPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveKbdOptions, PrimitiveKbdState>({
   name: "kbd",
   defaults: { label: "", keys: [], separator: "+", size: "md" },
   options: {
@@ -67,7 +64,7 @@ export const kbdPrimitive = definePrimitive<PrimitiveKbdOptions, PrimitiveKbdSta
   // render would notify forever in an adapter that updates after each render.
   sync: (options, state) => {
     const next = derive(options);
-    return sameKeys(next.keys, state.keys) ? { ...next, keys: state.keys } : next;
+    return shallowEqualArray(next.keys, state.keys) ? { ...next, keys: state.keys } : next;
   },
   slots: () => ({
     root: {

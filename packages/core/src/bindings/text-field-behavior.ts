@@ -24,7 +24,7 @@ interface TextFieldController {
   control: HTMLInputElement | HTMLTextAreaElement | null;
 }
 
-const textFieldControllers = new WeakMap<object, TextFieldController>();
+const textFieldControllers = /* @__PURE__ */ new WeakMap<object, TextFieldController>();
 
 function textFieldControllerFor(api: object): TextFieldController {
   let controller = textFieldControllers.get(api);
@@ -210,7 +210,7 @@ interface PasswordController {
   previousShown: boolean | null;
 }
 
-const passwordControllers = new WeakMap<object, PasswordController>();
+const passwordControllers = /* @__PURE__ */ new WeakMap<object, PasswordController>();
 
 function passwordControllerFor(api: object): PasswordController {
   let controller = passwordControllers.get(api);
@@ -292,7 +292,7 @@ interface FileInputController {
   hidden: HTMLInputElement | null;
 }
 
-const fileInputControllers = new WeakMap<object, FileInputController>();
+const fileInputControllers = /* @__PURE__ */ new WeakMap<object, FileInputController>();
 
 function fileInputControllerFor(api: object): FileInputController {
   let controller = fileInputControllers.get(api);
@@ -399,7 +399,7 @@ interface TokenInputController {
   editor: HTMLInputElement | null;
 }
 
-const tokenInputControllers = new WeakMap<object, TokenInputController>();
+const tokenInputControllers = /* @__PURE__ */ new WeakMap<object, TokenInputController>();
 
 function tokenInputControllerFor(api: object): TokenInputController {
   let controller = tokenInputControllers.get(api);

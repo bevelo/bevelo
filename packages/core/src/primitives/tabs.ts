@@ -306,7 +306,7 @@ function reachable(options: PrimitiveTabsOptions, item: PrimitiveTabsItem): bool
   return item.disabled !== true || options.focusableWhenDisabled === true;
 }
 
-export const tabsPrimitive = definePrimitive<
+export const tabsPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTabsOptions,
   PrimitiveTabsState,
   PrimitiveTabsApi

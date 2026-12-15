@@ -56,8 +56,8 @@ export interface AgentRuntimeHooks {
   onCommit?(root: Element): void;
 }
 
-const components = new WeakMap<Element, AgentComponentInfo>();
-const kitElements = new WeakSet<Element>();
+const components = /* @__PURE__ */ new WeakMap<Element, AgentComponentInfo>();
+const kitElements = /* @__PURE__ */ new WeakSet<Element>();
 let runtimeHooks: AgentRuntimeHooks | undefined;
 
 /** Connects the agent runtime to kernel registration and commit events. */

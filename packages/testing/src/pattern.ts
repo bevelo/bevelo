@@ -280,7 +280,7 @@ export function checkPattern(root: ParentNode, steps: readonly PatternStep[]): P
     }
 
     const event = new KeyboardEvent("keydown", {
-      ...(step.init ?? {}),
+      ...step.init,
       key: step.key,
       bubbles: true,
       cancelable: true,

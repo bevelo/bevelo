@@ -16,7 +16,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type TimelineRootPartProps = HeadlessRootPropsOf<typeof timelinePrimitive>;
 
-const parts = createParts(timelinePrimitive, {
+const parts = /* @__PURE__ */ createParts(timelinePrimitive, {
   timeline: {},
   icon: {},
   connector: {},

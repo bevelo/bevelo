@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type PasswordInputRootPartProps = HeadlessRootPropsOf<typeof passwordInputPrimitive>;
 
-const parts = createParts(passwordInputPrimitive, {
+const parts = /* @__PURE__ */ createParts(passwordInputPrimitive, {
   root: "div",
   "caps-lock": "p",
   strength: "div",

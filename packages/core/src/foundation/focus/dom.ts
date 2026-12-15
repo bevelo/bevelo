@@ -10,6 +10,7 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { FOCUS_OUTSIDE, nextFocusWithin, type FocusWithinEvent, type FocusWithinState } from "./announce";
 import type { FocusCandidate } from "./candidates";
 
@@ -209,10 +210,10 @@ export function bindFocusWithin(root: Element, options: FocusWithinOptions): () 
     });
   };
 
-  root.addEventListener("focusin", onFocusIn);
-  root.addEventListener("focusout", onFocusOut);
+  const stopIn = listen(root, "focusin", onFocusIn);
+  const stopOut = listen(root, "focusout", onFocusOut);
   return () => {
-    root.removeEventListener("focusin", onFocusIn);
-    root.removeEventListener("focusout", onFocusOut);
+    stopIn();
+    stopOut();
   };
 }

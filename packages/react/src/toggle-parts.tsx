@@ -18,7 +18,7 @@ import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 import { descriptionNodes } from "./describe";
 
-const parts = createParts(togglePrimitive, {
+const parts = /* @__PURE__ */ createParts(togglePrimitive, {
   root: "button",
   toggle: "button",
   icon: "span",

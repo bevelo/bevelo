@@ -254,7 +254,7 @@ export function springEasing(config: SpringConfig = {}): Easing {
  * solved so the spring's own settle time lands on `durationMs`. Explicit
  * stiffness/damping fields on a transition still win over this conversion.
  */
-const DURATION_SPRING_CACHE = new Map<
+const DURATION_SPRING_CACHE = /* @__PURE__ */ new Map<
   string,
   { readonly stiffness: number; readonly damping: number; readonly mass: number }
 >();

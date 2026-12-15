@@ -111,7 +111,7 @@ interface WaterfallLayout {
  * result is cached per options identity: one compute per update rather than one
  * per part() call. The entries are collected with their options object.
  */
-const layouts = new WeakMap<object, WaterfallLayout>();
+const layouts = /* @__PURE__ */ new WeakMap<object, WaterfallLayout>();
 
 function layoutOf(options: PrimitiveWaterfallOptions): WaterfallLayout {
   let layout = layouts.get(options);
@@ -128,7 +128,7 @@ function layoutOf(options: PrimitiveWaterfallOptions): WaterfallLayout {
   return layout;
 }
 
-export const waterfallPrimitive = definePrimitive<
+export const waterfallPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveWaterfallOptions,
   PrimitiveWaterfallState,
   PrimitiveWaterfallApi

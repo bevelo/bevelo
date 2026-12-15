@@ -39,8 +39,8 @@ export type ScrollAreaScrollbarState = {
 
 type Handle = HeadlessHandle<Record<string, unknown>, unknown, PrimitiveScrollAreaViewApi>;
 
-const ScrollAreaContext = createContext<Handle | null>(null);
-const OrientationContext = createContext<"vertical" | "horizontal">("vertical");
+const ScrollAreaContext = /* @__PURE__ */ createContext<Handle | null>(null);
+const OrientationContext = /* @__PURE__ */ createContext<"vertical" | "horizontal">("vertical");
 
 function useHandle(part: string): Handle {
   const handle = useContext(ScrollAreaContext);

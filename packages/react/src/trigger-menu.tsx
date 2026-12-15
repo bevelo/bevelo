@@ -48,6 +48,7 @@ import type {
 } from "@bevelo/core/primitives/trigger-menu";
 import type { PrimitiveMenuItem } from "@bevelo/core/primitives/menu";
 import type { ChangeDetails, TriggerDefinition, TriggerMenuDataItem } from "@bevelo/core";
+import { listen } from "@bevelo/runtime/events";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
@@ -378,7 +379,7 @@ interface TriggerMenuCompoundScope {
   readonly setPanel: (node: HTMLElement | null) => void;
 }
 
-const TriggerMenuScope = createContext<TriggerMenuCompoundScope | null>(null);
+const TriggerMenuScope = /* @__PURE__ */ createContext<TriggerMenuCompoundScope | null>(null);
 
 
 function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
@@ -464,13 +465,17 @@ function TriggerMenuEditor(props: TriggerMenuProps): ReactElement {
     editorRef.current = richEditor ?? (ownField === null && hostEditor !== null ? hostEditor : createTriggerFieldEditor(target as TriggerFieldElement));
     const stop = session.attach();
     const document = target.ownerDocument;
-    const onKeyDown = (event: KeyboardEvent): void => {
-      const node = event.target;
-      if (node instanceof Node && target.contains(node)) session.onKeyDown(event);
-    };
-    document.addEventListener("keydown", onKeyDown, true);
+    const stopKeyDown = listen(
+      document,
+      "keydown",
+      (event) => {
+        const node = event.target;
+        if (node instanceof Node && target.contains(node)) session.onKeyDown(event);
+      },
+      true,
+    );
     return () => {
-      document.removeEventListener("keydown", onKeyDown, true);
+      stopKeyDown();
       stop();
       editorRef.current = undefined;
     };

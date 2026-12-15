@@ -8,8 +8,7 @@ export class TaskCancelledError extends Error {
   readonly silent: boolean;
 
   constructor(options?: CancelOptions) {
-    super("Query task was cancelled");
-    this.name = "TaskCancelledError";
+    super("Cancelled");
     this.revert = options?.revert === true;
     this.silent = options?.silent === true;
   }
@@ -36,29 +35,24 @@ export function createDemandAbortHandle(): {
   let consumed = false;
   let aborted = false;
   let abortReason: unknown;
-  const consumeAwareTarget = {
-    get signal(): AbortSignal {
-      consumed = true;
-      if (controller === undefined) {
-        controller = new AbortController();
-        if (aborted) {
-          controller.abort(abortReason);
-        }
-      }
-      return controller.signal;
-    },
-  };
   return {
-    consumeAwareTarget,
+    consumeAwareTarget: {
+      get signal(): AbortSignal {
+        consumed = true;
+        if (!controller) {
+          controller = new AbortController();
+          if (aborted) controller.abort(abortReason);
+        }
+        return controller.signal;
+      },
+    },
     wasConsumed: () => consumed,
     isAborted: () => aborted,
-    abort: (reason?: unknown) => {
+    abort(reason?: unknown) {
       if (aborted) return;
       aborted = true;
       abortReason = reason;
-      if (controller !== undefined && !controller.signal.aborted) {
-        controller.abort(reason);
-      }
+      controller?.abort(reason);
     },
   };
 }
@@ -67,36 +61,29 @@ export interface TaskRunnerConfig<TData = unknown, TError = Error> {
   readonly fn: () => TData | Promise<TData>;
   readonly clock: ClockDriver;
   readonly online: SignalSource<boolean>;
-  readonly focus?: SignalSource<boolean>;
-  readonly networkMode?: NetworkPolicy;
-  readonly retry?: RetryPolicy<TError>;
-  readonly retryDelay?: RetryDelay<TError>;
-  readonly initialPromise?: Promise<TData>;
-  readonly onCancel?: (error: TError) => void;
-  readonly onFail?: (failureCount: number, error: TError) => void;
-  readonly onPause?: () => void;
-  readonly onContinue?: () => void;
-  readonly canRun?: () => boolean;
+  readonly focus?: SignalSource<boolean> | undefined;
+  readonly networkMode?: NetworkPolicy | undefined;
+  readonly retry?: RetryPolicy<TError> | undefined;
+  readonly retryDelay?: RetryDelay<TError> | undefined;
+  readonly onFail?: ((failureCount: number, error: TError) => void) | undefined;
+  readonly onPause?: (() => void) | undefined;
+  readonly onContinue?: (() => void) | undefined;
 }
 
 export interface TaskRunner<TData = unknown> {
   readonly promise: Promise<TData>;
   cancel(options?: import("../pure/types").CancelOptions): void;
-  cancelRetry(): void;
-  continueRetry(): void;
   continue(): Promise<unknown>;
   canStart(): boolean;
   start(): Promise<TData>;
-  status(): "pending" | "resolved" | "rejected";
 }
 
 /** Executes `config.fn` with injected clock retries and network/focus gating. */
 export function createTaskRunner<TData = unknown, TError = Error>(
   config: TaskRunnerConfig<TData, TError>,
 ): TaskRunner<TData> {
-  let settled: "pending" | "resolved" | "rejected" = "pending";
+  let done = false;
   let failureCount = 0;
-  let retryCancelled = false;
   let hasStartedRun = false;
   let pausedWaiting: (() => void) | undefined;
   let activeTimer: ClockTimerHandle | undefined;
@@ -108,72 +95,42 @@ export function createTaskRunner<TData = unknown, TError = Error>(
     rejectOuter = rej;
   });
 
-  const clearTimers = (): void => {
-    if (activeTimer !== undefined) {
-      activeTimer.cancel();
-      activeTimer = undefined;
-    }
-  };
-
-  const resolve = (value: TData): void => {
-    if (settled !== "pending") return;
-    settled = "resolved";
-    clearTimers();
+  const settle = (ok: boolean, value: unknown) => {
+    if (done) return;
+    done = true;
+    activeTimer?.cancel();
+    activeTimer = undefined;
     pausedWaiting?.();
-    resolveOuter(value);
+    if (ok) resolveOuter(value as TData);
+    else rejectOuter(value);
   };
 
-  const reject = (error: unknown): void => {
-    if (settled !== "pending") return;
-    settled = "rejected";
-    clearTimers();
-    pausedWaiting?.();
-    rejectOuter(error);
-  };
+  const canStart = () => resolveNetworkAction(config.networkMode, config.online.get(), hasStartedRun) === "run";
 
-  const canRunNow = (): boolean => {
-    if (config.canRun && !config.canRun()) return false;
-    return resolveNetworkAction(config.networkMode, config.online.get(), hasStartedRun) === "run";
-  };
-
-  const waitToResume = (): Promise<void> => {
-    if (canRunNow() || settled !== "pending") {
-      return Promise.resolve();
-    }
+  const waitToResume = () => {
+    if (canStart() || done) return Promise.resolve();
     config.onPause?.();
     return new Promise<void>((res) => {
-      const done = (): void => {
+      pausedWaiting = () => {
         pausedWaiting = undefined;
         res();
       };
-      pausedWaiting = done;
     });
   };
 
-  const runLoop = async (): Promise<void> => {
-    if (settled !== "pending") return;
-
-    const executeAttempt = async (): Promise<TData> => {
-      if (!canRunNow()) {
+  const runLoop = async () => {
+    if (done) return;
+    try {
+      if (!canStart()) {
         await waitToResume();
-        if (settled !== "pending") {
-          throw new TaskCancelledError({ silent: true });
-        }
+        if (done) return;
       }
       hasStartedRun = true;
-      if (failureCount === 0 && config.initialPromise !== undefined) {
-        return await config.initialPromise;
-      }
-      return await Promise.resolve(config.fn());
-    };
-
-    try {
-      const data = await executeAttempt();
-      resolve(data);
+      settle(true, await config.fn());
     } catch (error) {
-      if (settled !== "pending") return;
+      if (done) return;
       if (isTaskCancelled(error)) {
-        reject(error);
+        settle(false, error);
         return;
       }
 
@@ -181,12 +138,8 @@ export function createTaskRunner<TData = unknown, TError = Error>(
       failureCount += 1;
       config.onFail?.(failureCount, typedError);
 
-      const shouldRetry =
-        !retryCancelled &&
-        shouldRetryAttempt(config.retry, failureCount, typedError, config.clock.isServer);
-
-      if (!shouldRetry) {
-        reject(error);
+      if (!shouldRetryAttempt(config.retry, failureCount, typedError, config.clock.isServer)) {
+        settle(false, error);
         return;
       }
 
@@ -198,46 +151,27 @@ export function createTaskRunner<TData = unknown, TError = Error>(
         }, delayMs);
       });
 
-      if (settled !== "pending") return;
-      await waitToResume();
-      if (settled !== "pending") return;
-      await runLoop();
+      if (!done) await runLoop();
     }
   };
 
   return {
     promise: outerPromise,
-    cancel(options): void {
-      if (settled !== "pending") return;
-      const err = new TaskCancelledError(options);
-      if (!options?.silent) {
-        config.onCancel?.(err as unknown as TError);
-      }
-      reject(err);
+    cancel(options) {
+      if (!done) settle(false, new TaskCancelledError(options));
     },
-    cancelRetry(): void {
-      retryCancelled = true;
-    },
-    continueRetry(): void {
-      retryCancelled = false;
-    },
-    async continue(): Promise<unknown> {
+    continue() {
       const wake = pausedWaiting;
-      if (wake && canRunNow()) {
+      if (wake && canStart()) {
         wake();
         config.onContinue?.();
       }
-      try {
-        return await outerPromise;
-      } catch {
-        return undefined;
-      }
+      return outerPromise.catch(() => undefined);
     },
-    canStart: () => resolveNetworkAction(config.networkMode, config.online.get(), hasStartedRun) === "run",
-    start(): Promise<TData> {
+    canStart,
+    start() {
       void runLoop();
       return outerPromise;
     },
-    status: () => settled,
   };
 }

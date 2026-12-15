@@ -593,6 +593,7 @@
   "dependencies": {
     "@bevelo/core": "workspace:^",
     "@bevelo/dom": "workspace:^",
+    "@bevelo/dnd": "workspace:^",
     "@bevelo/icons": "workspace:^",
     "@bevelo/motion": "workspace:^",
     "@bevelo/query": "workspace:^"

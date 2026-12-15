@@ -15,31 +15,27 @@ import type {
   TaggedKey,
 } from "./types";
 
-function asQueryLike<TData, TError, TQueryKey extends QueryKey>(
-  state: QueryEntryState<TData, TError>,
-  query?: QueryLike<TData, TError, TQueryKey>,
-): QueryLike<TData, TError, TQueryKey> {
-  if (query !== undefined) return query;
-  return {
-    queryKey: [] as unknown as TQueryKey,
-    queryHash: "",
-    state,
-    meta: undefined,
-    options: {},
-    isStale: () => isEntryStale(state, 0, 0),
-    isStaleByTime: (staleTime = 0) => isEntryStale(state, staleTime, 0),
-  };
-}
-
 /** Resolves dynamic or static staleness window into milliseconds (`Infinity` for static). */
 export function resolveStaleMs<TData, TError, TQueryKey extends QueryKey = QueryKey>(
   staleTime: StaleWindow<TData, TError, TQueryKey> | undefined,
   state: QueryEntryState<TData, TError>,
   query?: QueryLike<TData, TError, TQueryKey>,
-): number {
-  const resolved = typeof staleTime === "function" ? staleTime(asQueryLike(state, query)) : staleTime;
-  if (resolved === "static") return Infinity;
-  return resolved ?? 0;
+) {
+  const resolved =
+    typeof staleTime === "function"
+      ? staleTime(
+          query ?? {
+            queryKey: [] as unknown as TQueryKey,
+            queryHash: "",
+            state,
+            meta: undefined,
+            options: {},
+            isStale: () => isEntryStale(state, 0, 0),
+            isStaleByTime: (ms = 0) => isEntryStale(state, ms, 0),
+          },
+        )
+      : staleTime;
+  return resolved === "static" ? Infinity : resolved ?? 0;
 }
 
 /** Returns true when a query entry must be treated as stale at `now`. */
@@ -49,13 +45,10 @@ export function isEntryStale<TData, TError, TQueryKey extends QueryKey = QueryKe
   now: number,
   query?: QueryLike<TData, TError, TQueryKey>,
 ): boolean {
-  if (state.data === undefined && state.status === "pending") return true;
-  if (state.invalidated) return true;
+  if ((state.data === undefined && state.status === "pending") || state.invalidated) return true;
   const windowMs = resolveStaleMs(staleTime, state, query);
   if (windowMs === Infinity) return false;
-  if (windowMs <= 0) return true;
-  if (state.dataUpdatedAt === 0) return true;
-  return now - state.dataUpdatedAt >= windowMs;
+  return windowMs <= 0 || state.dataUpdatedAt === 0 || now - state.dataUpdatedAt >= windowMs;
 }
 
 /** Decides whether another attempt should run after `failureCount` failures (1-based after failure). */
@@ -64,10 +57,9 @@ export function shouldRetryAttempt<TError>(
   failureCount: number,
   error: TError,
   isServer: boolean,
-): boolean {
-  if (policy === false) return false;
+) {
+  if (typeof policy === "boolean") return policy;
   if (typeof policy === "function") return policy(failureCount, error);
-  if (policy === true) return true;
   return failureCount <= (typeof policy === "number" ? policy : isServer ? 0 : 3);
 }
 
@@ -76,14 +68,14 @@ export function computeBackoffMs<TError>(
   delay: RetryDelay<TError> | undefined,
   attemptIndex: number,
   error: TError,
-): number {
-  if (typeof delay === "function") {
-    return Math.max(0, delay(attemptIndex, error));
-  }
-  if (typeof delay === "number") {
-    return Math.max(0, delay);
-  }
-  return Math.min(1000 * 2 ** attemptIndex, 30_000);
+) {
+  const raw =
+    typeof delay === "function"
+      ? delay(attemptIndex, error)
+      : typeof delay === "number"
+        ? delay
+        : Math.min(1000 * 2 ** attemptIndex, 30_000);
+  return Math.max(0, raw);
 }
 
 /** Determines whether an attempt can execute immediately or should pause while offline. */
@@ -91,12 +83,8 @@ export function resolveNetworkAction(
   policy: NetworkPolicy | undefined,
   online: boolean,
   hasRunOnce: boolean,
-): "run" | "pause" {
-  const mode = policy ?? "online";
-  if (mode === "always") return "run";
-  if (online) return "run";
-  if (mode === "offline-first" && !hasRunOnce) return "run";
-  return "pause";
+) {
+  return policy === "always" || online || (policy === "offline-first" && !hasRunOnce) ? ("run" as const) : ("pause" as const);
 }
 
 /** Applies a `maxPages` sliding window after appending/prepending a page. */

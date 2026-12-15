@@ -501,7 +501,7 @@ function inputHandler(
   reportTypedText(event, () => api.typeText(value, event), api.displayedText, options.inputValue !== undefined);
 }
 
-export const comboboxPrimitive = definePrimitive<
+export const comboboxPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveComboboxOptions,
   PrimitiveComboboxState,
   PrimitiveComboboxApi

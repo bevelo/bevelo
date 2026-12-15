@@ -179,10 +179,10 @@ function FileRow(props: {
 
 type FieldHandle = HeadlessHandle<PrimitiveFileFieldOptions, PrimitiveFileFieldState, PrimitiveFileFieldApi>;
 
-const FileFieldContext = createContext<FieldHandle | null>(null);
+const FileFieldContext = /* @__PURE__ */ createContext<FieldHandle | null>(null);
 
 /** The file a repetition of the list's children shows, and where it is. */
-const FileItemContext = createContext<{ readonly file: File; readonly index: number } | null>(null);
+const FileItemContext = /* @__PURE__ */ createContext<{ readonly file: File; readonly index: number } | null>(null);
 
 /** Whether the host placed parts, rather than leaving the whole control to the kit. */
 function isComposedFileInput(props: FileInputProps): props is FileInputComposedProps {

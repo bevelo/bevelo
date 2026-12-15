@@ -77,9 +77,9 @@ export function nearestInDirection<C extends SpatialCandidate>(
     if (predicate !== undefined && !predicate(candidate, index)) {
       continue;
     }
-    const point = center(candidate.rect);
-    const dx = point.x - from.x;
-    const dy = point.y - from.y;
+    const r = candidate.rect;
+    const dx = r.x + r.width / 2 - from.x;
+    const dy = r.y + r.height / 2 - from.y;
     const forward = dx * axis.x + dy * axis.y;
     // Also the NaN gate: a broken measurement fails this comparison.
     if (!(forward > 0)) {
@@ -203,20 +203,22 @@ function rowEdge<C extends SpatialCandidate>(
     if (predicate !== undefined && !predicate(candidate, index)) {
       continue;
     }
-    const point = center(candidate.rect);
+    const r = candidate.rect;
+    const px = r.x + r.width / 2;
+    const py = r.y + r.height / 2;
     // A NaN row measurement is not the same row, because the comparison is false.
-    if (!(Math.abs(point.y - origin.y) <= row)) {
+    if (!(Math.abs(py - origin.y) <= row)) {
       continue;
     }
     // Home and End only look towards the end they name: when that end is
     // disabled or absent, nothing happens, rather than the focus jumping to the
     // opposite end of the row.
-    if (!(wantsSmallestX ? point.x < origin.x : point.x > origin.x)) {
+    if (!(wantsSmallestX ? px < origin.x : px > origin.x)) {
       continue;
     }
-    if (best === undefined || (wantsSmallestX ? point.x < bestX : point.x > bestX)) {
+    if (best === undefined || (wantsSmallestX ? px < bestX : px > bestX)) {
       best = candidate;
-      bestX = point.x;
+      bestX = px;
     }
   }
   return best;

@@ -17,7 +17,7 @@ interface Services {
   rects?: RectCache;
 }
 
-const byDoc = new WeakMap<Document, Services>();
+const byDoc = /* @__PURE__ */ new WeakMap<Document, Services>();
 let ssr: Services | undefined;
 
 function servicesOf(doc = typeof document === "undefined" ? undefined : document): Services {

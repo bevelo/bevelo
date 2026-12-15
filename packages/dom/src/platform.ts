@@ -37,6 +37,7 @@
 // @stable — follows semver.
 
 import type { DismissReason } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 import { ENDING_STYLE_ATTRIBUTE, STARTING_STYLE_ATTRIBUTE } from "./layer";
 import type { LayerPhase } from "./layer";
 import {
@@ -63,7 +64,7 @@ import {
 
 export { focusablePressTarget, focusables, isTabbable, nextTabbable, tabOrder } from "./focus-order";
 
-const ESCAPE_KEYS = new Set(["Escape", "Esc"]);
+const ESCAPE_KEYS = /* @__PURE__ */ new Set(["Escape", "Esc"]);
 /** The root the overlays live in, and the kit's live regions. */
 const PORTAL_ROOT_ATTRIBUTE = "data-ui-layer-root";
 const ANNOUNCER_ATTRIBUTE = "data-bevelo-announcer";
@@ -115,8 +116,8 @@ export interface Layer {
 // Portal root
 // ---------------------------------------------------------------------------
 
-const createdRoots = new WeakMap<Document, HTMLElement>();
-const overriddenRoots = new WeakMap<Document, HTMLElement>();
+const createdRoots = /* @__PURE__ */ new WeakMap<Document, HTMLElement>();
+const overriddenRoots = /* @__PURE__ */ new WeakMap<Document, HTMLElement>();
 
 /**
  * The element portalled parts are appended to: one lazily created
@@ -174,7 +175,7 @@ export function setLayerRoot(root: HTMLElement | undefined): void {
   }
 }
 
-const portalOwners = new WeakMap<Element, Element>();
+const portalOwners = /* @__PURE__ */ new WeakMap<Element, Element>();
 
 /**
  * Records the natural parent of a portalled node. The renderer calls this; a
@@ -244,7 +245,7 @@ interface LayerRecord {
 }
 
 /** The last press in each document, for telling which layer a new one opened from. */
-const lastPresses = new WeakMap<Document, { readonly target: Node | null; readonly at: number }>();
+const lastPresses = /* @__PURE__ */ new WeakMap<Document, { readonly target: Node | null; readonly at: number }>();
 
 /** How long after a press a layer that opens counts as opened by it. */
 const PRESS_OPENS_WITHIN = 1000;
@@ -257,7 +258,7 @@ interface DocumentListeners {
   readonly stop: () => void;
 }
 
-const documentListeners = new WeakMap<Document, DocumentListeners>();
+const documentListeners = /* @__PURE__ */ new WeakMap<Document, DocumentListeners>();
 
 function topRecord(doc: Document): LayerRecord | undefined {
   for (let index = stack.length - 1; index >= 0; index -= 1) {
@@ -486,29 +487,29 @@ function listenIn(doc: Document): DocumentListeners {
     }
   };
 
-  doc.addEventListener("keydown", onKeyDown);
-  doc.addEventListener("pointerdown", onPointerDown, true);
-  doc.addEventListener("pointerup", onPointerUp, true);
-  doc.addEventListener("click", onClick, true);
+  const stopKeyDown = listen(doc, "keydown", onKeyDown);
+  const stopPointerDown = listen(doc, "pointerdown", onPointerDown, true);
+  const stopPointerUp = listen(doc, "pointerup", onPointerUp, true);
+  const stopClick = listen(doc, "click", onClick, true);
   return {
     count: 0,
     stop() {
-      doc.removeEventListener("keydown", onKeyDown);
-      doc.removeEventListener("pointerdown", onPointerDown, true);
-      doc.removeEventListener("pointerup", onPointerUp, true);
+      stopKeyDown();
+      stopPointerDown();
+      stopPointerUp();
       if (!swallowClick) {
-        doc.removeEventListener("click", onClick, true);
+        stopClick();
         return;
       }
       // The press that closed the last layer still owes its click, which would
       // reach the page: it is swallowed when it comes, and forgotten at the next press.
       const off = (): void => {
-        doc.removeEventListener("click", onClick, true);
-        doc.removeEventListener("click", off, true);
-        doc.removeEventListener("pointerdown", off, true);
+        stopClick();
+        stopOffClick();
+        stopOffDown();
       };
-      doc.addEventListener("click", off, true);
-      doc.addEventListener("pointerdown", off, true);
+      const stopOffClick = listen(doc, "click", off, true);
+      const stopOffDown = listen(doc, "pointerdown", off, true);
     },
   };
 }
@@ -627,8 +628,7 @@ function pushRecord(element: HTMLElement, options: LayerOptions): LayerRecord {
       dispatchEscape(doc, event);
     }
   };
-  element.addEventListener("keydown", onKeyDown);
-  record.restores.push(() => element.removeEventListener("keydown", onKeyDown));
+  record.restores.push(listen(element, "keydown", onKeyDown));
   if (options.modal === true) {
     record.restores.push(setInertOuter(true, [element], doc));
     record.restores.push(lockScroll(doc));
@@ -730,8 +730,8 @@ export function promoteTopLayer(element: HTMLElement): () => void {
 // goes back above any layer's popover that opens later, because the top layer
 // stacks in the order elements were shown.
 
-const persistentLayers = new Set<Element>();
-const raising = new WeakMap<Document, { count: number; readonly off: () => void }>();
+const persistentLayers = /* @__PURE__ */ new Set<Element>();
+const raising = /* @__PURE__ */ new WeakMap<Document, { count: number; readonly off: () => void }>();
 
 /** Whether a node sits inside a persistent layer. */
 export function inPersistentLayer(node: Node | null | undefined): boolean {
@@ -792,8 +792,7 @@ function raiseAbovePopups(doc: Document): () => void {
       }
     };
     // Toggle events don't bubble, so the document hears them while capturing.
-    doc.addEventListener("toggle", onToggle, true);
-    entry = { count: 0, off: () => doc.removeEventListener("toggle", onToggle, true) };
+    entry = { count: 0, off: listen(doc, "toggle", onToggle, true) };
     raising.set(doc, entry);
   }
   const current = entry;
@@ -842,8 +841,8 @@ export function bindBackGesture(doc: Document, onBack: (event: Event) => void): 
       escapeHeld = false;
     }
   };
-  doc.addEventListener("keydown", onKeyDown, true);
-  doc.addEventListener("keyup", onKeyUp, true);
+  const stopKeyDown = listen(doc, "keydown", onKeyDown, true);
+  const stopKeyUp = listen(doc, "keyup", onKeyUp, true);
   const arm = (): void => {
     if (!bound) {
       return;
@@ -870,8 +869,8 @@ export function bindBackGesture(doc: Document, onBack: (event: Event) => void): 
   arm();
   return () => {
     bound = false;
-    doc.removeEventListener("keydown", onKeyDown, true);
-    doc.removeEventListener("keyup", onKeyUp, true);
+    stopKeyDown();
+    stopKeyUp();
     const watcher = current;
     current = undefined;
     watcher?.destroy();
@@ -1403,38 +1402,36 @@ function watchFocusOut(record: LayerRecord, options: DismissalOptions, onFocusOu
   const view = doc.defaultView;
   let tabbing = false;
   const offs: (() => void)[] = [];
-  const listen = <K extends keyof DocumentEventMap>(target: Document | HTMLElement, type: K, run: (event: DocumentEventMap[K]) => void, capture = false): void => {
-    target.addEventListener(type, run as EventListener, capture);
-    offs.push(() => target.removeEventListener(type, run as EventListener, capture));
-  };
   const leaves = (event: Event): void => {
     if (!record.released) {
       onFocusOut(event);
     }
   };
-  listen(doc, "keydown", (event) => {
-    tabbing = event.key === "Tab";
-  }, true);
-  listen(doc, "pointerdown", () => {
-    tabbing = false;
-  }, true);
-  listen(doc, "focusin", (event) => {
-    tabbing = false;
-    if (!insideRecord(record, composedTarget(event))) {
-      leaves(event);
-    }
-  });
-  listen(record.element, "focusout", (event) => {
-    if (!tabbing || event.relatedTarget !== null) {
-      return;
-    }
-    setTimeout(() => {
-      const now = deepActiveElement(doc);
-      if (now === null || now === doc.body || !insideRecord(record, now)) {
+  offs.push(
+    listen(doc, "keydown", (event) => {
+      tabbing = event.key === "Tab";
+    }, true),
+    listen(doc, "pointerdown", () => {
+      tabbing = false;
+    }, true),
+    listen(doc, "focusin", (event) => {
+      tabbing = false;
+      if (!insideRecord(record, composedTarget(event))) {
         leaves(event);
       }
-    });
-  });
+    }),
+    listen(record.element, "focusout", (event) => {
+      if (!tabbing || event.relatedTarget !== null) {
+        return;
+      }
+      setTimeout(() => {
+        const now = deepActiveElement(doc);
+        if (now === null || now === doc.body || !insideRecord(record, now)) {
+          leaves(event);
+        }
+      });
+    }),
+  );
   const blur = options.windowBlur ?? "never";
   if (view !== null && blur !== "never") {
     const onBlur = (event: Event): void => {
@@ -1451,8 +1448,7 @@ function watchFocusOut(record: LayerRecord, options: DismissalOptions, onFocusOu
         }
       });
     };
-    view.addEventListener("blur", onBlur);
-    offs.push(() => view.removeEventListener("blur", onBlur));
+    offs.push(listen(view, "blur", onBlur));
   }
   return () => {
     for (const off of offs) {
@@ -1692,13 +1688,13 @@ function guardFrames(root: HTMLElement): () => void {
     const next = side === 0 ? stops.at(index - 1) : stops.at((index + 1) % stops.length);
     (next ?? root).focus({ preventScroll: true });
   };
-  view?.addEventListener("blur", later);
-  doc.addEventListener("focusout", later);
-  doc.addEventListener("focusin", onFocusIn, true);
+  const stopBlur = view ? listen(view, "blur", later) : undefined;
+  const stopOut = listen(doc, "focusout", later);
+  const stopIn = listen(doc, "focusin", onFocusIn, true);
   return () => {
-    view?.removeEventListener("blur", later);
-    doc.removeEventListener("focusout", later);
-    doc.removeEventListener("focusin", onFocusIn, true);
+    stopBlur?.();
+    stopOut();
+    stopIn();
     remove();
   };
 }
@@ -1816,8 +1812,8 @@ export function trapFocus(root: HTMLElement): () => void {
 
   record = { root, doc, onKeyDown, onFocusIn };
   traps.push(record);
-  doc.addEventListener("keydown", onKeyDown, true);
-  doc.addEventListener("focusin", onFocusIn, true);
+  const stopKeyDown = listen(doc, "keydown", onKeyDown, true);
+  const stopFocusIn = listen(doc, "focusin", onFocusIn, true);
   const stopGuards = guardFrames(root);
   return () => {
     if (!record) {
@@ -1827,8 +1823,8 @@ export function trapFocus(root: HTMLElement): () => void {
     if (index !== -1) {
       traps.splice(index, 1);
     }
-    doc.removeEventListener("keydown", onKeyDown, true);
-    doc.removeEventListener("focusin", onFocusIn, true);
+    stopKeyDown();
+    stopFocusIn();
     stopGuards();
     record = undefined;
   };
@@ -1893,15 +1889,15 @@ export function bindFocusFlow(
       }
     }
   };
-  doc.addEventListener("keydown", onTriggerKeyDown, true);
-  panel.addEventListener("keydown", onPanelKeyDown);
+  const stopTriggerKey = listen(doc, "keydown", onTriggerKeyDown, true);
+  const stopPanelKey = listen(panel, "keydown", onPanelKeyDown);
   return () => {
-    doc.removeEventListener("keydown", onTriggerKeyDown, true);
-    panel.removeEventListener("keydown", onPanelKeyDown);
+    stopTriggerKey();
+    stopPanelKey();
   };
 }
 
-const lastRememberedByDoc = new WeakMap<Document, HTMLElement>();
+const lastRememberedByDoc = /* @__PURE__ */ new WeakMap<Document, HTMLElement>();
 
 function restoreElement(element: HTMLElement | undefined): void {
   if (element?.isConnected) {
@@ -2160,8 +2156,8 @@ export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
       : undefined;
     held = next instanceof Node && panel.contains(next);
   };
-  panel.addEventListener("focusin", onFocusIn);
-  panel.addEventListener("focusout", onFocusOut);
+  const stopIn = listen(panel, "focusin", onFocusIn);
+  const stopOut = listen(panel, "focusout", onFocusOut);
   return {
     held: () => {
       if (held || dropped === undefined) return held;
@@ -2173,8 +2169,8 @@ export function trackFocusHeld(panel: HTMLElement, initiallyHeld = false): {
       return active === null || active === doc.body;
     },
     release() {
-      panel.removeEventListener("focusin", onFocusIn);
-      panel.removeEventListener("focusout", onFocusOut);
+      stopIn();
+      stopOut();
     },
   };
 }

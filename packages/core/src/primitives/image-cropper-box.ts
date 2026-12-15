@@ -374,7 +374,7 @@ function cropText(crop: ImageCropperRect): string {
   return `${String(crop.width)} by ${String(crop.height)} pixels, at ${String(crop.x)}, ${String(crop.y)}`;
 }
 
-export const imageCropperBoxPrimitive = definePrimitive<
+export const imageCropperBoxPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveImageCropperBoxOptions,
   PrimitiveImageCropperBoxState,
   PrimitiveImageCropperBoxApi

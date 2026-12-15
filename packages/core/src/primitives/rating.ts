@@ -87,7 +87,7 @@ export type PrimitiveRatingApi = {
   preview(index: number | null): void;
 };
 
-export const ratingPrimitive = definePrimitive<
+export const ratingPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveRatingOptions,
   PrimitiveRatingState,
   PrimitiveRatingApi
@@ -394,7 +394,7 @@ export const ratingPrimitive = definePrimitive<
             disabled: options.disabled === true,
             slot: "rating-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" };
+          return { ...carrier, "data-part": "input" };
         },
       },
     };

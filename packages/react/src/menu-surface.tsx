@@ -435,7 +435,7 @@ export function Menu(props: MenuProps): ReactElement {
   const {
     open: _open,
     defaultOpen: _defaultOpen,
-    anchor,
+    anchor: _anchor,
     items: _items,
     placement: placementProp,
     side,
@@ -451,7 +451,7 @@ export function Menu(props: MenuProps): ReactElement {
     onBeforeSelect: _onBeforeSelect,
     onSelect: _onSelect,
     onOpenChange: _onOpenChange,
-    contextTrigger,
+    contextTrigger: _contextTrigger,
     closeOnSelect: _closeOnSelect,
     focusOnOpen: _focusOnOpen,
     loop: _loop,

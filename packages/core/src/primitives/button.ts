@@ -42,7 +42,7 @@ export type PrimitiveButtonState = ButtonLikeState;
 
 export type PrimitiveButtonApi = ButtonLikeApi;
 
-export const buttonPrimitive = definePrimitive<
+export const buttonPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveButtonOptions,
   PrimitiveButtonState,
   PrimitiveButtonApi

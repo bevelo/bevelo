@@ -162,7 +162,7 @@ function itemAt(
   return index === undefined ? undefined : items[index];
 }
 
-export const radioPrimitive = definePrimitive<
+export const radioPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveRadioOptions,
   PrimitiveRadioState,
   PrimitiveRadioApi
@@ -618,7 +618,7 @@ export const radioPrimitive = definePrimitive<
             slot: "radio-input",
           });
           return {
-            ...(carrier ?? {}),
+            ...carrier,
             required: current.required ? true : undefined,
             "data-part": "input",
           };

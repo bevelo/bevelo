@@ -21,7 +21,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type TreeRootPartProps = HeadlessRootPropsOf<typeof treePrimitive>;
 
-const parts = createParts(treePrimitive, {
+const parts = /* @__PURE__ */ createParts(treePrimitive, {
   root: "ul",
   row: "li",
   indicator: "span",

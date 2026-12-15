@@ -5,11 +5,11 @@ description: "A list the user can reorder by dragging — keyboard accessible, w
 
 <ComponentMeta component="sortable" />
 
-Sortable is a list the user can reorder by dragging — keyboard accessible, with gap animations as items move. `onReorder` reports the new id order.
+Sortable is a list the user can reorder by dragging — keyboard accessible, with gap animations as items move. `onReorder` reports the new id order and the rows that moved.
 
 ## Usage
 
-`items` is the `SortableItem` list — each holds an `id` and render content. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array.
+`items` is the `SortableItem` list — each holds an `id`, a `label` and any row data the renderer needs. `orientation` is `"vertical"` or `"horizontal"`, `activationDistance` is how far a pointer must travel before a drag starts (default 4px, so clicks still work), `animateGaps` animates the space a dragged item leaves, `gapDurationMs` tunes that animation, `disabled` disables dragging, `label` names the list, and `onReorder` reports the reordered id array; its second argument is the ids that moved.
 
 ```tsx
 <Sortable
@@ -22,7 +22,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Drag Is a Proposal
 
-`onReorder` fires with the new id order when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
+`onReorder` fires with the new id order and the moved ids when a drag completes — the host owns the data and re-renders in the new order. `activationDistance` keeps clicks and text selection working; `animateGaps` makes room for the dragged item as siblings slide aside. Keyboard: Space lifts an item, arrows move it, Space drops — the same reorder without a pointer.
 
 `gapDurationMs` tunes the settle animation; `reducedMotion` flattens it for users who prefer less movement.
 
@@ -41,9 +41,31 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 <ComponentExample name="sortable/gap-speed"
   caption={"gapDurationMs decides how long the other rows take to slide into their new slots, and animateGaps={false} removes the motion entirely — the rows jump. Both keep the order the drop reported."} />
 
+## Rich Rows
+
+`renderItem` replaces a row's content without exposing the drag primitive. It receives the item, the row state and `handleProps`; spread `handleProps` on the row's grip when `handleOnly` is set. `itemClassName` puts a fixed class, or one derived from the item, on the generated row element. The row keeps focus and keyboard interaction.
+
+```tsx
+<Sortable
+  label="Playlist"
+  items={tracks}
+  handleOnly
+  renderItem={(track, state, { handleProps }) => (
+    <>
+      <span {...handleProps}>⠿</span>
+      <span>{track.label}</span>
+      <span>{track.duration}</span>
+    </>
+  )}
+  onReorder={(ids) => setOrder(ids)}
+/>
+```
+
+`state` reports facts such as `index`, `dragging`, `over` and `tabbable`. Announcements use the row label by default; `itemLabel` overrides that name, `disabledIds` keeps rows measured but unable to lift, and `hysteresis`, `hitSlop`, `hitPoint` or `preview` tune pointer targeting and the drag preview.
+
 ## Compose the List
 
-`SortableStrictRoot` takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`) and the host places `SortableStrictInstructions`, `SortableStrictAnnouncer`, `SortableStrictItem` and `SortableStrictHandle`. Item and handle take the row's `index`; every part takes `tag`.
+`SortableStrictRoot` takes the strict options (`items` as an id list, `onSortChange`, `handleOnly`, `label`) and the host places `SortableStrictInstructions`, `SortableStrictAnnouncer`, `SortableStrictItem` and `SortableStrictHandle`. Item and handle take the row's stable `itemId` (with `index` as the compatibility fallback); every part takes `tag`.
 
 ```tsx
 <SortableStrictRoot items={ids()} label="Sections" handleOnly tag="ul" onSortChange={setIds}>
@@ -51,8 +73,8 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
   <SortableStrictAnnouncer />
   <For each={ids()}>
     {(id, index) => (
-      <SortableStrictItem index={index()} tag="li">
-        <SortableStrictHandle index={index()}>⠿</SortableStrictHandle>
+      <SortableStrictItem itemId={id} tag="li">
+        <SortableStrictHandle itemId={id}>⠿</SortableStrictHandle>
         {id}
       </SortableStrictItem>
     )}
@@ -62,7 +84,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
 
 ## Boards
 
-`SortableBoardStrictRoot` moves rows between containers. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and `index`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers.
+`SortableBoardStrictRoot` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Use `hitPoint="pointer"` for compact stacked rows so insertion after the final row stays reachable. The host places `SortableBoardStrictContainer` per column, `SortableBoardStrictItem` and `SortableBoardStrictHandle` per row (by `containerId` and stable `itemId`), and `SortableBoardStrictEmpty` for a column with no rows. `onBoardChange` reports the committed containers; `onBoardCommit` reports the same containers with the ids that moved.
 
 ```tsx
 <SortableBoardStrictRoot containers={board()} label="Board" onBoardChange={setBoard}>
@@ -73,7 +95,7 @@ Sortable is a list the user can reorder by dragging — keyboard accessible, wit
       <SortableBoardStrictContainer containerId={column.id} tag="ul">
         <For each={column.items}>
           {(id, index) => (
-            <SortableBoardStrictItem containerId={column.id} index={index()} tag="li">{id}</SortableBoardStrictItem>
+            <SortableBoardStrictItem containerId={column.id} itemId={id} tag="li">{id}</SortableBoardStrictItem>
           )}
         </For>
         <SortableBoardStrictEmpty containerId={column.id} tag="li">Drop cards here</SortableBoardStrictEmpty>

@@ -127,7 +127,7 @@ export function dateTextInvalid(
 
 const invalidText = dateTextInvalid;
 
-export const dateInputPrimitive = definePrimitive<
+export const dateInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveDateInputOptions,
   PrimitiveDateInputState,
   PrimitiveDateInputApi

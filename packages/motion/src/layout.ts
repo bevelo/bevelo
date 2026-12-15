@@ -184,7 +184,7 @@ function isIdentity(transform: LayoutTransform): boolean {
  * instead of leaving two animations writing the same inline style. A WeakMap
  * rather than a Map: the entry dies with the element.
  */
-const running = new WeakMap<LayoutElement, () => void>();
+const running = /* @__PURE__ */ new WeakMap<LayoutElement, () => void>();
 
 /** Stops a flip in progress, restoring the element's inline style. */
 function cancelTransform(element: LayoutElement): void {

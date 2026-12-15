@@ -66,7 +66,7 @@ interface ComboboxBindController {
   ): void;
 }
 
-const comboboxControllers = new WeakMap<object, ComboboxBindController>();
+const comboboxControllers = /* @__PURE__ */ new WeakMap<object, ComboboxBindController>();
 
 function comboboxControllerFor(
   ctx: PrimitiveBoundContext<ComboboxBindOptions, ComboboxBindState, ComboboxBindApi>,
@@ -295,7 +295,7 @@ interface AutocompleteBindController {
   ): void;
 }
 
-const autocompleteControllers = new WeakMap<object, AutocompleteBindController>();
+const autocompleteControllers = /* @__PURE__ */ new WeakMap<object, AutocompleteBindController>();
 
 function autocompleteControllerFor(
   ctx: PrimitiveBoundContext<PrimitiveOptions, AutocompleteBindState, AutocompleteBindApi>,
@@ -419,7 +419,7 @@ interface CommandBindController {
   dispose(): void;
 }
 
-const commandControllers = new WeakMap<object, CommandBindController>();
+const commandControllers = /* @__PURE__ */ new WeakMap<object, CommandBindController>();
 
 function commandControllerFor(
   ctx: PrimitiveBoundContext<CommandBindOptions, CommandBindState, CommandBindApi>,
@@ -601,7 +601,7 @@ interface MentionMenuBindController {
   ): void;
 }
 
-const mentionMenuControllers = new WeakMap<object, MentionMenuBindController>();
+const mentionMenuControllers = /* @__PURE__ */ new WeakMap<object, MentionMenuBindController>();
 
 function mentionMenuControllerFor(
   ctx: PrimitiveBoundContext<MentionMenuBindOptions, MentionMenuBindState, MentionMenuBindApi>,

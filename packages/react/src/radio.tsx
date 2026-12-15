@@ -22,6 +22,7 @@ import type {
   PrimitiveRadioState,
 } from "@bevelo/core/primitives/radio";
 import { createDetails } from "@bevelo/core";
+import { listen } from "@bevelo/runtime/events";
 import type { ChangeDetails, Child, RadioChangeReason } from "@bevelo/core";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
@@ -214,7 +215,7 @@ interface RadioGroupScope {
   /** The field around the whole group, which names the group rather than one radio. */
   readonly field: FieldHandleOf | null;
 }
-const RadioGroupContext = createContext<RadioGroupScope | null>(null);
+const RadioGroupContext = /* @__PURE__ */ createContext<RadioGroupScope | null>(null);
 interface RadioItemIndicatorScope {
   readonly handle: RadioHandle;
   readonly index: number;
@@ -223,7 +224,7 @@ interface RadioItemIndicatorScope {
   /** A `RadioIndicator` anywhere inside the radio claims the mark, hiding the default one. */
   readonly claim: () => () => void;
 }
-const RadioItemIndicatorContext = createContext<RadioItemIndicatorScope | null>(null);
+const RadioItemIndicatorContext = /* @__PURE__ */ createContext<RadioItemIndicatorScope | null>(null);
 
 /**
  * A radio's name: its own text, else the text of the `<label>` around it,
@@ -441,16 +442,14 @@ function RadioItemInGroup(props: {
     const node = nodeRef.current;
     const parentLabel = node?.closest("label");
     if (!parentLabel) return;
-    const onLabelClick = (event: MouseEvent) => {
+    return listen(parentLabel, "click", (event) => {
       if (event.target instanceof Node && node?.contains(event.target)) {
         return;
       }
       if (!disabled) {
         scope.selectValue(value, event);
       }
-    };
-    parentLabel.addEventListener("click", onLabelClick);
-    return () => parentLabel.removeEventListener("click", onLabelClick);
+    });
   }, [disabled, scope, value]);
 
   const index = scope.indexByValue.get(value) ?? -1;

@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type CheckboxGroupRootPartProps = HeadlessRootPropsOf<typeof checkboxGroupPrimitive>;
 
-const parts = createParts(checkboxGroupPrimitive, {
+const parts = /* @__PURE__ */ createParts(checkboxGroupPrimitive, {
   root: "div",
   group: "div",
   checkbox: "span",

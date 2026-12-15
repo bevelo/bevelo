@@ -71,12 +71,12 @@ export function useControllerAttach<Api extends object>(
   api: Api,
 ): void {
   useLayoutEffect(() => {
-    if (controller === undefined) {
-      return;
-    }
-    controller[ATTACH](api);
+    controller?.[ATTACH](api);
+  }, [controller, api]);
+  useLayoutEffect(() => {
+    if (controller === undefined) return;
     return () => {
       controller[ATTACH](null);
     };
-  }, [controller, api]);
+  }, [controller]);
 }

@@ -81,7 +81,7 @@ export interface ProgressPartState extends Omit<PrimitiveState, "value"> {
   readonly status: "indeterminate" | "progressing" | "complete";
 }
 
-const ProgressCompoundContext = createContext<GaugeScope<ProgressPartState> | null>(null);
+const ProgressCompoundContext = /* @__PURE__ */ createContext<GaugeScope<ProgressPartState> | null>(null);
 
 /** Every part says whether the task is unknown, under way, or done. */
 function statusAttrs(status: ProgressPartState["status"]): Record<string, string | undefined> {

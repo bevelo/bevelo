@@ -95,7 +95,7 @@ function weekdayOf(value: number): Weekday {
   return value as Weekday;
 }
 
-const formatters = new Map<string, Intl.DateTimeFormat>();
+const formatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
 
 /** The cached formatter for a locale and options. */
 export function dateFormatter(

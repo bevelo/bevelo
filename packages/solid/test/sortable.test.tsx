@@ -151,6 +151,56 @@ describe("Sortable (Solid)", () => {
     expect(tabbable(view)[0]?.getAttribute("data-id")).toBe("a");
   });
 
+  it("renders rich row content and exposes handle props without primitive wiring", () => {
+    const richItems = [
+      { id: "a", label: "Alpha", detail: "first" },
+      { id: "b", label: "Beta", detail: "second" },
+      { id: "c", label: "Gamma", detail: "third" },
+    ];
+    const view = renderView(() => (
+      <Sortable
+        items={richItems}
+        handleOnly
+        reducedMotion
+        renderItem={(item, state, { handleProps }) => (
+          <>
+            <span {...handleProps} class="grip">grip</span>
+            <span>{item.label}:{item.detail}:{state.index}</span>
+          </>
+        )}
+      />
+    ));
+    const handle = row(view, "a").querySelector<HTMLElement>('[data-part="handle"]');
+    expect(handle).not.toBeNull();
+    expect(handle?.getAttribute("data-handle-for")).toBe("a");
+    expect(handle?.className).toBe("grip");
+    expect(row(view, "a").textContent).toContain("Alpha:first:0");
+
+    stubLayout(view);
+    pointer("pointerdown", row(view, "a"), { clientX: 20, clientY: 20 });
+    pointer("pointermove", row(view, "a"), { clientX: 20, clientY: 40 });
+    expect(list(view).getAttribute("data-state")).toBe("idle");
+    pointer("pointerup", row(view, "a"), { clientX: 20, clientY: 40 });
+
+    pointer("pointerdown", handle!, { clientX: 20, clientY: 20 });
+    pointer("pointermove", handle!, { clientX: 20, clientY: 40 });
+    expect(list(view).getAttribute("data-state")).toBe("dragging");
+    key(row(view, "a"), "Escape");
+  });
+
+  it("applies itemClassName to generated rows", () => {
+    const view = renderView(() => <Sortable {...BASE} itemClassName={(item) => `row-${item.id}`} />);
+    expect(row(view, "a").className).toContain("row-a");
+    expect(row(view, "b").className).toContain("row-b");
+  });
+
+  it("uses item labels in keyboard announcements", () => {
+    const view = renderView(() => <Sortable {...BASE} />);
+    key(row(view, "a"), " ");
+    expect(view.querySelector('[data-part="announcer"]')?.textContent).toContain("Picked up Alpha");
+    key(row(view, "a"), "Escape");
+  });
+
   it("describes the list and every row with the instructions element", () => {
     const view = renderView(() => <Sortable {...BASE} id="sections" />);
     const element = instructions(view);
@@ -196,7 +246,7 @@ describe("Sortable (Solid)", () => {
 
     pointer("pointerup", element, { clientX: 20, clientY: 80 });
     expect(onReorder).toHaveBeenCalledTimes(1);
-    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"], ["a"]);
     expect(list(view).getAttribute("data-state")).not.toBe("dragging");
   });
 
@@ -264,7 +314,7 @@ describe("Sortable (Solid)", () => {
     expect(row(view, "b").getAttribute("data-over")).toBe("");
 
     key(row(view, "a"), " ");
-    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"]);
+    expect(onReorder).toHaveBeenCalledWith(["b", "a", "c"], ["a"]);
     expect(list(view).getAttribute("data-state")).not.toBe("dragging");
   });
 

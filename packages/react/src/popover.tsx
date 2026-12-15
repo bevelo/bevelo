@@ -60,6 +60,7 @@ import type { ComponentProps, ComponentPropsWithoutRef, CSSProperties, ReactElem
 import { useSyncExternalStore } from "react";
 import { createDetails, HOVER_CARD_OPEN_DELAY } from "@bevelo/core";
 import { hoverCapability } from "@bevelo/dom";
+import { listen } from "@bevelo/runtime/events";
 import type {
   ChangeDetails,
   DismissAttemptDetails,
@@ -269,8 +270,8 @@ interface PopoverRoot {
   readonly registerPanel: (element: HTMLElement | null) => void;
 }
 
-const PopoverContext = createContext<PopoverRoot | null>(null);
-const PopoverShortcutContext = createContext<string>("");
+const PopoverContext = /* @__PURE__ */ createContext<PopoverRoot | null>(null);
+const PopoverShortcutContext = /* @__PURE__ */ createContext<string>("");
 
 function usePopoverRoot(part: string): PopoverRoot {
   return requireScope(useContext(PopoverContext), part, "Popover");
@@ -428,9 +429,11 @@ export function PopoverTrigger<TPayload = unknown>(
     if (!shortcut || (!isTriggerOpen && !element)) {
       return;
     }
-    return registerShortcut(shortcut, (event) => press("shortcut", event), {
-      ...(isTriggerOpen || !element ? {} : { element }),
-    });
+    return registerShortcut(
+      shortcut,
+      (event) => press("shortcut", event),
+      isTriggerOpen || !element ? {} : { element },
+    );
   }, [shortcut, isTriggerOpen, element, press]);
   const hint = useShortcutHint(shortcut);
   const keyshortcuts = hint.ariaKeyshortcuts === "" ? undefined : hint.ariaKeyshortcuts;
@@ -449,7 +452,7 @@ export function PopoverTrigger<TPayload = unknown>(
     if (!element) {
       return;
     }
-    const hover = (event: PointerEvent): void => {
+    const hover = (event: PointerEvent) => {
       const cur = latest.current;
       if (cur.controller) {
         cur.controller._hover(event, element, cur.hasPayload ? { payload: cur.payload as TPayload } : {});
@@ -457,11 +460,11 @@ export function PopoverTrigger<TPayload = unknown>(
         cur.root?.hover(event, element);
       }
     };
-    element.addEventListener("pointerenter", hover);
-    element.addEventListener("pointerleave", hover);
+    const offEnter = listen(element, "pointerenter", hover);
+    const offLeave = listen(element, "pointerleave", hover);
     return () => {
-      element.removeEventListener("pointerenter", hover);
-      element.removeEventListener("pointerleave", hover);
+      offEnter();
+      offLeave();
     };
   }, [element]);
 
@@ -469,9 +472,7 @@ export function PopoverTrigger<TPayload = unknown>(
     if (!element) {
       return;
     }
-    const onClick = (event: MouseEvent): void => press("trigger-press", event);
-    element.addEventListener("click", onClick, true);
-    return () => element.removeEventListener("click", onClick, true);
+    return listen(element, "click", (event) => press("trigger-press", event), true);
   }, [element, press]);
 
   const withShortcut = (node: ReactElement): ReactElement =>
@@ -547,7 +548,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
   useEffect(() => {
     const el = surface.current;
     if (!el || !open) return;
-    const onSubmit = (event: SubmitEvent) => {
+    return listen(el, "submit", (event: SubmitEvent) => {
       const form = event.target;
       if (!(form instanceof HTMLFormElement) || form.getAttribute("method") !== "dialog") {
         return;
@@ -561,9 +562,7 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
           { returnValue: submitter?.value },
         ),
       );
-    };
-    el.addEventListener("submit", onSubmit);
-    return () => el.removeEventListener("submit", onSubmit);
+    });
   }, [open]);
 
   useLayoutEffect(() => {

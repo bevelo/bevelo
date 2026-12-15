@@ -29,16 +29,16 @@ const packagesDir = join(root, "packages");
  */
 const SPLITS = [
   { pkg: "runtime", pure: "src/pure", live: "src", pureMay: [], liveMay: [] },
-  { pkg: "motion", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry"], liveMay: ["@bevelo/runtime"] },
+  { pkg: "motion", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry", "@bevelo/runtime/equal"], liveMay: ["@bevelo/runtime"] },
   {
     pkg: "dnd",
     pure: "src/pure",
     live: "src/live",
-    pureMay: ["@bevelo/runtime/geometry"],
+    pureMay: ["@bevelo/runtime/geometry", "@bevelo/runtime/equal"],
     liveMay: ["@bevelo/runtime", "@bevelo/motion"],
   },
-  { pkg: "virtual", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry"], liveMay: ["@bevelo/runtime"] },
-  { pkg: "query", pure: "src/pure", live: "src/live", pureMay: [], liveMay: ["@bevelo/runtime"] },
+  { pkg: "virtual", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/geometry", "@bevelo/runtime/equal"], liveMay: ["@bevelo/runtime"] },
+  { pkg: "query", pure: "src/pure", live: "src/live", pureMay: ["@bevelo/runtime/equal"], liveMay: ["@bevelo/runtime"] },
   { pkg: "ink", pure: "src/pure", live: "src/live", pureMay: [], liveMay: [] },
 ];
 
@@ -64,6 +64,7 @@ const DOM_FREE_PRIMITIVES = [
   {
     file: join(packagesDir, "core/src/primitives/slider.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
+    allowedImports: ["@bevelo/runtime/equal"],
   },
   {
     file: join(packagesDir, "core/src/primitives/dialog.ts"),
@@ -74,20 +75,21 @@ const DOM_FREE_PRIMITIVES = [
       "@bevelo/runtime",
       "../platform",
     ],
+    allowedImports: ["@bevelo/runtime/equal"],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-board-strict.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
     // dnd's pure modules (the drag state, the drop apply, the messages) and the
     // virtualizer source type; the engine itself is the root binding's.
-    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/apply", "@bevelo/dnd/a11y", "@bevelo/runtime/scroll"],
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/apply", "@bevelo/dnd/a11y", "@bevelo/runtime/scroll", "@bevelo/runtime/equal"],
   },
   {
     file: join(packagesDir, "core/src/primitives/sortable-strict.ts"),
     bannedImports: ["@bevelo/motion", "@bevelo/virtual", "@bevelo/dnd", "@bevelo/runtime"],
     // The strict slice may use dnd's pure modules. The dnd root also exports its DOM
     // half, so only the named pure subpaths are allowed.
-    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/apply", "@bevelo/dnd/a11y"],
+    allowedImports: ["@bevelo/dnd/state", "@bevelo/dnd/apply", "@bevelo/dnd/a11y", "@bevelo/runtime/equal"],
   },
 ];
 

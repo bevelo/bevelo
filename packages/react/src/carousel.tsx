@@ -129,7 +129,7 @@ export type CarouselProps = {
 
 type CarouselHandle = HeadlessHandle<PrimitiveCarouselScrollOptions, PrimitiveCarouselScrollState, PrimitiveCarouselScrollApi>;
 
-const CarouselContext = createContext<{
+const CarouselContext = /* @__PURE__ */ createContext<{
   readonly handle: CarouselHandle;
   readonly registerSlide: RegisterEntry<CollectionEntry>;
   readonly slideIndex: ReadonlyMap<string, number>;
@@ -137,7 +137,7 @@ const CarouselContext = createContext<{
   readonly indicatorIndex: ReadonlyMap<string, number>;
 } | null>(null);
 
-const PART_TYPES = new Set<unknown>();
+const PART_TYPES = /* @__PURE__ */ new Set<unknown>();
 
 function hasCarouselParts(node: ReactNode): boolean {
   let found = false;

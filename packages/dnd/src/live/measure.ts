@@ -3,6 +3,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { listen } from "@bevelo/runtime/events";
 import type { Rect } from "@bevelo/runtime/geometry";
 
 /** A DOM element plus the identity a host knows it by. */
@@ -53,14 +54,13 @@ export function observeRects(
   const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(report);
   for (const source of sources) observer?.observe(source.element);
   const view = sources[0]?.element.ownerDocument.defaultView ?? (typeof window === "undefined" ? undefined : window);
-  view?.addEventListener("scroll", report, { capture: true, passive: true });
-  view?.addEventListener("resize", report, { passive: true });
+  const stopScroll = view == null ? undefined : listen(view, "scroll", report, { capture: true, passive: true });
+  const stopResize = view == null ? undefined : listen(view, "resize", report, { passive: true });
   return (): void => {
     if (disposed) return;
     disposed = true;
     observer?.disconnect();
-    // The capture flag has to match the one used to add, or the listener leaks.
-    view?.removeEventListener("scroll", report, { capture: true });
-    view?.removeEventListener("resize", report);
+    stopScroll?.();
+    stopResize?.();
   };
 }

@@ -19,6 +19,8 @@ import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, ReactElement, 
 import { createDetails } from "@bevelo/core";
 import type { ChangeDetails } from "@bevelo/core";
 import { daysInMonth, parseDateInput } from "@bevelo/date";
+import { listen } from "@bevelo/runtime/events";
+import { assignRef } from "./compound-helpers";
 import { FieldContext, FieldNameContext } from "./field-context";
 import { cachedDateTimeFormat, cachedDisplayNames } from "./intl-cache";
 
@@ -97,7 +99,7 @@ function typesOf({ kind, granularity, hourCycle }: Omit<Format, "locale">): Edit
   return types;
 }
 
-const hourCycles = new Map<string, HourCycle>();
+const hourCycles = /* @__PURE__ */ new Map<string, HourCycle>();
 
 /** The clock a locale uses when none is given. */
 export function hourCycleOf(locale: string): HourCycle {
@@ -111,7 +113,7 @@ export function hourCycleOf(locale: string): HourCycle {
 }
 
 type LayoutItem = { readonly type: SegmentType; text: string };
-const layouts = new Map<string, LayoutItem[]>();
+const layouts = /* @__PURE__ */ new Map<string, LayoutItem[]>();
 
 function layoutOf(format: Format): readonly LayoutItem[] {
   const key = JSON.stringify(format);
@@ -155,7 +157,7 @@ function layoutOf(format: Format): readonly LayoutItem[] {
   return layout;
 }
 
-const periodNames = new Map<string, readonly [string, string]>();
+const periodNames = /* @__PURE__ */ new Map<string, readonly [string, string]>();
 
 function dayPeriodsOf(locale: string): readonly [string, string] {
   let names = periodNames.get(locale);
@@ -178,7 +180,7 @@ const englishNames: Record<EditableType, string> = {
   second: "second",
   dayPeriod: "AM/PM",
 };
-const fieldNames = new Map<string, string>();
+const fieldNames = /* @__PURE__ */ new Map<string, string>();
 
 function labelOf(type: EditableType, locale: string): string {
   const key = `${locale}|${type}`;
@@ -492,8 +494,8 @@ const separators = /[\s/.,:\-–]/u;
 
 // A browser counts every segment as a text field that blocks implicit
 // submission, which a native date input doesn't.
-const segmentInputs = new WeakSet<HTMLInputElement>();
-const blocksImplicitSubmission = new Set([
+const segmentInputs = /* @__PURE__ */ new WeakSet<HTMLInputElement>();
+const blocksImplicitSubmission = /* @__PURE__ */ new Set([
   "text",
   "search",
   "url",
@@ -518,7 +520,7 @@ function hasDefaultButton(form: HTMLFormElement): boolean {
 
 // Enter in a segment of a form with no other text field, or in a form's one
 // text field beside segments, submits the form, which the browser doesn't.
-const nudged = new WeakSet<Event>();
+const nudged = /* @__PURE__ */ new WeakSet<Event>();
 function submitOnEnter(event: KeyboardEvent): void {
   const target = event.composedPath()[0];
   if (
@@ -990,7 +992,7 @@ type SegmentContextValue = {
 };
 
 /** Lets a host's own layout render each segment through the input it sits in. */
-export const SegmentContext = createContext<SegmentContextValue | null>(null);
+export const SegmentContext = /* @__PURE__ */ createContext<SegmentContextValue | null>(null);
 
 /** The group of segments with its hidden input, and the api a controller holds. */
 export function useSegmentedInput(options: SegmentedInputOptions): {
@@ -1122,17 +1124,17 @@ export function useSegmentedInput(options: SegmentedInputOptions): {
           engine.adopt(type, el, event);
         }
       };
-      el.addEventListener("beforeinput", onBeforeInput);
-      el.addEventListener("input", onInput);
+      const stopBeforeInput = listen(el, "beforeinput", onBeforeInput);
+      const stopInput = listen(el, "input", onInput);
       // Browsers differ on whether an `input` follows the end of a composition.
-      el.addEventListener("compositionend", onInput);
-      el.addEventListener("focus", select);
+      const stopCompositionEnd = listen(el, "compositionend", onInput);
+      const stopFocus = listen(el, "focus", select);
       cleanups.push(() => {
         cancelAnimationFrame(frame);
-        el.removeEventListener("beforeinput", onBeforeInput);
-        el.removeEventListener("input", onInput);
-        el.removeEventListener("compositionend", onInput);
-        el.removeEventListener("focus", select);
+        stopBeforeInput();
+        stopInput();
+        stopCompositionEnd();
+        stopFocus();
       });
     });
     return () => cleanups.forEach((cleanup) => cleanup());
@@ -1145,22 +1147,17 @@ export function useSegmentedInput(options: SegmentedInputOptions): {
         engine.reset();
       }
     };
-    document.addEventListener("keydown", submitOnEnter);
-    document.addEventListener("reset", onReset, true);
+    const stopKeyDown = listen(document, "keydown", submitOnEnter);
+    const stopReset = listen(document, "reset", onReset, true);
     return () => {
-      document.removeEventListener("keydown", submitOnEnter);
-      document.removeEventListener("reset", onReset, true);
+      stopKeyDown();
+      stopReset();
     };
   }, [engine]);
 
-  const setRoot = (node: HTMLElement | null): void => {
+  const setRoot = (node: HTMLElement | null) => {
     root.current = node;
-    const { ref } = latest.current;
-    if (typeof ref === "function") {
-      ref(node);
-    } else if (ref !== null && ref !== undefined) {
-      (ref as { current: HTMLElement | null }).current = node;
-    }
+    assignRef(latest.current.ref as Ref<HTMLElement> | undefined, node);
   };
 
   const named =

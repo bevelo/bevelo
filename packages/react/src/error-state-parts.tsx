@@ -25,7 +25,7 @@ export type ErrorStateRootPartProps = HeadlessRootProps<PrimitiveErrorStateOptio
   readonly children?: ReactNode;
 };
 
-const parts = createParts(errorStatePrimitive, {
+const parts = /* @__PURE__ */ createParts(errorStatePrimitive, {
   retry: {},
   error: {},
 });

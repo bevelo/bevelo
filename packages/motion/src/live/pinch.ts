@@ -38,6 +38,10 @@
 //
 // @experimental — may change in any minor release.
 
+import { listen } from "@bevelo/runtime/events";
+import { samePoint } from "@bevelo/runtime/geometry";
+import { notifyListeners } from "@bevelo/runtime/store";
+
 /** What createPinchGesture needs. */
 export interface PinchGestureOptions {
   /**
@@ -133,7 +137,12 @@ function angleBetween(a: TrackedPointer, b: TrackedPointer): number {
 
 /** The two tracked pointers with the greatest separation — the pinch's span. */
 function extremes(pointers: Map<number, TrackedPointer>): [TrackedPointer, TrackedPointer] | null {
-  if (pointers.size < 2) return null;
+  const size = pointers.size;
+  if (size < 2) return null;
+  if (size === 2) {
+    const it = pointers.values();
+    return [it.next().value!, it.next().value!];
+  }
   let best: [TrackedPointer, TrackedPointer] | null = null;
   let bestDistance = -1;
   const all = [...pointers.values()];
@@ -141,7 +150,9 @@ function extremes(pointers: Map<number, TrackedPointer>): [TrackedPointer, Track
     for (let j = i + 1; j < all.length; j += 1) {
       const a = all[i] as TrackedPointer;
       const b = all[j] as TrackedPointer;
-      const d = Math.hypot(b.x - a.x, b.y - a.y);
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const d = dx * dx + dy * dy;
       if (d > bestDistance) {
         bestDistance = d;
         best = [a, b];
@@ -159,10 +170,6 @@ function angleDelta(from: number, to: number): number {
   return delta;
 }
 
-function samePoint(a: PinchPoint, b: PinchPoint): boolean {
-  return a.x === b.x && a.y === b.y;
-}
-
 /** Creates pinch/resize measurement state for one element at a time. */
 export function createPinchGesture(options: PinchGestureOptions = {}): PinchGesture {
   let snapshot: PinchSnapshot = NEUTRAL;
@@ -176,8 +183,6 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
   let anonymousId = -1;
   /** The pair's reference frame, or null while fewer than two pointers are down. */
   let baseline: Baseline | null = null;
-  /** Whether document move/up/cancel listeners are bound (only while pointers are down). */
-  let documentBound = false;
   let doc: Document | null = null;
   let disposed = false;
 
@@ -234,23 +239,26 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
       return;
     }
     snapshot = next;
-    for (const listener of Array.from(listeners)) listener(next, event);
+    notifyListeners(listeners, next, event);
   };
 
   const unbindDocument = (): void => {
-    if (!documentBound || doc === null) return;
-    documentBound = false;
-    doc.removeEventListener("pointermove", onDocumentPointerMove, true);
-    doc.removeEventListener("pointerup", onDocumentPointerEnd, true);
-    doc.removeEventListener("pointercancel", onDocumentPointerEnd, true);
+    stopDocument?.();
+    stopDocument = null;
   };
 
+  let stopDocument: (() => void) | null = null;
+
   const bindDocument = (): void => {
-    if (documentBound || doc === null) return;
-    documentBound = true;
-    doc.addEventListener("pointermove", onDocumentPointerMove, true);
-    doc.addEventListener("pointerup", onDocumentPointerEnd, true);
-    doc.addEventListener("pointercancel", onDocumentPointerEnd, true);
+    if (stopDocument !== null || doc === null) return;
+    const stops = [
+      listen(doc, "pointermove", onDocumentPointerMove, true),
+      listen(doc, "pointerup", onDocumentPointerEnd, true),
+      listen(doc, "pointercancel", onDocumentPointerEnd, true),
+    ];
+    stopDocument = () => {
+      for (const stop of stops) stop();
+    };
   };
 
   const syncBaseline = (): void => {
@@ -334,11 +342,12 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
 
     const ownerDocument = element.ownerDocument;
     let live = true;
+    const stopDown = listen(element, "pointerdown", onPointerDown);
 
     const detach = (): void => {
       if (!live) return;
       live = false;
-      element.removeEventListener("pointerdown", onPointerDown);
+      stopDown();
       unbindDocument();
       doc = null;
       pointers.clear();
@@ -347,7 +356,6 @@ export function createPinchGesture(options: PinchGestureOptions = {}): PinchGest
       publish();
     };
 
-    element.addEventListener("pointerdown", onPointerDown);
     binding = { element, document: ownerDocument, detach };
     return detach;
   };

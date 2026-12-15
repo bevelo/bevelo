@@ -15,11 +15,13 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
 import type { Point } from "../foundation/direct-manipulation/geometry";
 import { dragDelta } from "../foundation/direct-manipulation/drag";
 import type { DragConstraints } from "../foundation/direct-manipulation/drag";
+import { bindPointerSession } from "./shared";
 
 const MOVE_X = "--move-dx";
 const MOVE_Y = "--move-dy";
@@ -124,10 +126,11 @@ export function createMove(options: MoveOptions = {}): Move {
     });
   };
 
+  let unbindSession: (() => void) | null = null;
+
   const endSession = (s: Session): void => {
-    s.doc.removeEventListener("pointermove", onPointerMove, true);
-    s.doc.removeEventListener("pointerup", onPointerUp, true);
-    s.doc.removeEventListener("pointercancel", onPointerCancel, true);
+    unbindSession?.();
+    unbindSession = null;
     for (const restore of s.restore) {
       restore();
     }
@@ -221,9 +224,11 @@ export function createMove(options: MoveOptions = {}): Move {
     live.add(endLive);
     dragging.set(true);
     delta.set(ZERO);
-    s.doc.addEventListener("pointermove", onPointerMove, true);
-    s.doc.addEventListener("pointerup", onPointerUp, true);
-    s.doc.addEventListener("pointercancel", onPointerCancel, true);
+    unbindSession = bindPointerSession(s.doc, {
+      move: onPointerMove,
+      up: onPointerUp,
+      cancel: onPointerCancel,
+    });
     return true;
   };
 
@@ -241,9 +246,9 @@ export function createMove(options: MoveOptions = {}): Move {
         }
         start(event, element, bindOptions.targets?.() ?? [element]);
       };
-      element.addEventListener("pointerdown", onPointerDown, true);
+      const stopDown = listen(element, "pointerdown", onPointerDown, true);
       return () => {
-        element.removeEventListener("pointerdown", onPointerDown, true);
+        stopDown();
         if (session !== null && session.element === element) {
           endSession(session);
         }

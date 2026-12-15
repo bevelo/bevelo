@@ -57,7 +57,7 @@ export function createMutationWatcher<
   let mutateCallOptions: MutateCallOptions<TData, TError, TVariables, TContext> | undefined;
   const listeners = new Set<() => void>();
 
-  function replayMutateCallbacks(action: MutationAction<TData, TError, TVariables, TContext>): void {
+  function replayMutateCallbacks(action: MutationAction<TData, TError, TVariables, TContext>) {
     if (mutateCallOptions === undefined || listeners.size === 0) return;
     const variables = currentResult.variables;
     const context = currentResult.context;
@@ -77,7 +77,7 @@ export function createMutationWatcher<
     },
   };
 
-  function recompute(silent = false): void {
+  function recompute(silent = false) {
     const prev = currentResult;
     const state = currentEntry ? currentEntry.state : (IDLE_MUTATION_STATE as MutationEntryState<TData, TError, TVariables, TContext>);
     currentResult = deriveMutationSnapshot(state, {
@@ -88,7 +88,7 @@ export function createMutationWatcher<
     if (!silent && prev !== undefined) notifyListeners(listeners);
   }
 
-  function reset(): void {
+  function reset() {
     currentEntry?.removeWatcher(listenerRef);
     currentEntry = undefined;
     recompute(false);
@@ -109,7 +109,7 @@ export function createMutationWatcher<
     return await entry.execute(variables as TVariables);
   }
 
-  function mutate(variables?: TVariables, callOptions?: MutateCallOptions<TData, TError, TVariables, TContext>): void {
+  function mutate(variables?: TVariables, callOptions?: MutateCallOptions<TData, TError, TVariables, TContext>) {
     void mutateAsync(variables, callOptions).catch(() => undefined);
   }
 
@@ -121,7 +121,7 @@ export function createMutationWatcher<
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    update(nextOptions): void {
+    update(nextOptions) {
       options = client.defaultMutationOptions(nextOptions);
     },
     mutate: mutate as MutateFunction<TData, TError, TVariables, TContext>,
@@ -130,9 +130,9 @@ export function createMutationWatcher<
       recompute(false);
       replayMutateCallbacks(action);
     },
-    hasListeners: (): boolean => listeners.size > 0,
+    hasListeners: () => listeners.size > 0,
     reset,
-    dispose(): void {
+    dispose() {
       listeners.clear();
       currentEntry?.removeWatcher(listenerRef);
       currentEntry = undefined;
@@ -142,38 +142,38 @@ export function createMutationWatcher<
 
 /** Class observer managing imperative mutation state and callbacks. */
 export class MutationObserver<TData = unknown, TError = Error, TVariables = void, TContext = unknown> {
-  readonly #w: MutationWatcherHandle<TData, TError, TVariables, TContext>;
+  readonly #watcher: MutationWatcherHandle<TData, TError, TVariables, TContext>;
   options: MutationSpec<TData, TError, TVariables, TContext>;
 
   constructor(client: QueryClientMutations, options: MutationSpec<TData, TError, TVariables, TContext>) {
     this.options = options;
-    this.#w = createMutationWatcher(client, options);
+    this.#watcher = createMutationWatcher(client, options);
   }
 
   subscribe = (listener: (result: MutationSnapshot<TData, TError, TVariables, TContext>) => void): (() => void) =>
-    this.#w.subscribe(() => listener(this.#w.get()));
+    this.#watcher.subscribe(() => listener(this.#watcher.get()));
 
-  setOptions(options: MutationSpec<TData, TError, TVariables, TContext>): void {
+  setOptions(options: MutationSpec<TData, TError, TVariables, TContext>) {
     this.options = options;
-    this.#w.update(options);
+    this.#watcher.update(options);
   }
 
   /** Methods are arrow fields already; kept for TanStack Query parity. */
-  bindMethods = (): void => undefined;
-  hasListeners = (): boolean => this.#w.hasListeners();
-  onMutationUpdate = (action: MutationAction<TData, TError, TVariables, TContext>): void =>
-    this.#w.onMutationUpdate(action);
-  onSubscribe = (): void => undefined;
-  onUnsubscribe = (): void => undefined;
+  bindMethods = () => undefined;
+  hasListeners = () => this.#watcher.hasListeners();
+  onMutationUpdate = (action: MutationAction<TData, TError, TVariables, TContext>) =>
+    this.#watcher.onMutationUpdate(action);
+  onSubscribe = () => undefined;
+  onUnsubscribe = () => undefined;
 
-  getCurrentResult = () => this.#w.get();
-  reset = () => this.#w.reset();
-  destroy = () => this.#w.dispose();
+  getCurrentResult = () => this.#watcher.get();
+  reset = () => this.#watcher.reset();
+  destroy = () => this.#watcher.dispose();
 
   mutate: MutateAsyncFunction<TData, TError, TVariables, TContext> = ((
     variables?: TVariables,
     options?: MutateCallOptions<TData, TError, TVariables, TContext>,
-  ) => this.#w.mutateAsync(variables as TVariables, options)) as MutateAsyncFunction<
+  ) => this.#watcher.mutateAsync(variables as TVariables, options)) as MutateAsyncFunction<
     TData,
     TError,
     TVariables,

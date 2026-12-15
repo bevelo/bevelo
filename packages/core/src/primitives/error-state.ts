@@ -52,7 +52,7 @@ function screenState(options: PrimitiveErrorStateOptions): PrimitiveErrorStateSt
   };
 }
 
-export const errorStatePrimitive = definePrimitive<
+export const errorStatePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveErrorStateOptions,
   PrimitiveErrorStateState,
   PrimitiveErrorStateApi

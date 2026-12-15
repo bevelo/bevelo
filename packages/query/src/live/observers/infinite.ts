@@ -299,7 +299,7 @@ export function createInfiniteWatcher<
         }
       };
     },
-    update(nextOptions): void {
+    update(nextOptions) {
       spec = nextOptions;
       baseWatcher.update(toBase(nextOptions));
       const next = compute(baseWatcher.get(), spec, false);
@@ -314,8 +314,8 @@ export function createInfiniteWatcher<
       baseWatcher.track(snap, onPropTracked),
     trackProp: (key) => baseWatcher.trackProp(key),
     hasListeners: (): boolean => listeners.size > 0,
-    onQueryUpdate: (): void => undefined,
-    updateResult(): void {
+    onQueryUpdate: () => undefined,
+    updateResult() {
       baseWatcher.updateResult();
       const next = compute(baseWatcher.get(), spec, false);
       if (shallowInfiniteEqual(currentSnap, next)) return;
@@ -327,7 +327,7 @@ export function createInfiniteWatcher<
     fetchNextPage: (opts) => fetchDir("forward", opts),
     fetchPreviousPage: (opts) => fetchDir("backward", opts),
     refetch: wrappedRefetch,
-    dispose(): void {
+    dispose() {
       listeners.clear();
       baseUnsub?.();
       baseUnsub = undefined;
@@ -344,52 +344,52 @@ export class InfiniteQueryObserver<
   TQueryKey extends QueryKey = QueryKey,
   TPageParam = unknown,
 > {
-  readonly #w: InfiniteWatcherHandle<TQueryFnData, TError, TData, TQueryKey, TPageParam>;
+  readonly #watcher: InfiniteWatcherHandle<TQueryFnData, TError, TData, TQueryKey, TPageParam>;
   options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>;
 
   constructor(client: QueryClientCore, options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>) {
     this.options = options;
-    this.#w = createInfiniteWatcher(client, options);
+    this.#watcher = createInfiniteWatcher(client, options);
   }
 
   subscribe = (listener: (result: InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>) => void): (() => void) =>
-    this.#w.subscribe(() => listener(this.#w.get()));
+    this.#watcher.subscribe(() => listener(this.#watcher.get()));
 
-  setOptions(options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>): void {
+  setOptions(options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>) {
     this.options = options;
-    this.#w.update(options);
+    this.#watcher.update(options);
   }
 
   /** Methods are arrow fields already; kept for TanStack Query parity. */
-  bindMethods = (): void => undefined;
+  bindMethods = () => undefined;
 
-  getCurrentResult = () => this.#w.get();
-  getOptimisticResult = (options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>) => this.#w.getOptimistic(options);
+  getCurrentResult = () => this.#watcher.get();
+  getOptimisticResult = (options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>) => this.#watcher.getOptimistic(options);
   createResult = (
     query: QueryEntry<PageData<TQueryFnData, TPageParam>, TError, TQueryKey>,
     options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-  ): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData> => this.#w.createResult(query, options);
-  getCurrentQuery = () => this.#w.getCurrentQuery();
+  ): InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData> => this.#watcher.createResult(query, options);
+  getCurrentQuery = () => this.#watcher.getCurrentQuery();
   trackResult = (
     result: InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>,
     onPropTracked?: (key: string) => void,
-  ) => this.#w.track(result, onPropTracked);
-  trackProp = (key: keyof InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>): void =>
-    this.#w.trackProp(String(key));
-  hasListeners = (): boolean => this.#w.hasListeners();
-  onQueryUpdate = (): void => this.#w.updateResult();
-  onSubscribe = (): void => undefined;
-  onUnsubscribe = (): void => undefined;
-  updateResult = (): void => this.#w.updateResult();
-  shouldFetchOnReconnect = (): boolean => this.#w.shouldFetchOnReconnect();
-  shouldFetchOnWindowFocus = (): boolean => this.#w.shouldFetchOnWindowFocus();
+  ) => this.#watcher.track(result, onPropTracked);
+  trackProp = (key: keyof InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>) =>
+    this.#watcher.trackProp(String(key));
+  hasListeners = () => this.#watcher.hasListeners();
+  onQueryUpdate = () => this.#watcher.updateResult();
+  onSubscribe = () => undefined;
+  onUnsubscribe = () => undefined;
+  updateResult = () => this.#watcher.updateResult();
+  shouldFetchOnReconnect = (): boolean => this.#watcher.shouldFetchOnReconnect();
+  shouldFetchOnWindowFocus = (): boolean => this.#watcher.shouldFetchOnWindowFocus();
   fetch = (options?: QueryRefetchOptions): Promise<InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>> =>
-    this.#w.refetch({ ...options, cancelRefetch: options?.cancelRefetch ?? true });
+    this.#watcher.refetch({ ...options, cancelRefetch: options?.cancelRefetch ?? true });
   fetchOptimistic = (
     options: InfiniteQuerySpec<TQueryFnData, TError, TData, TQueryKey, TPageParam>,
-  ): Promise<InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>> => this.#w.fetchOptimistic(options);
+  ): Promise<InfiniteSnapshot<TQueryFnData, TPageParam, TError, TData>> => this.#watcher.fetchOptimistic(options);
   fetchNextPage = (options?: QueryRefetchOptions) =>
-    this.#w.fetchNextPage({
+    this.#watcher.fetchNextPage({
       ...options,
       meta: {
         ...options?.meta,
@@ -397,13 +397,13 @@ export class InfiniteQueryObserver<
       },
     });
   fetchPreviousPage = (options?: QueryRefetchOptions) =>
-    this.#w.fetchPreviousPage({
+    this.#watcher.fetchPreviousPage({
       ...options,
       meta: {
         ...options?.meta,
         fetchMore: { ...options?.meta?.fetchMore, direction: "backward" },
       },
     });
-  refetch = (options?: QueryRefetchOptions) => this.#w.refetch(options);
-  destroy = () => this.#w.dispose();
+  refetch = (options?: QueryRefetchOptions) => this.#watcher.refetch(options);
+  destroy = () => this.#watcher.dispose();
 }

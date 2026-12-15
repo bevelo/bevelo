@@ -72,7 +72,7 @@ const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
  * track can only produce a number: a derived value may return the path string, and that has to
  * land in the attribute rather than in style.
  */
-export const SVG_ATTRIBUTE_NAMES: ReadonlySet<string> = new Set<string>([
+export const SVG_ATTRIBUTE_NAMES: ReadonlySet<string> = /* @__PURE__ */ new Set<string>([
   "cx",
   "cy",
   "r",
@@ -91,16 +91,16 @@ export const SVG_ATTRIBUTE_NAMES: ReadonlySet<string> = new Set<string>([
 ]);
 
 /** Attribute values that are path data: a string, never a number. */
-const PATH_DATA_NAMES: ReadonlySet<string> = new Set<string>(["d", "points"]);
+const PATH_DATA_NAMES: ReadonlySet<string> = /* @__PURE__ */ new Set<string>(["d", "points"]);
 
 /** The drawing channels. Reserved names, because the SVG pathLength attribute is a hint. */
-const PATH_CHANNELS: ReadonlySet<string> = new Set<string>(["pathLength", "pathOffset", "pathSpacing"]);
+const PATH_CHANNELS: ReadonlySet<string> = /* @__PURE__ */ new Set<string>(["pathLength", "pathOffset", "pathSpacing"]);
 
 /** The two properties the drawing channels own. A static dash is the element's CSS, not a track. */
-const DASH_PROPERTIES: ReadonlySet<string> = new Set<string>(["stroke-dasharray", "stroke-dashoffset"]);
+const DASH_PROPERTIES: ReadonlySet<string> = /* @__PURE__ */ new Set<string>(["stroke-dasharray", "stroke-dashoffset"]);
 
 /** Transform channels with no spelling in the attribute's grammar: the attribute has no 3D. */
-const UNSPEAKABLE_CHANNELS: ReadonlySet<string> = new Set<string>(["z", "rotateX", "rotateY"]);
+const UNSPEAKABLE_CHANNELS: ReadonlySet<string> = /* @__PURE__ */ new Set<string>(["z", "rotateX", "rotateY"]);
 
 /** True for a name this stage writes with setAttribute (including the composed transform). */
 export function isSvgAttribute(name: string): boolean {

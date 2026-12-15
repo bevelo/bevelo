@@ -318,7 +318,7 @@ function stepButton(direction: 1 | -1): Slot {
   };
 }
 
-export const numberInputPrimitive = definePrimitive<
+export const numberInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveNumberInputOptions,
   PrimitiveNumberInputState,
   PrimitiveNumberInputApi

@@ -19,7 +19,7 @@
 import type { AttrValue, Child, Description } from "./description";
 
 /** Elements that are written without a closing tag. */
-const VOID_ELEMENTS = new Set([
+const VOID_ELEMENTS = /* @__PURE__ */ new Set([
   "area",
   "base",
   "br",

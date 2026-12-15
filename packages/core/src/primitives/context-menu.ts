@@ -83,7 +83,7 @@ export type PrimitiveContextMenuApi = {
   attach(host: PrimitiveContextMenuHost): () => void;
 };
 
-export const contextMenuPrimitive = definePrimitive<
+export const contextMenuPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveContextMenuOptions,
   PrimitiveContextMenuState,
   PrimitiveContextMenuApi

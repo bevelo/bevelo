@@ -87,7 +87,7 @@ export type PrimitiveTriggerMenuApi = {
   markReturnFocus(): void;
 };
 
-export const triggerMenuPrimitive = definePrimitive<
+export const triggerMenuPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTriggerMenuOptions,
   PrimitiveTriggerMenuState,
   PrimitiveTriggerMenuApi

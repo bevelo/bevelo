@@ -114,7 +114,7 @@ const FALLBACK_COLUMN: TreeGridColumn = { id: "label", header: "" };
 const DEFAULT_INDENT = 16;
 
 /** The keys the row cursor owns. Left/Right are the tree's, not a grid movement. */
-const GRID_KEYS: ReadonlySet<string> = new Set([
+const GRID_KEYS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "ArrowUp",
   "ArrowDown",
   "Home",
@@ -341,7 +341,7 @@ function keyDown(
 }
 
 
-export const treeGridPrimitive = definePrimitive<
+export const treeGridPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTreeGridOptions,
   PrimitiveTreeGridState,
   PrimitiveTreeGridApi

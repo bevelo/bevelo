@@ -182,7 +182,7 @@ export function followsEnd(following: boolean, scroll: { delta: number; after: n
   return atEnd && scroll.delta > 0;
 }
 
-const STARTWARD_KEYS = new Set(["ArrowUp", "PageUp", "Home"]);
+const STARTWARD_KEYS = /* @__PURE__ */ new Set(["ArrowUp", "PageUp", "Home"]);
 
 /**
  * Whether a key pressed in the viewport asks to scroll toward the start, which

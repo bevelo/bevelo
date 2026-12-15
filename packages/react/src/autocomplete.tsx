@@ -662,65 +662,64 @@ export function AutocompleteItemText(
   return createElement(FieldItemText, { scope: useListField(), ...props });
 }
 
-export function AutocompleteItemIcon({
-  mirror,
-  ...props
-}: ComponentPropsWithoutRef<"span"> & {
-  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
-  readonly mirror?: boolean | undefined;
-}): ReactNode {
-  return renderMirrorIcon(mirror, props as Record<string, unknown>, { "data-part": "icon" });
-}
+export const AutocompleteItemIcon = /* @__PURE__ */ asItemIcon(
+  function AutocompleteItemIcon({
+    mirror,
+    ...props
+  }: ComponentPropsWithoutRef<"span"> & {
+    /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+    readonly mirror?: boolean | undefined;
+  }): ReactNode {
+    return renderMirrorIcon(mirror, props as Record<string, unknown>, { "data-part": "icon" });
+  },
+);
 
 /** An item's render state; `active` and `highlighted` both say the item is highlighted. */
 type AutocompleteItemState = ItemState & { readonly active: boolean };
 
-export function AutocompleteItem({
-  value,
-  index: _index,
-  render,
-  onSelect,
-  children,
-  ...props
-}: Omit<ComponentPropsWithoutRef<"div">, "onSelect"> & {
-  readonly value?: string | undefined;
-  readonly label?: string | undefined;
-  readonly keywords?: readonly string[] | undefined;
-  readonly disabled?: boolean | undefined;
-  readonly index?: number | undefined;
-  readonly render?:
-    | ReactElement
-    | ((props: Record<string, unknown>, state: AutocompleteItemState) => ReactNode)
-    | undefined;
-  readonly onSelect?: (() => void) | undefined;
-}): ReactNode {
-  const scope = useListField();
-  const key = value ?? props.label ?? nodeText(children);
-  if (scope === null) {
-    const { label: _label, keywords: _keywords, disabled: _disabled, ...rest } = props;
-    return createElement("div", { role: "option", "data-part": "option", ...rest }, children);
-  }
-  return createElement(FieldItem, {
-    scope,
-    value: key,
-    ...props,
+export const AutocompleteItem = /* @__PURE__ */ asListItem(
+  function AutocompleteItem({
+    value,
+    index: _index,
+    render,
+    onSelect,
     children,
-    ...(onSelect === undefined ? {} : { onSelect: () => onSelect() }),
-    ...(render === undefined
-      ? {}
-      : {
-          render:
-            typeof render === "function"
-              ? (p: Record<string, unknown>, state: ItemState) => render(p, { ...state, active: state.highlighted })
-              : render,
-        }),
-  });
-}
-
-// Decoration, kept out of an item's label: see `asDecoration`.
-asItemIcon(AutocompleteItemIcon);
-
-asListItem(AutocompleteItem);
+    ...props
+  }: Omit<ComponentPropsWithoutRef<"div">, "onSelect"> & {
+    readonly value?: string | undefined;
+    readonly label?: string | undefined;
+    readonly keywords?: readonly string[] | undefined;
+    readonly disabled?: boolean | undefined;
+    readonly index?: number | undefined;
+    readonly render?:
+      | ReactElement
+      | ((props: Record<string, unknown>, state: AutocompleteItemState) => ReactNode)
+      | undefined;
+    readonly onSelect?: (() => void) | undefined;
+  }): ReactNode {
+    const scope = useListField();
+    const key = value ?? props.label ?? nodeText(children);
+    if (scope === null) {
+      const { label: _label, keywords: _keywords, disabled: _disabled, ...rest } = props;
+      return createElement("div", { role: "option", "data-part": "option", ...rest }, children);
+    }
+    return createElement(FieldItem, {
+      scope,
+      value: key,
+      ...props,
+      children,
+      ...(onSelect === undefined ? {} : { onSelect: () => onSelect() }),
+      ...(render === undefined
+        ? {}
+        : {
+            render:
+              typeof render === "function"
+                ? (p: Record<string, unknown>, state: ItemState) => render(p, { ...state, active: state.highlighted })
+                : render,
+          }),
+    });
+  },
+);
 
 /** Renders this list's data with its own parts, for custom layouts. */
 export function AutocompleteItems({ items }: { readonly items: readonly ListDataItem[] }) {

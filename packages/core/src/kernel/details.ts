@@ -136,7 +136,7 @@ export function createDismissAttempt<Reason extends string>(given: {
 }
 
 /** Reasons that mean the user dismissed a layer rather than chose in it. */
-const DISMISS_REASONS: ReadonlySet<string> = new Set([
+const DISMISS_REASONS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "escape-key",
   "outside-press",
   "focus-out",

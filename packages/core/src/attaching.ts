@@ -185,7 +185,7 @@ export function attach<Api = Record<string, never>>(
   options: AttachOptions,
 ): AttachHandle<Api> {
   const root = options.root;
-  const props = atom<AttachProps>({ ...(options.props ?? {}) });
+  const props = atom<AttachProps>({ ...options.props });
   // Keyed by element, then attribute. `null` means "the host had no such
   // attribute", which restores by removal.
   const written = new Map<Element, AttributeMemory>();

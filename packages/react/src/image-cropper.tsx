@@ -101,7 +101,7 @@ type ImageCropperHandle_ = HeadlessHandle<
   PrimitiveImageCropperBoxApi
 >;
 
-const ImageCropperHandleContext = createContext<ImageCropperHandle_ | null>(null);
+const ImageCropperHandleContext = /* @__PURE__ */ createContext<ImageCropperHandle_ | null>(null);
 
 /** A controller for an `ImageCropper`: its api, once the cropper is mounted. */
 export function createImageCropperController(): Controller<ImageCropperApi> {

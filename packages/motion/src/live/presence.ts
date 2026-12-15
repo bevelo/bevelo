@@ -29,7 +29,7 @@ function isRunning(state: PresenceState): state is Phase {
 }
 
 /** Each root's animations by element, every ancestor of a target included, for one frame. */
-const frameIndex = new WeakMap<Node, { readonly time: number; readonly byElement: Map<Element, Animation[]> }>();
+const frameIndex = /* @__PURE__ */ new WeakMap<Node, { readonly time: number; readonly byElement: Map<Element, Animation[]> }>();
 
 /**
  * The animations of `el` and its subtree, as `el.getAnimations({ subtree: true })` returns them.

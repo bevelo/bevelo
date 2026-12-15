@@ -26,6 +26,7 @@
 //
 // @stable
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { definePrimitive } from "../primitive";
 import type { AttrValue } from "../description";
 import { generateId } from "../id";
@@ -229,10 +230,6 @@ function valuesIn(state: PrimitiveSliderState, options: PrimitiveSliderOptions):
   return listOf(normalized(state.value, options));
 }
 
-function sameValues(a: readonly number[], b: readonly number[]): boolean {
-  return a.length === b.length && a.every((value, index) => Object.is(value, b[index]));
-}
-
 function isRange(state: PrimitiveSliderState): boolean {
   return Array.isArray(state.value) && state.value.length > 1;
 }
@@ -334,7 +331,7 @@ type Gesture = {
   event: unknown;
 };
 
-export const sliderPrimitive = definePrimitive<
+export const sliderPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSliderOptions,
   PrimitiveSliderState,
   PrimitiveSliderApi
@@ -409,7 +406,7 @@ export const sliderPrimitive = definePrimitive<
       // Like `defaultChecked`, a new default changes what a reset returns to. The
       // same numbers keep the same array, so a host's fresh literal is no change.
       initial:
-        Array.isArray(initial) === Array.isArray(state.initial) && sameValues(listOf(initial), listOf(state.initial))
+        Array.isArray(initial) === Array.isArray(state.initial) && shallowEqualArray(listOf(initial), listOf(state.initial))
           ? state.initial
           : initial,
     };
@@ -430,7 +427,7 @@ export const sliderPrimitive = definePrimitive<
       event: unknown,
       thumb: number | null,
     ): boolean => {
-      if (sameValues(next, values())) {
+      if (shallowEqualArray(next, values())) {
         return false;
       }
       const shaped = shapedLike(next, get().value);
@@ -449,7 +446,7 @@ export const sliderPrimitive = definePrimitive<
 
     const commit = (start: readonly number[], reason: SliderChangeReason, event: unknown, thumb: number | null): boolean => {
       const now = values();
-      if (sameValues(start, now)) {
+      if (shallowEqualArray(start, now)) {
         return false;
       }
       emit("onCommit", shapedLike(now, get().value), {

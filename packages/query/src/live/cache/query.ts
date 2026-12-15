@@ -1,4 +1,5 @@
 // Single cached query entries and the query cache.
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import { hashQueryKeyByOptions, matchesQueryFilter, serializeKey } from "../../pure/key";
 import { isEntryStale } from "../../pure/policy";
 import { initialQueryState, reduceQueryState } from "../../pure/state";
@@ -7,7 +8,6 @@ import {
   skipToken,
   type CancelOptions,
   type FetchDirection,
-  type QueryBehaviorContext,
   type QueryCacheConfig,
   type QueryClientLike,
   type QueryEntryState,
@@ -17,7 +17,6 @@ import {
   type QueryLike,
   type QueryMeta,
   type QuerySpec,
-  type RefetchTrigger,
   type StaleWindow,
 } from "../../pure/types";
 import type { ClockTimerHandle } from "../drivers";
@@ -27,29 +26,25 @@ import type { TaskRunner } from "../runner";
 import { DEFAULT_GC_TIME_MS, defaultEnv, isEnv, notifyEach, type CacheRuntimeEnv } from "./shared";
 
 export interface QueryWatcherRef {
-  readonly staleTime: StaleWindow<unknown, unknown> | undefined;
   readonly gcTime: number | undefined;
-  readonly refetchOnFocus: RefetchTrigger | undefined;
-  readonly refetchOnReconnect: RefetchTrigger | undefined;
   isEnabled?(): boolean;
   onEntryUpdate(action: QueryAction<unknown, unknown>): void;
-  onEntryDestroy(): void;
-  triggerRefetchFromSignal(trigger: RefetchTrigger | undefined, forceType: "focus" | "reconnect"): void;
+  onSignal(type: "focus" | "reconnect"): void;
 }
 
-const FALLBACK_CLIENT: QueryClientLike = {
-  getQueryData: () => undefined,
-  setQueryData: (_k, u) => (typeof u === "function" ? undefined : u),
-  getQueryState: () => undefined,
-  invalidateQueries: async () => undefined,
-  refetchQueries: async () => undefined,
-  cancelQueries: async () => undefined,
-  removeQueries: () => undefined,
-  resetQueries: async () => undefined,
-  isFetching: () => 0,
-  isMutating: () => 0,
-  clear: () => undefined,
-};
+interface CacheHub {
+  env: CacheRuntimeEnv;
+  client: QueryClientLike;
+  readonly active: Set<QueryEntry<unknown, unknown>>;
+  fetching: number;
+  readonly gcDeadlines: Map<QueryEntry<unknown, unknown>, number>;
+  clearTimer(): void;
+  sweep(): void;
+  scheduleGc(entry: QueryEntry<unknown, unknown>, delayMs: number): void;
+  cancelGc(entry: QueryEntry<unknown, unknown>): void;
+}
+
+const cacheHubs = /* @__PURE__ */ new WeakMap<QueryCache, CacheHub>();
 
 export interface FetchStrategy<
   TData = unknown,
@@ -90,16 +85,19 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   readonly queryKey: TQueryKey;
   readonly queryHash: string;
   readonly #cache: QueryCache;
-  #env: CacheRuntimeEnv;
+  readonly #hub: CacheHub;
   #state: QueryEntryState<TData, TError>;
-  #opts: QueryEntryOptions<TData, TError, TQueryKey>;
+  #options: QueryEntryOptions<TData, TError, TQueryKey>;
   readonly #watchers = new Set<QueryWatcherRef>();
-  #runner: TaskRunner<TData> | undefined;
-  #abort: ReturnType<typeof createDemandAbortHandle> | undefined;
-  #promise: Promise<TData> | undefined;
-  #preFetch: QueryEntryState<TData, TError> | undefined;
-  #gcMs = DEFAULT_GC_TIME_MS;
-  #hasGc = false;
+  #run:
+    | {
+        readonly runner: TaskRunner<TData>;
+        readonly abort: ReturnType<typeof createDemandAbortHandle>;
+        promise: Promise<TData> | undefined;
+        readonly prevState: QueryEntryState<TData, TError>;
+      }
+    | undefined;
+  #gcTimeMs: number | undefined;
   #counted = false;
   #active = false;
 
@@ -109,15 +107,16 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
       | {
           readonly client: QueryClientLike & {
             getQueryCache(): QueryCache;
-            getRuntimeEnv(): CacheRuntimeEnv;
-            defaultQueryOptions?<TFn, TErr, TD, TK extends QueryKey>(options: QuerySpec<TFn, TErr, TD, TK>): QuerySpec<TFn, TErr, TD, TK>;
+            defaultQueryOptions?<TFn, TErr, TD, TK extends QueryKey>(
+              options: QuerySpec<TFn, TErr, TD, TK>,
+            ): QuerySpec<TFn, TErr, TD, TK>;
           };
           readonly queryKey: TQueryKey;
           readonly queryHash: string;
           readonly options?: QueryEntryOptions<TData, TError, TQueryKey> | undefined;
           readonly state?: QueryEntryState<TData, TError> | undefined;
         },
-    env?: CacheRuntimeEnv,
+    _env?: CacheRuntimeEnv,
     options?: QueryEntryOptions<TData, TError, TQueryKey>,
     queryHash?: string,
     seededState?: QueryEntryState<TData, TError>,
@@ -126,61 +125,47 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
     let seeded: QueryEntryState<TData, TError> | undefined;
     if (cacheOrConfig instanceof QueryCache) {
       this.#cache = cacheOrConfig;
-      if (env === undefined || options === undefined || queryHash === undefined) {
-        throw new TypeError("QueryEntry requires cache, environment, options, and queryHash");
-      }
-      this.#env = env;
-      this.queryHash = queryHash;
-      nextOptions = options;
+      this.queryHash = queryHash!;
+      nextOptions = options!;
       seeded = seededState;
     } else {
-      const client = cacheOrConfig.client;
-      this.#cache = client.getQueryCache();
-      this.#env = client.getRuntimeEnv();
+      const c = cacheOrConfig.client;
+      this.#cache = c.getQueryCache();
       this.queryHash = cacheOrConfig.queryHash;
-      const explicit = cacheOrConfig.options as
-        | (QuerySpec<unknown, unknown, unknown, QueryKey> & { readonly queryKey: QueryKey })
-        | undefined;
-      nextOptions = (explicit ?? { queryKey: cacheOrConfig.queryKey }) as QueryEntryOptions<TData, TError, TQueryKey>;
-      if (client.defaultQueryOptions !== undefined) {
-        nextOptions = client.defaultQueryOptions(nextOptions as QuerySpec<unknown, unknown, unknown, QueryKey>) as QueryEntryOptions<
-          TData,
-          TError,
-          TQueryKey
-        >;
-      }
+      const base = (cacheOrConfig.options ?? { queryKey: cacheOrConfig.queryKey }) as QueryEntryOptions<TData, TError, TQueryKey>;
+      nextOptions = c.defaultQueryOptions
+        ? (c.defaultQueryOptions(base as QuerySpec<unknown, unknown, unknown, QueryKey>) as QueryEntryOptions<TData, TError, TQueryKey>)
+        : base;
       seeded = cacheOrConfig.state;
     }
+    this.#hub = cacheHubs.get(this.#cache)!;
     this.queryKey = nextOptions.queryKey;
-    this.#opts = nextOptions;
+    this.#options = nextOptions;
+    this.#gcTimeMs = nextOptions.gcTime;
     this.#state = seeded ?? this.#buildInitialState();
-    if (typeof nextOptions.gcTime === "number") {
-      this.#gcMs = nextOptions.gcTime;
-      this.#hasGc = true;
-    }
-    this.#syncFetchCount();
+    this.#sync();
     this.scheduleGc();
   }
 
+  #now() {
+    return this.#hub.env.clock.now();
+  }
+
   #buildInitialState(): QueryEntryState<TData, TError> {
+    const opts = this.#options;
     const seed =
-      typeof this.#opts.initialData === "function"
-        ? (this.#opts.initialData as () => TData | undefined)()
-        : this.#opts.initialData;
+      typeof opts.initialData === "function"
+        ? (opts.initialData as () => TData | undefined)()
+        : opts.initialData;
     const at =
       seed === undefined
         ? undefined
-        : typeof this.#opts.initialDataUpdatedAt === "function"
-          ? this.#opts.initialDataUpdatedAt()
-          : this.#opts.initialDataUpdatedAt ?? this.#env.clock.now();
+        : typeof opts.initialDataUpdatedAt === "function"
+          ? opts.initialDataUpdatedAt()
+          : opts.initialDataUpdatedAt ?? this.#now();
     return initialQueryState<TData, TError>(
       seed === undefined ? undefined : { data: seed, dataUpdatedAt: at, status: "success" },
     );
-  }
-
-  /** Updates runtime environment reference when a standalone cache attaches to a client. */
-  setRuntimeEnv(env: CacheRuntimeEnv): void {
-    this.#env = env;
   }
 
   get state(): QueryEntryState<TData, TError> {
@@ -188,169 +173,124 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
   }
 
   get options(): QuerySpec<TData, TError, unknown, QueryKey> {
-    return this.#opts;
+    return this.#options;
   }
 
   get meta(): QueryMeta | undefined {
-    return this.#opts.meta;
+    return this.#options.meta;
   }
 
   get staleTime(): StaleWindow<unknown, unknown> | undefined {
-    return this.#opts.staleTime as StaleWindow<unknown, unknown> | undefined;
+    return this.#options.staleTime as StaleWindow<unknown, unknown> | undefined;
   }
 
-  get watcherCount(): number {
+  get observerCount() {
     return this.#watchers.size;
   }
 
-  get observerCount(): number {
+  getObserversCount() {
     return this.#watchers.size;
   }
 
-  getObserversCount(): number {
-    return this.#watchers.size;
-  }
-
-  /** Alias of `addWatcher` matching TanStack's `Query.addObserver` surface. */
-  addObserver(observer: QueryWatcherRef): void {
-    this.addWatcher(observer);
-  }
-
-  /** Alias of `removeWatcher` matching TanStack's `Query.removeObserver` surface. */
-  removeObserver(observer: QueryWatcherRef): void {
-    this.removeWatcher(observer);
-  }
-
-  isActive(): boolean {
+  isActive() {
     for (const w of this.#watchers) {
-      if (w.isEnabled === undefined || w.isEnabled()) return true;
+      if (!w.isEnabled || w.isEnabled()) return true;
     }
     return false;
   }
 
-  isDisabled(): boolean {
+  isDisabled() {
     return this.#watchers.size > 0 && !this.isActive();
   }
 
-  #syncFetchCount(forceFalse = false): void {
-    const fetching = !forceFalse && this.#state.fetchPhase === "fetching";
-    if (fetching === this.#counted) return;
-    this.#counted = fetching;
-    this.#cache.adjustFetchingCount(fetching ? 1 : -1);
-  }
-
-  #syncActive(destroyed = false): void {
-    const active = !destroyed && (this.#watchers.size > 0 || this.#state.fetchPhase !== "idle");
-    if (active === this.#active) return;
-    this.#active = active;
-    const erased = this as unknown as QueryEntry<unknown, unknown>;
-    if (active) this.#cache.markActive(erased);
-    else this.#cache.markInactive(erased);
+  #sync(off = false) {
+    const fetching = !off && this.#state.fetchPhase === "fetching";
+    if (fetching !== this.#counted) {
+      this.#counted = fetching;
+      this.#hub.fetching += fetching ? 1 : -1;
+    }
+    const active = !off && (this.#watchers.size > 0 || this.#state.fetchPhase !== "idle");
+    if (active !== this.#active) {
+      this.#active = active;
+      const erased = this as unknown as QueryEntry<unknown, unknown>;
+      if (active) this.#hub.active.add(erased);
+      else this.#hub.active.delete(erased);
+    }
   }
 
   get promise(): Promise<TData> | undefined {
-    return this.#promise;
+    return this.#run?.promise;
   }
 
-  setOptions(options: QueryEntryOptions<TData, TError, TQueryKey>): void {
-    const prev = this.#opts;
-    if (options === prev) return;
-    const prevRecord = prev as unknown as Record<string, unknown>;
-    const nextRecord = options as unknown as Record<string, unknown>;
-    let prevCount = 0;
-    for (const k in prevRecord) {
-      if (Object.hasOwn(prevRecord, k)) prevCount += 1;
-    }
-    let nextCount = 0;
-    let same = true;
-    for (const k in nextRecord) {
-      if (!Object.hasOwn(nextRecord, k)) continue;
-      nextCount += 1;
-      if (same && (!Object.hasOwn(prevRecord, k) || !Object.is(prevRecord[k], nextRecord[k]))) {
-        same = false;
-      }
-    }
-    if (same && prevCount === nextCount) return;
-    this.#opts = { ...prev, ...options };
+  setOptions(options: QueryEntryOptions<TData, TError, TQueryKey>) {
+    if (shallowEqualRecord(this.#options, options)) return;
+    this.#options = { ...this.#options, ...options };
     this.updateGcTime(options.gcTime);
   }
 
-  updateGcTime(newGcTime: number | undefined): void {
-    if (newGcTime === undefined) return;
-    this.#gcMs = this.#hasGc ? Math.max(this.#gcMs, newGcTime) : newGcTime;
-    this.#hasGc = true;
-  }
-
-  #clearGc(): void {
-    this.#cache.cancelEntryGc(this as unknown as QueryEntry<unknown, unknown>);
-  }
-
-  scheduleGc(): void {
-    if (this.#watchers.size > 0 || !Number.isFinite(this.#gcMs) || this.#env.clock.isServer) {
-      this.#clearGc();
-      return;
+  updateGcTime(newGcTime: number | undefined) {
+    if (newGcTime !== undefined) {
+      this.#gcTimeMs = this.#gcTimeMs === undefined ? newGcTime : Math.max(this.#gcTimeMs, newGcTime);
     }
-    this.#cache.scheduleEntryGc(this as unknown as QueryEntry<unknown, unknown>, this.#gcMs);
   }
 
-  addWatcher(watcher: QueryWatcherRef): void {
-    if (this.#watchers.has(watcher)) return;
-    this.#watchers.add(watcher);
-    this.#syncActive();
-    this.#clearGc();
-    this.updateGcTime(watcher.gcTime);
+  scheduleGc() {
+    const erased = this as unknown as QueryEntry<unknown, unknown>;
+    if (this.#watchers.size > 0) this.#hub.cancelGc(erased);
+    else this.#hub.scheduleGc(erased, this.#gcTimeMs ?? DEFAULT_GC_TIME_MS);
+  }
+
+  addObserver(observer: QueryWatcherRef) {
+    if (this.#watchers.has(observer)) return;
+    this.#watchers.add(observer);
+    this.#sync();
+    this.#hub.cancelGc(this as unknown as QueryEntry<unknown, unknown>);
+    this.updateGcTime(observer.gcTime);
     this.#cache.emit({ type: "observerAdded", query: this as unknown as QueryEntry<unknown, unknown> });
   }
 
-  removeWatcher(watcher: QueryWatcherRef): void {
-    if (!this.#watchers.delete(watcher)) return;
-    this.#syncActive();
+  removeObserver(observer: QueryWatcherRef) {
+    if (!this.#watchers.delete(observer)) return;
+    this.#sync();
     this.#cache.emit({ type: "observerRemoved", query: this as unknown as QueryEntry<unknown, unknown> });
     if (this.#watchers.size === 0) {
-      if (this.#runner && this.#abort?.wasConsumed()) {
-        this.cancel({ silent: true, revert: true });
-      }
+      if (this.#run?.abort.wasConsumed()) this.cancel({ silent: true, revert: true });
       this.scheduleGc();
     }
   }
 
   isStale(staleTime?: StaleWindow<TData, TError>): boolean {
-    return isEntryStale(
-      this.#state,
-      staleTime ?? this.#opts.staleTime,
-      this.#env.clock.now(),
-      this,
-    );
+    return isEntryStale(this.#state, staleTime ?? this.#options.staleTime, this.#now(), this);
   }
 
   isStaleByTime(staleTime = 0): boolean {
-    return isEntryStale(this.#state, staleTime, this.#env.clock.now(), this);
+    return this.isStale(staleTime);
   }
 
-  #notifyUpdated(action: QueryAction<TData, TError>): void {
-    if (this.#watchers.size === 0 && !this.#cache.hasListeners()) return;
-    const erased = action as QueryAction<unknown, unknown>;
-    this.#env.scheduler.batch(() => {
-      notifyEach(this.#watchers, (w) => w.onEntryUpdate(erased));
-      this.#cache.emit({
-        type: "updated",
-        query: this as unknown as QueryEntry<unknown, unknown>,
-        action: erased,
+  #commitSync(action?: QueryAction<TData, TError>) {
+    this.#sync();
+    if (action !== undefined && (this.#watchers.size > 0 || this.#cache.hasListeners())) {
+      const erased = action as QueryAction<unknown, unknown>;
+      this.#hub.env.scheduler.batch(() => {
+        notifyEach(this.#watchers, (w) => w.onEntryUpdate(erased));
+        this.#cache.emit({
+          type: "updated",
+          query: this as unknown as QueryEntry<unknown, unknown>,
+          action: erased,
+        });
       });
-    });
-  }
-
-  #dispatch(action: QueryAction<TData, TError>): void {
-    this.#state = reduceQueryState(this.#state, action);
-    this.#syncFetchCount();
-    this.#syncActive();
-    this.#notifyUpdated(action);
-    if (action.type !== "fail" && action.type !== "invalidate" && action.type !== "setData") {
-      this.#env.onActivity?.();
+    }
+    if (action === undefined || (action.type !== "fail" && action.type !== "invalidate" && action.type !== "setData")) {
+      this.#hub.env.onActivity?.();
     }
   }
 
-  setState(next: Partial<QueryEntryState<TData, TError>>): void {
+  #dispatch(action: QueryAction<TData, TError>) {
+    this.#state = reduceQueryState(this.#state, action);
+    this.#commitSync(action);
+  }
+
+  setState(next: Partial<QueryEntryState<TData, TError>>) {
     const fetchPhase = next.fetchStatus ?? next.fetchPhase ?? this.#state.fetchPhase;
     const invalidated = next.isInvalidated ?? next.invalidated ?? this.#state.invalidated;
     this.#state = {
@@ -361,9 +301,7 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
       invalidated,
       isInvalidated: invalidated,
     };
-    this.#syncFetchCount();
-    this.#syncActive();
-    this.#notifyUpdated({
+    this.#commitSync({
       type: "setData",
       data: this.#state.data as TData,
       updatedAt: this.#state.dataUpdatedAt,
@@ -375,244 +313,167 @@ export class QueryEntry<TData = unknown, TError = Error, TQueryKey extends Query
     this.#dispatch({
       type: "setData",
       data: newData,
-      updatedAt: updatedAt ?? this.#env.clock.now(),
-      structuralSharing: this.#opts.structuralSharing ?? true,
+      updatedAt: updatedAt ?? this.#now(),
+      structuralSharing: this.#options.structuralSharing ?? true,
     });
     return this.#state.data as TData;
   }
 
-  invalidate(): void {
-    if (!this.#state.invalidated) {
-      this.#dispatch({ type: "invalidate" });
-    }
+  invalidate() {
+    if (!this.#state.invalidated) this.#dispatch({ type: "invalidate" });
   }
 
-  reset(): void {
+  reset() {
     this.cancel({ silent: true });
-    this.#preFetch = undefined;
-    const seeded = this.#buildInitialState();
-    if (seeded.data !== undefined) {
-      this.#state = seeded;
-      this.#syncFetchCount();
-      this.#syncActive();
-      this.#notifyUpdated({ type: "reset" });
-      this.#env.onActivity?.();
-    } else {
-      this.#dispatch({ type: "reset" });
-    }
+    this.#state = this.#buildInitialState();
+    this.#commitSync({ type: "reset" });
     this.scheduleGc();
   }
 
-  cancel(options?: CancelOptions): void {
-    const runner = this.#runner;
-    if (!runner) return;
-    const prev = this.#preFetch;
-    this.#abort?.abort();
-    this.#runner = undefined;
-    this.#abort = undefined;
-    this.#promise = undefined;
-    this.#preFetch = undefined;
-    runner.cancel(options);
-    if (!options?.silent) {
-      this.#dispatch(options?.revert && prev ? { type: "cancel", revert: prev } : { type: "cancel" });
-    } else {
-      this.#state = options?.revert && prev ? prev : reduceQueryState(this.#state, { type: "cancel" });
-      this.#syncFetchCount();
-      this.#syncActive();
-      this.#env.onActivity?.();
-    }
+  cancel(options?: CancelOptions) {
+    const run = this.#run;
+    if (!run) return;
+    run.abort.abort();
+    this.#run = undefined;
+    run.runner.cancel(options);
+    const action: QueryAction<TData, TError> = options?.revert ? { type: "cancel", revert: run.prevState } : { type: "cancel" };
+    this.#state = reduceQueryState(this.#state, action);
+    this.#commitSync(options?.silent ? undefined : action);
     this.scheduleGc();
   }
 
-  continueFetch(): void {
-    if (this.#runner && this.#state.fetchPhase === "paused") {
-      void this.#runner.continue();
+  onFocus() {
+    notifyEach(this.#watchers, (w) => w.onSignal("focus"));
+  }
+
+  onOnline() {
+    if (this.#run && this.#state.fetchPhase === "paused") {
+      void this.#run.runner.continue();
     }
+    notifyEach(this.#watchers, (w) => w.onSignal("reconnect"));
   }
 
-  onFocus(): void {
-    notifyEach(this.#watchers, (w) => w.triggerRefetchFromSignal(w.refetchOnFocus, "focus"));
-  }
-
-  onReconnect(): void {
-    this.continueFetch();
-    notifyEach(this.#watchers, (w) => w.triggerRefetchFromSignal(w.refetchOnReconnect, "reconnect"));
-  }
-
-  /** Alias of `onReconnect` matching TanStack's `Query.onOnline` name. */
-  onOnline(): void {
-    this.onReconnect();
-  }
-
-  destroy(): void {
-    this.#clearGc();
+  destroy() {
+    this.#hub.cancelGc(this as unknown as QueryEntry<unknown, unknown>);
     this.cancel({ silent: true });
-    this.#syncFetchCount(true);
-    this.#syncActive(true);
-    notifyEach(this.#watchers, (w) => w.onEntryDestroy());
+    this.#sync(true);
     this.#watchers.clear();
   }
 
-  fetch(
-    options?: QueryEntryOptions<TData, TError, TQueryKey>,
-    fetchOptions?: FetchCallOptions,
-  ): Promise<TData> {
+  fetch(options?: QueryEntryOptions<TData, TError, TQueryKey>, fetchOptions?: FetchCallOptions): Promise<TData> {
     if (options) this.setOptions(options);
 
-    if (this.#state.fetchPhase !== "idle" && this.#promise !== undefined) {
-      const cancelRefetch = fetchOptions?.cancelRefetch ?? true;
-      if (this.#state.data === undefined || !cancelRefetch) {
-        if (this.#state.fetchPhase === "paused" && this.#runner?.canStart()) {
-          void this.#runner.continue();
-        }
-        return this.#promise;
+    if (this.#state.fetchPhase !== "idle" && this.#run?.promise !== undefined) {
+      if (this.#state.data === undefined || !(fetchOptions?.cancelRefetch ?? true)) {
+        if (this.#state.fetchPhase === "paused" && this.#run.runner.canStart()) void this.#run.runner.continue();
+        return this.#run.promise;
       }
       this.cancel({ silent: true, revert: true });
     }
 
-    const queryFn = this.#opts.queryFn;
-    if (
-      (queryFn === undefined || queryFn === skipToken) &&
-      this.#opts.fetchStrategy?.onFetch === undefined
-    ) {
-      return Promise.reject(new Error(`Missing queryFn for ${this.queryHash}`));
+    const opts = this.#options;
+    const hub = this.#hub;
+    const queryFn = opts.queryFn;
+    const behavior = opts.fetchStrategy?.onFetch !== undefined ? opts.fetchStrategy : opts.behavior;
+    const missingFn = () => new Error(`Missing queryFn: ${this.queryHash}`);
+    if ((queryFn === undefined || queryFn === skipToken) && behavior?.onFetch === undefined) {
+      return Promise.reject(missingFn());
     }
 
     const abortHandle = createDemandAbortHandle();
-    this.#abort = abortHandle;
-    this.#preFetch = this.#state;
-    const clientRef = this.#cache.getClient();
-
-    const context: QueryFnContext<TQueryKey> = {
+    const prevState = this.#state;
+    const meta = fetchOptions?.meta ?? opts.meta;
+    const signalOf = () => abortHandle.consumeAwareTarget.signal;
+    const context = {
       queryKey: this.queryKey,
-      meta: fetchOptions?.meta ?? this.#opts.meta,
-      client: clientRef,
-      get signal(): AbortSignal {
-        return abortHandle.consumeAwareTarget.signal;
+      meta,
+      client: hub.client,
+      get signal() {
+        return signalOf();
       },
-      commitChunk: (chunkData: unknown): void => {
-        if (this.#abort !== abortHandle) return;
-        const action: QueryAction<TData, TError> = {
-          type: "setData",
-          data: chunkData as TData,
-          updatedAt: this.#env.clock.now(),
-          structuralSharing: false,
-        };
-        this.#state = reduceQueryState(this.#state, action);
-        this.#notifyUpdated(action);
+      commitChunk: (data: unknown) => {
+        if (this.#run?.abort === abortHandle) {
+          this.#dispatch({ type: "setData", data: data as TData, updatedAt: this.#now(), structuralSharing: false });
+        }
       },
-    };
+    } as QueryFnContext<TQueryKey>;
 
     const executeQueryFn = (): TData | Promise<TData> => {
-      if (queryFn === undefined || queryFn === skipToken) {
-        throw new Error(`Missing queryFn for ${this.queryHash}`);
-      }
-      if (this.#opts.persister !== undefined) {
-        return this.#opts.persister(queryFn, context, this);
-      }
-      return queryFn(context);
+      if (queryFn === undefined || queryFn === skipToken) throw missingFn();
+      return opts.persister ? opts.persister(queryFn, context, this) : queryFn(context);
     };
 
-    const internalBehavior = this.#opts.fetchStrategy;
-    const optionBehavior = this.#opts.behavior;
-    const direction = fetchOptions?.direction;
     const runCore = (): TData | Promise<TData> => {
-      if (internalBehavior?.onFetch !== undefined) {
-        return internalBehavior.onFetch({
-          state: this.#state,
-          query: this,
-          client: clientRef,
-          fetchFn: executeQueryFn,
-          setData: (d) => {
-            this.setData(d);
-          },
-          get signal() {
-            return abortHandle.consumeAwareTarget.signal;
-          },
-          isAborted: abortHandle.isAborted,
-          direction,
-        });
-      }
-      if (optionBehavior?.onFetch !== undefined) {
-        const behaviorContext: QueryBehaviorContext = {
-          fetchFn: executeQueryFn,
-          queryKey: this.queryKey,
-          state: this.#state as QueryEntryState<unknown, Error>,
-          query: this as unknown as QueryLike<unknown, Error, QueryKey>,
-          client: clientRef,
-          get signal() {
-            return abortHandle.consumeAwareTarget.signal;
-          },
-          meta: context.meta,
-          options: this.#opts as QuerySpec<unknown, Error, unknown, QueryKey>,
-          direction,
-          setData: (d) => {
-            this.setData(d as TData);
-          },
-        };
-        return optionBehavior.onFetch(behaviorContext) as TData | Promise<TData>;
-      }
-      return executeQueryFn();
+      if (behavior?.onFetch === undefined) return executeQueryFn();
+      const behaviorContext = Object.assign(Object.create(context) as QueryFnContext<TQueryKey>, {
+        state: this.#state,
+        query: this as unknown as QueryLike<unknown, Error, QueryKey>,
+        fetchFn: executeQueryFn,
+        setData: (d: unknown) => {
+          this.setData(d as TData);
+        },
+        isAborted: abortHandle.isAborted,
+        direction: fetchOptions?.direction,
+        options: opts as QuerySpec<unknown, Error, unknown, QueryKey>,
+      });
+      return (behavior.onFetch as (ctx: typeof behaviorContext) => TData | Promise<TData>)(behaviorContext);
     };
 
+    const ifCur = (action: QueryAction<TData, TError>) => {
+      if (this.#run?.runner === runner) this.#dispatch(action);
+    };
     const runner = createTaskRunner<TData, TError>({
       fn: runCore,
-      clock: this.#env.clock,
-      online: this.#env.online,
-      focus: this.#env.focus,
-      ...(this.#opts.networkMode !== undefined ? { networkMode: this.#opts.networkMode } : {}),
-      ...(this.#opts.retry !== undefined ? { retry: this.#opts.retry } : {}),
-      ...(this.#opts.retryDelay !== undefined ? { retryDelay: this.#opts.retryDelay } : {}),
-      onFail: (_count, error) => {
-        if (this.#runner === runner) this.#dispatch({ type: "fail", error });
-      },
-      onPause: () => {
-        if (this.#runner === runner) this.#dispatch({ type: "pause" });
-      },
-      onContinue: () => {
-        if (this.#runner === runner) this.#dispatch({ type: "continue" });
-      },
+      clock: hub.env.clock,
+      online: hub.env.online,
+      networkMode: opts.networkMode,
+      retry: opts.retry,
+      retryDelay: opts.retryDelay,
+      onFail: (_count, error) => ifCur({ type: "fail", error }),
+      onPause: () => ifCur({ type: "pause" }),
+      onContinue: () => ifCur({ type: "continue" }),
     });
 
-    this.#runner = runner;
-    const structuralSharing = this.#opts.structuralSharing ?? true;
-    const promise = runner
-      .promise
+    const run = { runner, abort: abortHandle, promise: undefined as Promise<TData> | undefined, prevState };
+    this.#run = run;
+    const cfg = this.#cache.config;
+    const promise = runner.promise
       .then((data) => {
-        if (this.#runner === runner) {
-          this.#runner = undefined;
-          this.#abort = undefined;
-          this.#promise = undefined;
-          this.#preFetch = undefined;
-          this.#dispatch({ type: "success", data, updatedAt: this.#env.clock.now(), structuralSharing });
-          this.#cache.notifySuccess(data, this as unknown as QueryEntry<unknown, Error>);
+        if (this.#run === run) {
+          this.#run = undefined;
+          this.#dispatch({
+            type: "success",
+            data,
+            updatedAt: this.#now(),
+            structuralSharing: opts.structuralSharing ?? true,
+          });
+          cfg.onSuccess?.(data, this as unknown as QueryEntry<unknown, Error>);
+          cfg.onSettled?.(data, null, this as unknown as QueryEntry<unknown, Error>);
           this.scheduleGc();
         }
         return data;
       })
       .catch((error) => {
-        if (this.#runner === runner) {
-          this.#runner = undefined;
-          this.#abort = undefined;
-          this.#promise = undefined;
+        if (this.#run === run) {
+          this.#run = undefined;
           if (isTaskCancelled(error)) {
             if (!error.silent) {
-              this.#dispatch(error.revert && this.#preFetch ? { type: "cancel", revert: this.#preFetch } : { type: "cancel" });
+              this.#dispatch(error.revert ? { type: "cancel", revert: run.prevState } : { type: "cancel" });
             }
           } else {
-            this.#dispatch({ type: "error", error: error as TError, updatedAt: this.#env.clock.now() });
-            this.#cache.notifyError(error as Error, this as unknown as QueryEntry<unknown, Error>);
+            this.#dispatch({ type: "error", error: error as TError, updatedAt: this.#now() });
+            cfg.onError?.(error as Error, this as unknown as QueryEntry<unknown, Error>);
+            cfg.onSettled?.(undefined, error as Error, this as unknown as QueryEntry<unknown, Error>);
           }
-          this.#preFetch = undefined;
           this.scheduleGc();
         }
         throw error;
       });
 
-    this.#promise = promise;
+    run.promise = promise;
     void promise.catch(() => undefined);
     // Watchers read the in-flight promise while applying the fetch state update.
-    this.#dispatch({ type: "fetch", meta: fetchOptions?.meta ?? this.#opts.meta ?? null });
+    this.#dispatch({ type: "fetch", meta: meta ?? null });
     runner.start();
     return promise;
   }
@@ -632,163 +493,118 @@ export class QueryCache {
   readonly config: QueryCacheConfig;
   readonly #entries = new Map<string, QueryEntry<unknown, unknown>>();
   readonly #byRoot = new Map<string, Set<QueryEntry<unknown, unknown>>>();
-  readonly #active = new Set<QueryEntry<unknown, unknown>>();
   readonly #listeners = new Set<(event: QueryCacheEvent) => void>();
-  readonly #gcDeadlines = new Map<QueryEntry<unknown, unknown>, number>();
-  #gcTimer: ClockTimerHandle | undefined;
-  #nextGcAt = Infinity;
-  #env: CacheRuntimeEnv;
-  #client: QueryClientLike = FALLBACK_CLIENT;
-  #fetchingCount = 0;
+  readonly #hub: CacheHub;
 
   constructor(configOrEnv: QueryCacheConfig | CacheRuntimeEnv = {}, envOverride?: CacheRuntimeEnv) {
+    let initEnv: CacheRuntimeEnv;
     if (isEnv(configOrEnv)) {
       this.config = {};
-      this.#env = configOrEnv;
+      initEnv = configOrEnv;
     } else {
       this.config = configOrEnv;
-      this.#env = envOverride ?? defaultEnv();
+      initEnv = envOverride ?? defaultEnv();
     }
-  }
-
-  #armGc(now: number, at: number): void {
-    this.#gcTimer?.cancel();
-    this.#nextGcAt = at;
-    this.#gcTimer = this.#env.clock.setTimeout(() => this.#sweepGc(), Math.max(0, at - now));
-  }
-
-  #sweepGc(): void {
-    this.#gcTimer = undefined;
-    this.#nextGcAt = Infinity;
-    const now = this.#env.clock.now();
-    const due: QueryEntry<unknown, unknown>[] = [];
-    let earliest = Infinity;
-    for (const [entry, deadline] of this.#gcDeadlines) {
-      if (deadline <= now) due.push(entry);
-      else if (deadline < earliest) earliest = deadline;
-    }
-    for (let i = 0; i < due.length; i += 1) {
-      const entry = due[i]!;
-      this.#gcDeadlines.delete(entry);
-      if (entry.watcherCount === 0 && entry.state.fetchPhase === "idle") {
-        this.remove(entry);
+    let gcTimer: ClockTimerHandle | undefined;
+    let nextGcAt = Infinity;
+    const clearTimer = () => {
+      gcTimer?.cancel();
+      gcTimer = undefined;
+      nextGcAt = Infinity;
+    };
+    const arm = (now: number, at: number) => {
+      gcTimer?.cancel();
+      nextGcAt = at;
+      gcTimer = hub.env.clock.setTimeout(sweep, Math.max(0, at - now));
+    };
+    const sweep = () => {
+      clearTimer();
+      if (hub.gcDeadlines.size === 0 || hub.env.clock.isServer) return;
+      const now = hub.env.clock.now();
+      let earliest = Infinity;
+      for (const [entry, deadline] of hub.gcDeadlines) {
+        if (deadline <= now) {
+          hub.gcDeadlines.delete(entry);
+          if (entry.observerCount === 0 && entry.state.fetchPhase === "idle") {
+            this.remove(entry);
+          }
+        } else if (deadline < earliest) {
+          earliest = deadline;
+        }
       }
-    }
-    if (this.#gcDeadlines.size > 0 && earliest < Infinity && !this.#env.clock.isServer) {
-      this.#armGc(this.#env.clock.now(), earliest);
-    }
-  }
-
-  scheduleEntryGc(entry: QueryEntry<unknown, unknown>, delayMs: number): void {
-    if (!Number.isFinite(delayMs) || this.#env.clock.isServer) {
-      this.cancelEntryGc(entry);
-      return;
-    }
-    const now = this.#env.clock.now();
-    const at = now + Math.max(0, delayMs);
-    this.#gcDeadlines.set(entry, at);
-    if (this.#gcTimer === undefined || at < this.#nextGcAt) {
-      this.#armGc(now, at);
-    }
-  }
-
-  cancelEntryGc(entry: QueryEntry<unknown, unknown>): void {
-    if (!this.#gcDeadlines.delete(entry)) return;
-    if (this.#gcDeadlines.size === 0 && this.#gcTimer !== undefined) {
-      this.#gcTimer.cancel();
-      this.#gcTimer = undefined;
-      this.#nextGcAt = Infinity;
-    }
+      if (earliest < Infinity) arm(now, earliest);
+    };
+    const hub: CacheHub = {
+      env: initEnv,
+      client: undefined as unknown as QueryClientLike,
+      active: new Set(),
+      fetching: 0,
+      gcDeadlines: new Map(),
+      clearTimer,
+      sweep,
+      scheduleGc: (entry, delayMs) => {
+        if (!Number.isFinite(delayMs) || hub.env.clock.isServer) {
+          hub.cancelGc(entry);
+          return;
+        }
+        const now = hub.env.clock.now();
+        const at = now + Math.max(0, delayMs);
+        hub.gcDeadlines.set(entry, at);
+        if (at < nextGcAt) arm(now, at);
+      },
+      cancelGc: (entry) => {
+        if (hub.gcDeadlines.delete(entry) && hub.gcDeadlines.size === 0) clearTimer();
+      },
+    };
+    this.#hub = hub;
+    cacheHubs.set(this, hub);
   }
 
   /** Attaches the owning `QueryClient` runtime environment and client handle. */
-  bindRuntime(env: CacheRuntimeEnv, client: QueryClientLike): void {
-    this.#gcTimer?.cancel();
-    this.#gcTimer = undefined;
-    this.#nextGcAt = Infinity;
-    this.#env = env;
-    this.#client = client;
-    for (const entry of this.#entries.values()) entry.setRuntimeEnv(env);
-    if (this.#gcDeadlines.size > 0 && !env.clock.isServer) {
-      let earliest = Infinity;
-      for (const deadline of this.#gcDeadlines.values()) {
-        if (deadline < earliest) earliest = deadline;
-      }
-      if (earliest < Infinity) this.#armGc(env.clock.now(), earliest);
-    }
+  bindRuntime(env: CacheRuntimeEnv, client: QueryClientLike) {
+    this.#hub.env = env;
+    this.#hub.client = client;
+    this.#hub.sweep();
   }
 
-  getClient(): QueryClientLike {
-    return this.#client;
+  get fetchingCount() {
+    return this.#hub.fetching;
   }
 
-  get fetchingCount(): number {
-    return this.#fetchingCount;
-  }
-
-  hasListeners(): boolean {
+  hasListeners() {
     return this.#listeners.size > 0;
   }
 
   /** Alias of `emit` matching TanStack's `QueryCache.notify` surface. */
-  notify(event: QueryCacheEvent): void {
+  notify(event: QueryCacheEvent) {
     this.emit(event);
   }
 
   /** Subscribable hook invoked when a listener subscribes. */
-  protected onSubscribe(): void {}
+  protected onSubscribe() {}
 
   /** Subscribable hook invoked when a listener unsubscribes. */
-  protected onUnsubscribe(): void {}
+  protected onUnsubscribe() {}
 
-  adjustFetchingCount(delta: number): void {
-    this.#fetchingCount += delta;
-  }
-
-  markActive(entry: QueryEntry<unknown, unknown>): void {
-    this.#active.add(entry);
-  }
-
-  markInactive(entry: QueryEntry<unknown, unknown>): void {
-    this.#active.delete(entry);
-  }
-
-  notifySuccess(data: unknown, entry: QueryEntry<unknown, Error>): void {
-    this.config.onSuccess?.(data, entry);
-    this.config.onSettled?.(data, null, entry);
-  }
-
-  notifyError(error: Error, entry: QueryEntry<unknown, Error>): void {
-    this.config.onError?.(error, entry);
-    this.config.onSettled?.(undefined, error, entry);
-  }
-
-  #index(entry: QueryEntry<unknown, unknown>): void {
+  #index(entry: QueryEntry<unknown, unknown>, add: boolean) {
     const root = entry.queryKey[0];
     if (typeof root !== "string") return;
     let bucket = this.#byRoot.get(root);
-    if (!bucket) {
-      bucket = new Set();
-      this.#byRoot.set(root, bucket);
+    if (add) {
+      if (!bucket) this.#byRoot.set(root, (bucket = new Set()));
+      bucket.add(entry);
+    } else if (bucket) {
+      bucket.delete(entry);
+      if (bucket.size === 0) this.#byRoot.delete(root);
     }
-    bucket.add(entry);
   }
 
-  #unindex(entry: QueryEntry<unknown, unknown>): void {
-    const root = entry.queryKey[0];
-    if (typeof root !== "string") return;
-    const bucket = this.#byRoot.get(root);
-    if (!bucket) return;
-    bucket.delete(entry);
-    if (bucket.size === 0) this.#byRoot.delete(root);
-  }
-
-  emit(event: QueryCacheEvent): void {
+  emit(event: QueryCacheEvent) {
     if (this.#listeners.size === 0) return;
-    this.#env.scheduler.batch(() => notifyEach(this.#listeners, (l) => notifyManager.wrapNotify(() => l(event))));
+    this.#hub.env.scheduler.batch(() => notifyEach(this.#listeners, (l) => notifyManager.wrapNotify(() => l(event))));
   }
 
-  subscribe(listener: (event: QueryCacheEvent) => void): () => void {
+  subscribe(listener: (event: QueryCacheEvent) => void) {
     this.#listeners.add(listener);
     this.onSubscribe();
     return () => {
@@ -797,7 +613,9 @@ export class QueryCache {
     };
   }
 
-  get<TData = unknown, TError = Error, TQueryKey extends QueryKey = QueryKey>(queryHash: string): QueryEntry<TData, TError, TQueryKey> | undefined {
+  get<TData = unknown, TError = Error, TQueryKey extends QueryKey = QueryKey>(
+    queryHash: string,
+  ): QueryEntry<TData, TError, TQueryKey> | undefined {
     return this.#entries.get(queryHash) as QueryEntry<TData, TError, TQueryKey> | undefined;
   }
 
@@ -817,52 +635,45 @@ export class QueryCache {
       }
       return existing;
     }
-    const created = new QueryEntry<TData, TError, TQueryKey>(this, this.#env, options, queryHash, seededState);
+    const created = new QueryEntry<TData, TError, TQueryKey>(this, undefined, options, queryHash, seededState);
     this.add(created as unknown as QueryEntry<unknown, unknown>);
     return created;
   }
 
-  add(entry: QueryEntry<unknown, unknown>): void {
+  add(entry: QueryEntry<unknown, unknown>) {
     if (this.#entries.has(entry.queryHash)) return;
     this.#entries.set(entry.queryHash, entry);
-    this.#index(entry);
+    this.#index(entry, true);
     this.emit({ type: "added", query: entry });
   }
 
-  remove(entry: QueryEntry<unknown, unknown>): void {
+  remove(entry: QueryEntry<unknown, unknown>) {
     if (this.#entries.get(entry.queryHash) !== entry) return;
-    this.cancelEntryGc(entry);
     entry.destroy();
     this.#entries.delete(entry.queryHash);
-    this.#active.delete(entry);
-    this.#unindex(entry);
+    this.#hub.active.delete(entry);
+    this.#index(entry, false);
     this.emit({ type: "removed", query: entry });
-    this.#env.onActivity?.();
+    this.#hub.env.onActivity?.();
   }
 
-  clear(): void {
-    this.#gcTimer?.cancel();
-    this.#gcTimer = undefined;
-    this.#nextGcAt = Infinity;
-    this.#gcDeadlines.clear();
-    for (const entry of Array.from(this.#entries.values())) this.remove(entry);
-    this.#byRoot.clear();
-    this.#active.clear();
-    this.#fetchingCount = 0;
+  clear() {
+    this.#hub.clearTimer();
+    this.#hub.gcDeadlines.clear();
+    for (const entry of this.#entries.values()) this.remove(entry);
   }
 
-  find(filter?: QueryFilter): QueryEntry<unknown, unknown> | undefined {
+  find(filter?: QueryFilter) {
     return this.#search(filter, true)[0];
   }
 
   findAll(filter?: QueryFilter): readonly QueryEntry<unknown, unknown>[] {
-    if (!filter) return this.getAll();
-    return this.#search(filter, false);
+    return filter ? this.#search(filter, false) : this.getAll();
   }
 
-  #search(filter: QueryFilter | undefined, firstOnly: boolean): QueryEntry<unknown, unknown>[] {
-    const now = this.#env.clock.now();
-    if (filter?.queryKey !== undefined && filter.exact === true) {
+  #search(filter: QueryFilter | undefined, firstOnly: boolean) {
+    const now = this.#hub.env.clock.now();
+    if (filter?.queryKey && filter.exact) {
       const fast = this.#entries.get(serializeKey(filter.queryKey));
       if (fast !== undefined) return matchesQueryFilter(fast, filter, now) ? [fast] : [];
     }
@@ -871,7 +682,7 @@ export class QueryCache {
       rootKey !== undefined
         ? this.#byRoot.get(rootKey)
         : filter?.type === "active"
-          ? this.#active
+          ? this.#hub.active
           : this.#entries.values();
     if (!candidates) return [];
     const out: QueryEntry<unknown, unknown>[] = [];
@@ -884,11 +695,15 @@ export class QueryCache {
     return out;
   }
 
-  onFocus(): void {
-    if (this.#active.size > 0) this.#env.scheduler.batch(() => notifyEach(this.#active, (e) => e.onFocus()));
+  #forActive(fn: (entry: QueryEntry<unknown, unknown>) => void) {
+    if (this.#hub.active.size > 0) this.#hub.env.scheduler.batch(() => notifyEach(this.#hub.active, fn));
   }
 
-  onOnline(): void {
-    if (this.#active.size > 0) this.#env.scheduler.batch(() => notifyEach(this.#active, (e) => e.onReconnect()));
+  onFocus() {
+    this.#forActive((e) => e.onFocus());
+  }
+
+  onOnline() {
+    this.#forActive((e) => e.onOnline());
   }
 }

@@ -23,7 +23,7 @@ interface Rendered {
   control: HTMLInputElement | null;
 }
 
-const rendered = new WeakMap<object, Rendered>();
+const rendered = /* @__PURE__ */ new WeakMap<object, Rendered>();
 
 function renderedOf(api: PrimitiveNumberInputApi): Rendered {
   let found = rendered.get(api);

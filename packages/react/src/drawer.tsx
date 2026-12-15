@@ -65,7 +65,6 @@ import type {
   PrimitiveDrawerSide,
   PrimitiveDrawerState,
 } from "@bevelo/core/primitives/drawer";
-import type { SheetDetent } from "@bevelo/core/foundation/popups";
 import type { SnapPoint } from "@bevelo/core/foundation/popups";
 
 /** An element a drawer drives, and the keyframes it follows. Structural, as the primitive reads it. */
@@ -75,9 +74,7 @@ interface DrawerOutletEntry {
 }
 import { descriptionNodes } from "./describe";
 import { descriptionChannel } from "./slot-content";
-import { Sheet } from "./sheet";
 import { useShortcut, useShortcutHint } from "./shortcuts";
-import type { SheetProps } from "./sheet";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
@@ -229,7 +226,7 @@ interface DrawerSnapHandlers {
 }
 
 /** The snap handlers a mounted Drawer registered with its controller. */
-const drawerSnapHandlers = new WeakMap<object, DrawerSnapHandlers>();
+const drawerSnapHandlers = /* @__PURE__ */ new WeakMap<object, DrawerSnapHandlers>();
 
 /**
  * What connects a drawer to its triggers and outlets. A controller owns one
@@ -246,7 +243,7 @@ function createChannel(): DrawerChannel {
   return { outlets: new Set(), listeners: new Set(), press: undefined };
 }
 
-const drawerChannels = new WeakMap<object, DrawerChannel>();
+const drawerChannels = /* @__PURE__ */ new WeakMap<object, DrawerChannel>();
 
 function channelOf(controller: object): DrawerChannel {
   let channel = drawerChannels.get(controller);
@@ -339,11 +336,11 @@ interface DrawerSheetOptions {
   /** Hands the panel's api to the drawer, so a controller reaches the engine. */
   readonly bindApi: (api: PrimitiveDrawerApi | null) => void;
 }
-const DrawerCompoundContext = createContext<DrawerCompoundScope | null>(null);
+const DrawerCompoundContext = /* @__PURE__ */ createContext<DrawerCompoundScope | null>(null);
 
 /** The mounted panel's primitive instance, so a part inside it renders the primitive's own slot. */
 type DrawerPanelInstance = HeadlessHandle<PrimitiveDrawerOptions, PrimitiveDrawerState, PrimitiveDrawerApi>;
-const DrawerPanelContext = createContext<DrawerPanelInstance | null>(null);
+const DrawerPanelContext = /* @__PURE__ */ createContext<DrawerPanelInstance | null>(null);
 
 function useDrawerScope(part: string): DrawerCompoundScope {
   return requireScope(useContext(DrawerCompoundContext), part, "Drawer");
@@ -396,7 +393,7 @@ function useControllerState(controller: DrawerController<any, any> | undefined):
 }
 
 /** The keys of the trigger a DrawerShortcut sits in. */
-const DrawerShortcutContext = createContext<string>("");
+const DrawerShortcutContext = /* @__PURE__ */ createContext<string>("");
 
 export type DrawerTriggerProps<Payload = unknown> = Omit<ComponentPropsWithoutRef<"button">, "type"> & {
   readonly ref?: Ref<HTMLElement> | undefined;
@@ -1099,38 +1096,9 @@ export function Drawer(props: DrawerProps): ReactNode {
       : createElement(DrawerWhole, { ...whole, open, onOpenChange: setOpen, sheet }),
   );
 }
-
 Drawer.displayName = "Drawer";
 
-/**
- * The props a sheet drawer takes: the sheet's own, with the edge narrowed to a
- * side and the list of places replaced by the one place a drawer rests on.
- */
-export type SheetDrawerProps = Omit<SheetProps, "side" | "detents"> & {
-  /** The edge it comes from. A drawer has no top/bottom reading. */
-  side?: "left" | "right" | undefined;
-  /** The one place it rests on. `"content"` is its own measured size. */
-  detent?: SheetDetent | undefined;
-};
-
-/**
- * A sheet configured as a drawer: one side, one place.
- *
- * It is `<Sheet>` - the same primitive, the same layer, focus trap, drag and
- * hand-off - and the two lines below are the whole difference. That is the
- * point: a side panel is a sheet whose edge is fixed and whose list of places
- * has one entry, so there is nothing to re-implement and nothing to keep in
- * sync.
- */
-export function SheetDrawer(props: SheetDrawerProps): ReactElement {
-  const { side = "right", detent = "content", ...rest } = props;
-  return createElement(Sheet, { ...rest, side, detents: [detent] });
-}
-
-SheetDrawer.displayName = "SheetDrawer";
-
-// The reason a drawer or a sheet closed, widened with the gesture that is its own.
-export type { SheetDismissReason } from "./sheet";
+export { SheetDrawer, type SheetDrawerProps, type SheetDismissReason } from "./sheet";
 
 // The compatibility names for this entry.
 export * from "./compat/drawer";

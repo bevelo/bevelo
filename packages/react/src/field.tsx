@@ -94,23 +94,23 @@ export type FieldProps = {
  */
 export type ComposedFieldProps = FieldProps;
 
-const FieldSetScopeContext = createContext<boolean>(false);
+const FieldSetScopeContext = /* @__PURE__ */ createContext<boolean>(false);
 
 /** What a field set passes to the fields and the description inside it. */
-const FieldSetContext = createContext<{
+const FieldSetContext = /* @__PURE__ */ createContext<{
   readonly disabled: boolean;
   readonly descriptionId: string;
   readonly setDescribed: (described: boolean) => void;
 } | null>(null);
 
 /** The id a field set's legend takes, which the set is named by. */
-const LegendIdContext = createContext<string | undefined>(undefined);
+const LegendIdContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 /**
  * The parts this family owns, compared by identity so another family's part
  * cannot switch this component into composition.
  */
-const FIELD_PARTS: ReadonlySet<unknown> = new Set<unknown>([
+const FIELD_PARTS: ReadonlySet<unknown> = /* @__PURE__ */ new Set<unknown>([
   FieldLabel,
   FieldControl,
   FieldDescription,
@@ -158,7 +158,7 @@ export function createFieldController(): Controller<FieldApi> {
   return createController<FieldApi>();
 }
 
-const OPTION_NAMES: ReadonlySet<string> = new Set([
+const OPTION_NAMES: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "id",
   "label",
   "hint",

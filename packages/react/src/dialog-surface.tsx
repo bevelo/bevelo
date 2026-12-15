@@ -3,13 +3,14 @@
 // Internal: not exported from any public subpath.
 import type { CSSProperties, FormEvent, ReactNode, Ref } from "react";
 import type { Child } from "@bevelo/core";
+import { dialogPrimitive } from "@bevelo/core/primitives/dialog";
 import type {
   PrimitiveDialogChangeDetails,
   PrimitiveDialogDismissAttemptDetails,
   PrimitiveDialogInitialFocus,
   PrimitiveDialogState,
 } from "@bevelo/core/primitives/dialog";
-import { DialogSurface } from "./dialog-view";
+import { DialogSurfaceBase } from "./dialog-view";
 import type { DialogRenderState } from "./dialog-view";
 import type { PartElementProps, RenderProp } from "./primitive";
 
@@ -82,7 +83,8 @@ export function Dialog(props: DialogProps): ReactNode {
   } = props;
 
   return (
-    <DialogSurface
+    <DialogSurfaceBase
+      primitive={dialogPrimitive}
       alert={false}
       options={{
         open,

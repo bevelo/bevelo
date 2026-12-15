@@ -72,7 +72,7 @@ interface PopupController {
   dispose(ctx: PrimitiveBoundContext<PopupBindOptions, unknown, PopupBindApi>): void;
 }
 
-const controllers = new WeakMap<object, PopupController>();
+const controllers = /* @__PURE__ */ new WeakMap<object, PopupController>();
 
 function isAnchorBox(value: unknown): value is PositionAnchorBox {
   return typeof value === "object"

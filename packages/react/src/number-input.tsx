@@ -17,7 +17,7 @@ import type {
   PrimitiveNumberInputState,
 } from "@bevelo/core/primitives/number-input";
 import { focusNumberInput, startNumberInputScrub } from "@bevelo/core";
-import { requireScope } from "./compound-helpers";
+import { assignRef, requireScope } from "./compound-helpers";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
 import { FieldContext, FieldNameContext } from "./field-context";
@@ -120,7 +120,7 @@ const OPTION_KEYS = [
   "onCommit",
 ] as const;
 
-const NumberInputContext = createContext<NumberInputHandle | null>(null);
+const NumberInputContext = /* @__PURE__ */ createContext<NumberInputHandle | null>(null);
 
 function useNumberInputHandle(part: string): NumberInputHandle {
   return requireScope(useContext(NumberInputContext), part, "NumberInput");
@@ -135,7 +135,7 @@ type ControllerTarget = {
   readonly listeners: Set<() => void>;
 };
 
-const controllerTargets = new WeakMap<object, ControllerTarget>();
+const controllerTargets = /* @__PURE__ */ new WeakMap<object, ControllerTarget>();
 
 function controllerTarget(controller: object): ControllerTarget {
   let target = controllerTargets.get(controller);
@@ -433,11 +433,7 @@ function OutsideScrubArea(props: {
     style: { ...SCRUB_STYLE, ...((typeof style === "function" ? (style as (s: NumberInputState) => CSSProperties)(state) : style) as CSSProperties | undefined) },
     ref: (node: HTMLElement | null) => {
       element.current = node;
-      if (typeof ref === "function") {
-        ref(node);
-      } else if (ref !== null && ref !== undefined) {
-        (ref as { current: HTMLElement | null }).current = node;
-      }
+      assignRef(ref, node);
     },
     onPointerDown: (event: { nativeEvent: PointerEvent }) => {
       if (controller !== undefined && element.current !== null) {

@@ -37,6 +37,13 @@ export function prepareCoverage(layer: InkLayer): void {
 
 
 const maskPixels = new WeakMap<InkCanvas, ImageData>();
+const scratchByFactory = new WeakMap<InkCanvasFactory, { readonly canvas: InkCanvas; readonly ctx: InkContext }>();
+
+function nextScratchSide(need: number): number {
+  let side = 64;
+  while (side < need) side *= 2;
+  return side;
+}
 
 function pixelsOf(canvas: InkCanvas): ImageData | undefined {
   const known = maskPixels.get(canvas);
@@ -160,7 +167,7 @@ export function paintCoverage(
     ctx.globalCompositeOperation = blend;
     const { canvas, size } = dabAtlas(factory, layerConfig.texture);
     const verticalAtlas = dabAtlasVertical(layerConfig.texture);
-    let scratch: { readonly canvas: InkCanvas; readonly ctx: InkContext } | undefined;
+    let scratch = scratchByFactory.get(factory);
     const draw = (target: InkContext, stamp: InkStamp, ox: number, oy: number, alpha = Math.min(1, stamp.alpha)): void => {
       const cos = Math.cos(stamp.rotation) * scale, sin = Math.sin(stamp.rotation) * scale;
       target.setTransform(cos, sin, -sin, cos, (stamp.x - layer.x) * scale - ox, (stamp.y - layer.y) * scale - oy);
@@ -214,8 +221,12 @@ export function paintCoverage(
       const width = Math.min(layer.width - ox, Math.ceil(maxX) + 1 - ox), height = Math.min(layer.height - oy, Math.ceil(maxY) + 1 - oy);
       if (width <= 0 || height <= 0) continue;
       if (scratch === undefined || scratch.canvas.width < width || scratch.canvas.height < height) {
-        const scratchCanvas = factory(Math.max(width, scratch?.canvas.width ?? 0), Math.max(height, scratch?.canvas.height ?? 0));
+        const scratchCanvas = factory(
+          nextScratchSide(Math.max(width, scratch?.canvas.width ?? 0)),
+          nextScratchSide(Math.max(height, scratch?.canvas.height ?? 0)),
+        );
         scratch = { canvas: scratchCanvas, ctx: scratchCanvas.getContext("2d") as InkContext };
+        scratchByFactory.set(factory, scratch);
       }
       const scratchCtx = scratch.ctx;
       scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -261,6 +272,8 @@ export function paintCoverage(
         // Red is additive coverage and green is max coverage. Canvas2D blends channels
         // independently, so keeping the planes separate makes cross-frame accumulation match a
         // single full replay before the channels are combined into alpha.
+        scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+        scratchCtx.globalAlpha = 1;
         scratchCtx.globalCompositeOperation = "multiply";
         scratchCtx.fillStyle = layerConfig.particleBlend === "max" ? "#0f0" : "#f00";
         scratchCtx.fillRect(0, 0, width, height);

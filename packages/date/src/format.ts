@@ -59,7 +59,7 @@ function cacheSet<K, V>(map: Map<K, V>, key: K, value: V, limit = FORMATTER_CACH
   map.set(key, value);
 }
 
-const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+const dateFormatters = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
 
 function dateFormatter(locale: string, style: DateFormatStyle): Intl.DateTimeFormat {
   const cacheKey = `${locale}\u0000${style}`;
@@ -103,7 +103,7 @@ interface RangeCapableFormatter {
   formatRange?: (start: Date, end: Date) => string;
 }
 
-const rangeFormatters = new Map<string, RangeCapableFormatter>();
+const rangeFormatters = /* @__PURE__ */ new Map<string, RangeCapableFormatter>();
 
 function rangeFormatter(locale: string): RangeCapableFormatter {
   const cached = rangeFormatters.get(locale);
@@ -162,7 +162,7 @@ type RelativeUnit = "day" | "week" | "month" | "year";
  *
  * Falls back to the date's ISO form when Intl is unavailable.
  */
-const relativeFormatters = new Map<string, Intl.RelativeTimeFormat>();
+const relativeFormatters = /* @__PURE__ */ new Map<string, Intl.RelativeTimeFormat>();
 
 function relativeFormatter(locale: string): Intl.RelativeTimeFormat {
   const cached = relativeFormatters.get(locale);

@@ -22,8 +22,8 @@ export type InputGroupScope = {
   setInputState: (next: InputGroupInputState) => void;
 };
 
-export const InputGroupScopeContext = createContext<InputGroupScope | null>(null);
+export const InputGroupScopeContext = /* @__PURE__ */ createContext<InputGroupScope | null>(null);
 
 export const NO_INPUT_STATE: InputGroupInputState = { hasText: false, disabled: false };
 
-export const InputGroupInputContext = createContext<InputGroupInputState>(NO_INPUT_STATE);
+export const InputGroupInputContext = /* @__PURE__ */ createContext<InputGroupInputState>(NO_INPUT_STATE);

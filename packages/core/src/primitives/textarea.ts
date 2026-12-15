@@ -198,7 +198,7 @@ function targetStringValue(event: unknown): { target: { value: unknown }; text: 
   return { target: target as { value: unknown }, text: target.value };
 }
 
-export const textareaPrimitive = definePrimitive<
+export const textareaPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTextareaOptions,
   PrimitiveTextareaState,
   PrimitiveTextareaApi

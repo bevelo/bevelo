@@ -79,6 +79,14 @@ export function rectContains(rect: Rect, point: Point): boolean {
 }
 
 /**
+ * @experimental
+ * Clamps a numeric value into `[min, max]`.
+ */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/**
  * @stable
  * Moves a point to the nearest position inside the rect.
  */
@@ -88,8 +96,8 @@ export function clampPoint(point: Point, rect: Rect): Point {
   const top = Math.min(rect.y, rect.y + rect.height);
   const bottom = Math.max(rect.y, rect.y + rect.height);
   return {
-    x: Math.min(Math.max(point.x, left), right),
-    y: Math.min(Math.max(point.y, top), bottom),
+    x: clamp(point.x, left, right),
+    y: clamp(point.y, top, bottom),
   };
 }
 
@@ -356,4 +364,47 @@ function axisVelocity(
   const speed = policy.maxSpeed * intensity * intensity;
   if (!(speed > 0)) return 0;
   return towardsStart ? -speed : speed;
+}
+
+/**
+ * @experimental
+ * Whether two points have identical coordinates.
+ */
+export function samePoint(a: Point, b: Point): boolean {
+  return a.x === b.x && a.y === b.y;
+}
+
+/**
+ * @experimental
+ * Whether two rects have identical coordinates and sizes.
+ */
+export function sameRect(a: Rect, b: Rect): boolean {
+  return a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+}
+
+/**
+ * @experimental
+ * Non-allocating half-open positive-area intersection check matching `intersection(a, b) !== undefined`.
+ */
+export function rectsOverlap(a: Rect, b: Rect): boolean {
+  return !(
+    Math.min(a.x + a.width, b.x + b.width) <= Math.max(a.x, b.x) ||
+    Math.min(a.y + a.height, b.y + b.height) <= Math.max(a.y, b.y)
+  );
+}
+
+/**
+ * @experimental
+ * Whether `point` lies inside `polygon` under the even-odd ray-casting rule.
+ */
+export function pointInPolygon(point: Point, polygon: readonly Point[]): boolean {
+  let inside = false;
+  for (let index = 0, previous = polygon.length - 1; index < polygon.length; previous = index, index += 1) {
+    const a = polygon[index]!;
+    const b = polygon[previous]!;
+    if (a.y > point.y !== b.y > point.y && point.x < ((b.x - a.x) * (point.y - a.y)) / (b.y - a.y) + a.x) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }

@@ -66,7 +66,7 @@ function components() {
   for (const file of readdirSync(coreSrc).sort()) {
     if (!file.endsWith(".ts")) continue;
     const source = readFileSync(join(coreSrc, file), "utf8");
-    if (!/export const [a-z][A-Za-z0-9]*Primitive\s*=\s*definePrimitive/u.test(source)) continue;
+    if (!/export const [a-z][A-Za-z0-9]*Primitive\s*=\s*(?:\/\*\s*@__PURE__\s*\*\/\s*)?definePrimitive/u.test(source)) continue;
     const name = file.slice(0, -3);
     const wrapper = WRAPPER_ALIASES.get(name) ?? name;
     const wrapperFile = join(reactSrc, wrapper + ".tsx");

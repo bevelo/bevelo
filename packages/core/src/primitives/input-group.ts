@@ -92,7 +92,7 @@ function partState(state: PrimitiveInputGroupState): Record<string, unknown> {
   };
 }
 
-export const inputGroupPrimitive = definePrimitive<
+export const inputGroupPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveInputGroupOptions,
   PrimitiveInputGroupState,
   PrimitiveInputGroupApi

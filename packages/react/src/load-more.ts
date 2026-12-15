@@ -9,7 +9,46 @@
 // error stays an unhandled rejection, so it is reported as usual.
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { RefObject } from "react";
+import { listen } from "@bevelo/runtime/events";
 import type { ListData } from "./listbox";
+import { useIsomorphicLayoutEffect } from "./primitive";
+
+/** How long typing must pause before the count of matches is announced. */
+export const COUNT_ANNOUNCE_DELAY = 500;
+/** How close to the end of the list, in pixels, a scroll asks for the next page. */
+export const LOAD_MORE_THRESHOLD = 8;
+
+export function defaultCountLabel(count: number): string {
+  return count === 1 ? "1 result" : `${count} results`;
+}
+
+/**
+ * Watches capture-phase scroll inside a popup content container and calls
+ * `requestMore` when a scrollable list nears the end.
+ */
+export function useScrollLoadMore(
+  ref: RefObject<HTMLElement | null>,
+  active: boolean,
+  requestMore: () => void,
+) {
+  useIsomorphicLayoutEffect(() => {
+    const el = ref.current;
+    if (!active || el === null) return;
+    return listen(
+      el,
+      "scroll",
+      (event) => {
+        const target = event.target as HTMLElement | null;
+        if (target === null || typeof target.scrollHeight !== "number") return;
+        if (target.scrollHeight - target.scrollTop - target.clientHeight <= LOAD_MORE_THRESHOLD) {
+          requestMore();
+        }
+      },
+      true,
+    );
+  }, [active, requestMore]);
+}
 
 /** What a list reads to ask for the next page. */
 export interface LoadMore {

@@ -21,6 +21,8 @@
 //
 // Internal module: not a public subpath.
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
+
 /**
  * Where a Shift range starts, and what it adds to.
  */
@@ -140,8 +142,5 @@ export function invertSelection(selected: readonly string[], order: readonly str
  * change the host asked to hear about, but it is a different value to store.
  */
 export function sameKeys(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length) {
-    return false;
-  }
-  return a.every((key, index) => key === b[index]);
+  return shallowEqualArray(a, b);
 }

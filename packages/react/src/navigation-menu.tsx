@@ -11,6 +11,7 @@ import type {
   PopupPlacementProps,
 } from "@bevelo/core";
 import { whenSettled } from "@bevelo/dom";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import {
   navigationMenuPrimitive,
   type NavigationMenuItem as NavigationMenuItemData,
@@ -135,7 +136,7 @@ type NavPartProps<P> = Omit<P, "className"> & {
 
 /** One shared empty list: the kernel compares options by identity. */
 const EMPTY_ITEMS: readonly NavigationMenuItemData[] = [];
-const EMPTY_PANELS: ReadonlyMap<string, NavPanelEntry> = new Map();
+const EMPTY_PANELS: ReadonlyMap<string, NavPanelEntry> = /* @__PURE__ */ new Map();
 
 /** How a panel moves as it takes the viewport, or gives it up. */
 type NavMotion = "from-start" | "from-end" | "to-start" | "to-end";
@@ -217,9 +218,9 @@ interface NavCompoundScope {
   readonly viewportExiting: boolean;
   readonly settleViewport: () => void;
 }
-const NavCompoundContext = createContext<NavCompoundScope | null>(null);
-const NavItemIndexContext = createContext<number | null>(null);
-const NavItemValueContext = createContext<string | undefined>(undefined);
+const NavCompoundContext = /* @__PURE__ */ createContext<NavCompoundScope | null>(null);
+const NavItemIndexContext = /* @__PURE__ */ createContext<number | null>(null);
+const NavItemValueContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 /** An item as the collection registry sees it. */
 interface NavEntry {
@@ -836,14 +837,24 @@ export function NavigationMenuContent(props: NavigationMenuContentProps): ReactN
   const walked = scope === null || id === undefined || scope.walkedPanels.has(id);
   const setPanel = scope?.setPanel;
   const entry = navPanelEntry(props);
-  const key = JSON.stringify([entry.keepMounted, entry.hiddenUntilFound, Object.keys(entry.props)]);
+  const entryVersionRef = useRef<{ entry: typeof entry; version: number } | undefined>(undefined);
+  const prevEntry = entryVersionRef.current?.entry;
+  if (
+    prevEntry === undefined ||
+    prevEntry.keepMounted !== entry.keepMounted ||
+    prevEntry.hiddenUntilFound !== entry.hiddenUntilFound ||
+    !shallowEqualRecord(prevEntry.props, entry.props)
+  ) {
+    entryVersionRef.current = { entry, version: (entryVersionRef.current?.version ?? 0) + 1 };
+  }
+  const entryVersion = entryVersionRef.current!.version;
   const latest = useRef(entry);
   latest.current = entry;
   const { children } = props;
   useIsomorphicLayoutEffect(() => {
     if (walked || setPanel === undefined || id === undefined) return;
     return setPanel(id, latest.current);
-  }, [walked, setPanel, id, children, key]);
+  }, [walked, setPanel, id, children, entryVersion]);
   if (scope === null || scope.hasViewport || id === undefined || index === null) return null;
   // Without a viewport the panel is its own positioned box, here in its row.
   return createElement(NavPanelSlot, {
@@ -912,17 +923,19 @@ export function NavigationMenuLink({
   );
 }
 
-export function NavigationMenuLinkIcon({
-  mirror,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
-  readonly mirror?: boolean | undefined;
-}): ReactNode {
-  return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
-    "data-slot": "navigation-menu-link-icon",
-  });
-}
+export const NavigationMenuLinkIcon = /* @__PURE__ */ asItemIcon(
+  function NavigationMenuLinkIcon({
+    mirror,
+    ...rest
+  }: ComponentPropsWithoutRef<"span"> & {
+    /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+    readonly mirror?: boolean | undefined;
+  }): ReactNode {
+    return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
+      "data-slot": "navigation-menu-link-icon",
+    });
+  },
+);
 
 /** Sits under the open trigger, or under the item marked as the current page while every panel is closed. */
 export function NavigationMenuIndicator({
@@ -1031,9 +1044,6 @@ function NavViewport(
     children: createElement(Fragment, null, ...panels),
   });
 }
-
-// Decoration, kept out of an item's label: see `asDecoration`.
-asItemIcon(NavigationMenuLinkIcon);
 
 // The compatibility names for this entry.
 export * from "./compat/navigation-menu";

@@ -33,6 +33,7 @@ import {
   bindResizableRoot,
   resizableKeyDirection,
 } from "../bindings/media-range-behavior";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { createDetails, resolveSource } from "../kernel/details";
 import type { ChangeDetails, ChangeSource } from "../kernel/details";
 import { inputKeyStroke, preventInputDefault } from "../kernel/input";
@@ -198,10 +199,6 @@ function boundsFor(panels: readonly ResizablePanel[], space: number): ResizableB
   return panels.map((panel) => boundsOf(panel, space));
 }
 
-function sameFlags(a: readonly boolean[], b: readonly boolean[]): boolean {
-  return a.length === b.length && a.every((flag, index) => flag === b[index]);
-}
-
 /** A step a host left out, or wrote as something other than a positive number. */
 function stepOf(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : fallback;
@@ -240,7 +237,7 @@ function seedLayout(
 /** How long a controlled host has to pass a layout back before a gesture completes without it. */
 const OWNER_TIMEOUT = 100;
 
-export const resizablePrimitive = definePrimitive<
+export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveResizableOptions,
   PrimitiveResizableState,
   PrimitiveResizableApi
@@ -300,7 +297,7 @@ export const resizablePrimitive = definePrimitive<
       disabled: options.disabled === true,
       step: stepOf(options.step, 1),
       largeStep: stepOf(options.largeStep, 10),
-      locked: sameFlags(locked, state.locked) ? state.locked : locked,
+      locked: shallowEqualArray(locked, state.locked) ? state.locked : locked,
     };
     const signature = signatureOf(panels);
     if (signature === state.signature) return settings;

@@ -27,6 +27,8 @@ import {
   CalendarCompoundContext,
   CalendarDayIndexContext,
   CalendarGridContext,
+  civilDateKey,
+  civilDayCount,
   matchesDate,
   rangeHasUnavailable,
   toCivilDate,
@@ -62,11 +64,6 @@ export interface CalendarControllerApi extends PrimitiveCalendarApi {
   setValue(next: CalendarValueInput): void;
   focus(target: CivilDate | string): void;
   setMonth(target: CivilDate | string): void;
-}
-
-function civilDateKey(input: CivilDate | string | undefined): string {
-  if (input === undefined) return "";
-  return typeof input === "string" ? input : `${input.year}-${input.month}-${input.day}`;
 }
 
 /** Builds week rows for any month using @bevelo/date. */
@@ -431,8 +428,7 @@ export function Calendar(props: CalendarProps): ReactElement {
             setHoveredIso(undefined);
             return;
           } else {
-            const daysCount =
-              Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000) + 1;
+            const daysCount = civilDayCount(start, end);
             if (minDays !== undefined && daysCount < minDays) return;
             if (maxDays !== undefined && daysCount > maxDays) return;
             next = [start, end];
@@ -755,7 +751,7 @@ function rangeLengthBlocked(
   minDays: number | undefined,
   maxDays: number | undefined,
 ): boolean {
-  const days = Math.abs(Math.round((Date.parse(end) - Date.parse(start)) / 86_400_000)) + 1;
+  const days = civilDayCount(start, end);
   return (minDays !== undefined && days < minDays) || (maxDays !== undefined && days > maxDays);
 }
 
@@ -774,26 +770,23 @@ function stepLabel(scope: CalendarCompoundScope, delta: number): string {
   return formatMonthHeadingText(addMonths(scope.month, delta), 1, scope.locale, "long");
 }
 
-export function CalendarPrevious({
-  children,
-  render,
-  onClick,
-  disabled: disabledProp,
-  ...rest
-}: ComponentPropsWithoutRef<"button"> & {
+type CalendarStepButtonProps = ComponentPropsWithoutRef<"button"> & {
   readonly render?: RenderProp<Record<string, unknown>, { readonly month: string }> | undefined;
-}): ReactNode {
+};
+
+function renderCalendarStep(direction: -1 | 1, props: CalendarStepButtonProps): ReactNode {
   const scope = useContext(CalendarCompoundContext);
   if (scope === null) return null;
+  const { children, render, onClick, disabled: disabledProp, ...rest } = props;
   const step = scope.pageBy === "page" ? scope.months : 1;
-  const monthText = stepLabel(scope, -step);
-  const isDisabled = Boolean(disabledProp) || !scope.canStepBackward;
-  const content = children ?? createElement("span", { "aria-hidden": "true" }, "\u2039");
+  const delta = direction * step;
+  const isPrev = direction < 0;
+  const isDisabled = Boolean(disabledProp) || !(isPrev ? scope.canStepBackward : scope.canStepForward);
   const buttonProps: Record<string, unknown> = {
     type: "button",
-    "aria-label": "Previous month",
-    "data-part": "previous",
-    "data-slot": "calendar-previous",
+    "aria-label": isPrev ? "Previous month" : "Next month",
+    "data-part": isPrev ? "previous" : "next",
+    "data-slot": isPrev ? "calendar-previous" : "calendar-next",
     ...rest,
     "aria-disabled": isDisabled ? "true" : undefined,
     "data-disabled": isDisabled ? "" : undefined,
@@ -801,45 +794,19 @@ export function CalendarPrevious({
       onClick?.(event);
       if (event.defaultPrevented || isDisabled) return;
       event.preventDefault();
-      scope.onStepMonth?.(-step);
+      scope.onStepMonth?.(delta);
     },
-    children: content,
+    children: children ?? createElement("span", { "aria-hidden": "true" }, isPrev ? "\u2039" : "\u203a"),
   };
-  return renderElement("button", buttonProps, render, { month: monthText });
+  return renderElement("button", buttonProps, render, { month: stepLabel(scope, delta) });
 }
 
-export function CalendarNext({
-  children,
-  render,
-  onClick,
-  disabled: disabledProp,
-  ...rest
-}: ComponentPropsWithoutRef<"button"> & {
-  readonly render?: RenderProp<Record<string, unknown>, { readonly month: string }> | undefined;
-}): ReactNode {
-  const scope = useContext(CalendarCompoundContext);
-  if (scope === null) return null;
-  const step = scope.pageBy === "page" ? scope.months : 1;
-  const monthText = stepLabel(scope, step);
-  const isDisabled = Boolean(disabledProp) || !scope.canStepForward;
-  const content = children ?? createElement("span", { "aria-hidden": "true" }, "\u203a");
-  const buttonProps: Record<string, unknown> = {
-    type: "button",
-    "aria-label": "Next month",
-    "data-part": "next",
-    "data-slot": "calendar-next",
-    ...rest,
-    "aria-disabled": isDisabled ? "true" : undefined,
-    "data-disabled": isDisabled ? "" : undefined,
-    onClick: (event: React.MouseEvent<HTMLButtonElement>) => {
-      onClick?.(event);
-      if (event.defaultPrevented || isDisabled) return;
-      event.preventDefault();
-      scope.onStepMonth?.(step);
-    },
-    children: content,
-  };
-  return renderElement("button", buttonProps, render, { month: monthText });
+export function CalendarPrevious(props: CalendarStepButtonProps): ReactNode {
+  return renderCalendarStep(-1, props);
+}
+
+export function CalendarNext(props: CalendarStepButtonProps): ReactNode {
+  return renderCalendarStep(1, props);
 }
 
 export function CalendarHeading({
@@ -878,28 +845,35 @@ export function CalendarHeading({
   );
 }
 
-export function CalendarMonthSelect(
-  props: Omit<ComponentPropsWithoutRef<"select">, "children"> & {
-    readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | undefined;
-    readonly children?: ReactNode | ((state: { readonly options: readonly { readonly value: number; readonly label: string; readonly disabled: boolean }[]; readonly value: number }) => ReactNode);
-  },
-): ReactNode {
+type CalendarAxisOption = { readonly value: number; readonly label: string; readonly disabled: boolean };
+type CalendarAxisSelectProps = Omit<ComponentPropsWithoutRef<"select">, "children"> & {
+  readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | undefined;
+  readonly children?: ReactNode | ((state: { readonly options: readonly CalendarAxisOption[]; readonly value: number }) => ReactNode);
+};
+
+function renderCalendarAxisSelect(axis: "month" | "year", props: CalendarAxisSelectProps): ReactNode {
   const scope = useContext(CalendarCompoundContext);
   if (scope === null) return null;
   const { render, children, onChange, ...rest } = props;
-  const months = scope.api.months();
+  const isMonth = axis === "month";
+  const options: readonly CalendarAxisOption[] = isMonth
+    ? scope.api.months()
+    : scope.api.years().map((y) => ({ value: y, label: String(y), disabled: false }));
+  const currentValue = isMonth ? scope.month.month : scope.month.year;
   const handleSelectChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
     onChange?.(event);
-    const nextMonth = Number(event.currentTarget.value);
-    if (nextMonth >= 1 && nextMonth <= 12) {
-      scope.onSelectMonth?.(scope.month.year, nextMonth);
+    const next = Number(event.currentTarget.value);
+    if (isMonth) {
+      if (next >= 1 && next <= 12) scope.onSelectMonth?.(scope.month.year, next);
+    } else if (Number.isFinite(next)) {
+      scope.onSelectMonth?.(next, scope.month.month);
     }
   };
   const renderedOptions =
     typeof children === "function"
-      ? children({ options: months, value: scope.month.month })
+      ? children({ options, value: currentValue })
       : (children ??
-        months.map((choice) =>
+        options.map((choice) =>
           createElement(
             "option",
             {
@@ -910,83 +884,28 @@ export function CalendarMonthSelect(
             choice.label,
           ),
         ));
+  const baseProps: Record<string, unknown> = {
+    "data-part": axis,
+    "data-slot": isMonth ? "calendar-month-select" : "calendar-year-select",
+    "aria-label": isMonth ? "Month" : "Year",
+    value: String(currentValue),
+    ...rest,
+    onChange: handleSelectChange,
+  };
   if (render !== undefined) {
-    const selectProps: Record<string, unknown> = {
-      "data-part": "month",
-      "data-slot": "calendar-month-select",
-      "aria-label": "Month",
-      value: String(scope.month.month),
-      ...rest,
-      onChange: handleSelectChange,
-      children: renderedOptions,
-    };
     return typeof render === "function"
-      ? render(selectProps, { value: scope.month.month, options: months })
+      ? render({ ...baseProps, children: renderedOptions }, { value: currentValue, options })
       : createElement("div", { "data-slot": "row" }, render);
   }
-  return createElement(
-    "select",
-    {
-      "data-part": "month",
-      "data-slot": "calendar-month-select",
-      "aria-label": "Month",
-      value: String(scope.month.month),
-      ...rest,
-      onChange: handleSelectChange,
-    },
-    renderedOptions,
-  );
+  return createElement("select", baseProps, renderedOptions);
 }
 
-export function CalendarYearSelect(
-  props: Omit<ComponentPropsWithoutRef<"select">, "children"> & {
-    readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>> | undefined;
-    readonly children?: ReactNode | ((state: { readonly options: readonly { readonly value: number; readonly label: string; readonly disabled: boolean }[]; readonly value: number }) => ReactNode);
-  },
-): ReactNode {
-  const scope = useContext(CalendarCompoundContext);
-  if (scope === null) return null;
-  const { render, children, onChange, ...rest } = props;
-  const years = scope.api.years();
-  const yearOptions = years.map((y) => ({ value: y, label: String(y), disabled: false }));
-  const handleSelectChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-    onChange?.(event);
-    const nextYear = Number(event.currentTarget.value);
-    if (Number.isFinite(nextYear)) {
-      scope.onSelectMonth?.(nextYear, scope.month.month);
-    }
-  };
-  const renderedOptions =
-    typeof children === "function"
-      ? children({ options: yearOptions, value: scope.month.year })
-      : (children ??
-        years.map((y) => createElement("option", { key: y, value: String(y) }, String(y))));
-  if (render !== undefined) {
-    const selectProps: Record<string, unknown> = {
-      "data-part": "year",
-      "data-slot": "calendar-year-select",
-      "aria-label": "Year",
-      value: String(scope.month.year),
-      ...rest,
-      onChange: handleSelectChange,
-      children: renderedOptions,
-    };
-    return typeof render === "function"
-      ? render(selectProps, { value: scope.month.year, options: yearOptions })
-      : createElement("div", { "data-slot": "row" }, render);
-  }
-  return createElement(
-    "select",
-    {
-      "data-part": "year",
-      "data-slot": "calendar-year-select",
-      "aria-label": "Year",
-      value: String(scope.month.year),
-      ...rest,
-      onChange: handleSelectChange,
-    },
-    renderedOptions,
-  );
+export function CalendarMonthSelect(props: CalendarAxisSelectProps): ReactNode {
+  return renderCalendarAxisSelect("month", props);
+}
+
+export function CalendarYearSelect(props: CalendarAxisSelectProps): ReactNode {
+  return renderCalendarAxisSelect("year", props);
 }
 
 function CalendarGridPrimary({

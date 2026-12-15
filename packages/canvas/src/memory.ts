@@ -1,6 +1,7 @@
 // Hierarchical 4-level spatial hash pyramid CanvasDocument in memory with coarse tile directory.
 // @experimental — may change in any minor release.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import type { Rect } from "./surface";
 import { rectsIntersect } from "./geometry";
 import { isGeometryField, withField } from "./fields";
@@ -251,7 +252,7 @@ export function memoryDocument<T extends CanvasElement>(options: MemoryDocumentO
   const emit = (kind: CanvasChange["kind"], ids: readonly string[]): void => {
     if (ids.length === 0 || listeners.size === 0) return;
     const change: CanvasChange = { kind, ids };
-    for (const listener of Array.from(listeners)) listener(change);
+    notifyListeners(listeners, change);
   };
 
   const report = (kind: CanvasChange["kind"], id: string): void => {

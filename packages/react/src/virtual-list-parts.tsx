@@ -25,7 +25,7 @@ import type { HeadlessHandle, HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type VirtualListRootPartProps = HeadlessRootPropsOf<typeof virtualListPrimitive>;
 
-const parts = createParts(virtualListPrimitive, {
+const parts = /* @__PURE__ */ createParts(virtualListPrimitive, {
   root: "div",
   spacer: "div",
 });

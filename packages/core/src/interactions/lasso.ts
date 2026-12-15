@@ -16,12 +16,13 @@
 //
 // Internal module: not a public subpath.
 
+import { listen } from "@bevelo/runtime/events";
 import { atom } from "../signal";
 import type { Cleanup, ReadonlySignal } from "../signal";
 import type { AttrSink } from "../attaching";
 import { idsInMarquee, selectionRect } from "../foundation/selection/marquee";
 import type { MarqueeItem, MarqueeMode, MarqueeOptions, SelectionRect } from "../foundation/selection/marquee";
-import { closestPart, directAttrs } from "./shared";
+import { bindPointerSession, closestPart, directAttrs } from "./shared";
 
 /** Options for {@link createLasso}. */
 export interface LassoOptions {
@@ -108,15 +109,16 @@ export function createLasso(options: LassoOptions): Lasso {
     options.change?.(ids);
   };
 
+  let unbindSession: (() => void) | null = null;
+
   const endSession = (commit: boolean): void => {
     const s = session;
     if (s === null) {
       return;
     }
     session = null;
-    s.doc.removeEventListener("pointermove", onPointerMove, true);
-    s.doc.removeEventListener("pointerup", onPointerUp, true);
-    s.doc.removeEventListener("pointercancel", onPointerCancel, true);
+    unbindSession?.();
+    unbindSession = null;
     s.sink.set(s.scope as Element, "data-lasso-active", undefined);
     active.set(false);
     if (!commit) {
@@ -198,9 +200,11 @@ export function createLasso(options: LassoOptions): Lasso {
     };
     active.set(true);
     sink.set(scope as Element, "data-lasso-active", "");
-    session.doc.addEventListener("pointermove", onPointerMove, true);
-    session.doc.addEventListener("pointerup", onPointerUp, true);
-    session.doc.addEventListener("pointercancel", onPointerCancel, true);
+    unbindSession = bindPointerSession(session.doc, {
+      move: onPointerMove,
+      up: onPointerUp,
+      cancel: onPointerCancel,
+    });
     compute(session, event.clientX, event.clientY);
     return true;
   };
@@ -221,9 +225,9 @@ export function createLasso(options: LassoOptions): Lasso {
         }
         start(event, scope, bindOptions.ignore, sink);
       };
-      scope.addEventListener("pointerdown", onPointerDown, true);
+      const stopDown = listen(scope, "pointerdown", onPointerDown, true);
       return () => {
-        scope.removeEventListener("pointerdown", onPointerDown, true);
+        stopDown();
         if (session !== null && session.scope === scope) {
           endSession(false);
         }

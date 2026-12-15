@@ -229,7 +229,7 @@ function percentOffset(percent: number): string {
   return percent === 0 ? "0%" : String(-percent) + "%";
 }
 
-export const carouselPrimitive = definePrimitive<
+export const carouselPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCarouselOptions,
   PrimitiveCarouselState,
   PrimitiveCarouselApi

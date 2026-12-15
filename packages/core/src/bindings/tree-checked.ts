@@ -118,9 +118,11 @@ export function bindTreeChecked<Node extends TreeNode<Node>>(
     }));
 
   const states = (): ReadonlyMap<string, TreeCheck> =>
-    treeChecked(readCollection(options.collection), value, {
-      ...(options.checkable === undefined ? {} : { checkable: options.checkable }),
-    });
+    treeChecked(
+      readCollection(options.collection),
+      value,
+      options.checkable === undefined ? {} : { checkable: options.checkable },
+    );
 
   const controlsFor = (row: HTMLElement): HTMLElement[] =>
     [...row.querySelectorAll<HTMLElement>(checkboxSelector)].filter(
@@ -160,9 +162,12 @@ export function bindTreeChecked<Node extends TreeNode<Node>>(
   }
 
   function toggle(id: string): boolean {
-    const next = treeToggleChecked(readCollection(options.collection), value, id, {
-      ...(options.checkable === undefined ? {} : { checkable: options.checkable }),
-    });
+    const next = treeToggleChecked(
+      readCollection(options.collection),
+      value,
+      id,
+      options.checkable === undefined ? {} : { checkable: options.checkable },
+    );
     if (next === value) return false;
     value = next;
     write();

@@ -53,12 +53,12 @@ export const IDLE_AFTER = 3000;
 
 /** The kinds an event may name. Anything else — including the empty string Safari
  * before 13 sends for a mouse — leaves the known kind alone. */
-const KINDS = new Set<string>(["mouse", "touch", "pen"]);
+const KINDS = /* @__PURE__ */ new Set<string>(["mouse", "touch", "pen"]);
 
 /** The event types that are activity. `pointerleave` is deliberately absent: the
  * pointer leaving the window is the moment idling should begin, not activity, and
  * counting it keeps a tooltip open forever after the cursor has gone. */
-const ACTIVITY = new Set<string>([
+const ACTIVITY = /* @__PURE__ */ new Set<string>([
   "pointermove",
   "pointerdown",
   "pointerup",

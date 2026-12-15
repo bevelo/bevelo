@@ -7,6 +7,7 @@
 //
 // @stable — follows semver.
 
+import { listen } from "@bevelo/runtime/events";
 import type { PadPhase } from "./pad";
 
 /** How far a drag has travelled from its press, in CSS pixels. */
@@ -75,10 +76,10 @@ export function startDragSession(
   const end = (): void => {
     if (session.ended) return;
     session.ended = true;
-    doc.removeEventListener("pointermove", onMove, true);
-    doc.removeEventListener("pointerup", onUp, true);
-    doc.removeEventListener("pointercancel", onCancel, true);
-    doc.removeEventListener("keydown", onKey, true);
+    stopMove();
+    stopUp();
+    stopCancel();
+    stopKey();
     try {
       (target as HTMLElement).releasePointerCapture?.(session.pointerId);
     } catch {
@@ -134,10 +135,10 @@ export function startDragSession(
     end();
   }
 
-  doc.addEventListener("pointermove", onMove, true);
-  doc.addEventListener("pointerup", onUp, true);
-  doc.addEventListener("pointercancel", onCancel, true);
-  doc.addEventListener("keydown", onKey, true);
+  const stopMove = listen(doc, "pointermove", onMove, true);
+  const stopUp = listen(doc, "pointerup", onUp, true);
+  const stopCancel = listen(doc, "pointercancel", onCancel, true);
+  const stopKey = listen(doc, "keydown", onKey, true);
   try {
     (target as HTMLElement).setPointerCapture?.(session.pointerId);
   } catch {

@@ -116,7 +116,7 @@ export type SwitchProps = {
 };
 
 type SwitchHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
-const SwitchCompoundContext = createContext<SwitchHandle | null>(null);
+const SwitchCompoundContext = /* @__PURE__ */ createContext<SwitchHandle | null>(null);
 const SwitchPartPresence = createPartPresenceContext();
 
 const noop = (): void => {};

@@ -7,6 +7,7 @@
 //
 // Internal module: not a public subpath.
 
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import { filesFrom, validateFiles } from "../primitives/file-input-core";
 import type { FileRejection as PrimitiveFileRejection, FileValidator } from "../primitives/file-input-core";
 
@@ -97,10 +98,6 @@ function controlledInput(input: FileInputOptions["value"]): readonly File[] | un
   return typeof input === "function" ? input() : input;
 }
 
-function sameFiles(left: readonly File[], right: readonly File[]): boolean {
-  return left.length === right.length && left.every((file, index) => file === right[index]);
-}
-
 function many(options: FileInputOptions): boolean {
   return options.multiple === true || options.directory === true;
 }
@@ -185,7 +182,7 @@ export function createFileInput(options: FileInputOptions = {}): FileInputBindin
       },
     };
     options.onChange?.(next, details);
-    if (!canceled && controlled() === undefined && !sameFiles(uncontrolled, next)) {
+    if (!canceled && controlled() === undefined && !shallowEqualArray(uncontrolled, next)) {
       uncontrolled = next;
     }
     syncInputFiles();

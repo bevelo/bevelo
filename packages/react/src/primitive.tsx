@@ -125,37 +125,58 @@ export function renderElement<State = PrimitiveState>(
     );
   }
   const props = partProps as Record<string, unknown>;
-  const { children, render: _ignored, style, ...rest } = props;
+  const rawChildren = props["children"];
   const content =
-    typeof children === "function"
-      ? (children as (value: State) => ReactNode)(state as State)
-      : (children as ReactNode);
+    typeof rawChildren === "function"
+      ? (rawChildren as (value: State) => ReactNode)(state as State)
+      : (rawChildren as ReactNode);
   const element = resolveLazy(render);
+  const needStrip =
+    "children" in props ||
+    "render" in props ||
+    ("style" in props && props["style"] === undefined);
+  let elementProps: Record<string, unknown>;
+  if (!needStrip) {
+    elementProps = props;
+  } else {
+    elementProps = {};
+    for (const key in props) {
+      if (key === "children" || key === "render") continue;
+      const value = props[key];
+      if (key === "style" && value === undefined) continue;
+      elementProps[key] = value;
+    }
+  }
   if (element !== undefined && isValidElement(element)) {
-    const resolvedProps = {
-      ...(style === undefined ? rest : { ...rest, style }),
-      ...(content === undefined ? {} : { children: content }),
-    };
-    const merged = mergeProps(resolvedProps, element.props as Record<string, unknown>);
+    if (content !== undefined) {
+      if (elementProps === props) elementProps = { ...props };
+      elementProps["children"] = content;
+    }
+    const merged = mergeProps(elementProps, element.props as Record<string, unknown>);
     return cloneElement(element, merged);
   }
   // A string style never reaches here: usePart removes it and writes the declaration on the
   // node, because React's CSS parser drops custom properties. An object style is the host's
   // own and React handles it.
-  return createElement(tag, style === undefined ? rest : { ...rest, style }, content);
+  return createElement(tag, elementProps, content);
 }
 
 // ---------------------------------------------------------------------------
 // mergeProps / mergeRefs
 // ---------------------------------------------------------------------------
 
-const EVENT_PROP = /^on[A-Z]/u;
-
 function isEventProp(name: string, value: unknown): boolean {
-  return EVENT_PROP.test(name) && typeof value === "function";
+  return (
+    typeof value === "function" &&
+    name.length > 2 &&
+    name.charCodeAt(0) === 111 &&
+    name.charCodeAt(1) === 110 &&
+    name.charCodeAt(2) >= 65 &&
+    name.charCodeAt(2) <= 90
+  );
 }
 
-function mergeStyle(
+export function mergeStyle(
   previous: unknown,
   next: unknown,
 ): Record<string, unknown> | string | undefined {
@@ -212,7 +233,9 @@ export function mergeProps<const Sources extends readonly (object | null | undef
   ...sources: Sources
 ): MergedProps<Sources> {
   const merged: Record<string, unknown> = {};
-  const refs: unknown[] = [];
+  let hasRef = false;
+  let firstRef: unknown;
+  let extraRefs: unknown[] | undefined;
 
   for (const source of sources) {
     if (source === null || source === undefined) {
@@ -224,7 +247,14 @@ export function mergeProps<const Sources extends readonly (object | null | undef
         continue;
       }
       if (name === "ref") {
-        refs.push(value);
+        if (!hasRef) {
+          hasRef = true;
+          firstRef = value;
+        } else if (extraRefs === undefined) {
+          extraRefs = [firstRef, value];
+        } else {
+          extraRefs.push(value);
+        }
         continue;
       }
       if ((name === "className" || name === "class") && typeof value === "string") {
@@ -251,10 +281,10 @@ export function mergeProps<const Sources extends readonly (object | null | undef
     }
   }
 
-  if (refs.length === 1) {
-    merged["ref"] = refs[0];
-  } else if (refs.length > 1) {
-    merged["ref"] = mergeRefs(...(refs as Ref<unknown>[]));
+  if (extraRefs !== undefined) {
+    merged["ref"] = mergeRefs(...(extraRefs as Ref<unknown>[]));
+  } else if (hasRef) {
+    merged["ref"] = firstRef;
   }
   return merged as MergedProps<Sources>;
 }

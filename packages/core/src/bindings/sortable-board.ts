@@ -9,7 +9,7 @@
 
 import { animateSettle } from "@bevelo/dnd/animate-settle";
 import { clonePreview, inPlacePreview } from "@bevelo/dnd/dom";
-import type { SettleStrategy } from "@bevelo/dnd/dom";
+import type { PreviewStrategy, SettleStrategy } from "@bevelo/dnd/dom";
 import type { PrimitiveInstance } from "../primitive";
 import type {
   PrimitiveSortableBoardApi,
@@ -170,8 +170,12 @@ export function bindSortableBoard(root: HTMLElement, ctx: SortableBoardBindingCo
       activationDelayMs: options.activationDelayMs,
       activationDelayTolerance: options.activationDelayTolerance,
       autoScroll: options.autoScroll,
+      itemLabel: options.itemLabel,
+      itemDisabled: options.disabledIds === undefined ? undefined : (id) => options.disabledIds?.includes(id) === true,
+      hysteresis: options.hysteresis,
+      mainAxisSequence: options.containerFlow === "vertical",
       selected: options.multiSelect === true ? () => ctx.options().selectedIds ?? [] : undefined,
-      preview: options.dragOverlay === false ? inPlacePreview : clonePreview,
+      preview: (options.preview as PreviewStrategy | undefined) ?? (options.dragOverlay === false ? inPlacePreview : clonePreview),
       settle: still ? undefined : motion ?? (duration > 0 ? animateSettle({ duration }) : undefined),
       commitTimeoutMs: options.patienceMs ?? 500,
       messages: options.announcements,
@@ -191,7 +195,8 @@ export function bindSortableBoard(root: HTMLElement, ctx: SortableBoardBindingCo
         const items = board.find((container) => container.id === id)?.items;
         if (items === undefined) return [];
         const source = sourceFor?.(id);
-        return [{ id, el, items, axis: "y" as const, ...(source === undefined ? {} : { source }) }];
+        const hitPoint = ctx.options().hitPoint;
+        return [{ id, el, items, axis: "y" as const, ...(source === undefined ? {} : { source }), ...(hitPoint === undefined ? {} : { hitPoint }) }];
       });
     },
     rows: rowsIn,

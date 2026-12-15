@@ -218,7 +218,7 @@ export function Popover(props: PopoverProps): ReactNode {
     {
       ...element,
       className,
-      style: inline === true ? style : { ...BASE_STYLE, ...(style ?? {}) },
+      style: inline === true ? style : style === undefined ? BASE_STYLE : { ...BASE_STYLE, ...style },
       ...(ref === undefined ? {} : { ref }),
       children: [
         // The content slot exists in both states, so React content keeps its

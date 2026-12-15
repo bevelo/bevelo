@@ -7,6 +7,7 @@
 //
 // @experimental — may change in any minor release.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import { resolvePolicy } from "../pure/policy";
 import { instantSegment } from "../pure/segment";
 import type { Policy, PropertyRole, ResolvedPolicy, Segment, SegmentInput, TimingOverrides } from "../pure/types";
@@ -221,11 +222,7 @@ export function createTrack(spec: TrackSpec, deps?: TrackDeps): Track {
       }
 
       onChange?.(track);
-      if (listeners.size === 1) {
-        for (const listener of listeners) listener(value);
-      } else if (listeners.size > 1) {
-        for (const listener of Array.from(listeners)) listener(value);
-      }
+      notifyListeners(listeners, value);
       return running;
     },
 

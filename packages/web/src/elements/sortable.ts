@@ -17,6 +17,7 @@ export const UiSortableElement = defineStrictElement(sortableStrictPrimitive, {
   tag: "bevelo-sortable",
   events: {
     onSortChange: "bevelo-sort-change",
+    onSortCommit: "bevelo-sort-commit",
     onSelectionChange: "bevelo-selection-change",
   },
   compose: ({ part, slot, options, instance }) => {
@@ -24,18 +25,18 @@ export const UiSortableElement = defineStrictElement(sortableStrictPrimitive, {
     const contents = slot.filter((node) => node.nodeType === 1);
     const items = ids.map((id, index) => {
       const content = contents[index];
-      return part("item", content === undefined ? [id] : [content], { key: id }, { index });
+      return part("item", content === undefined ? [id] : [content], { key: id }, { id });
     });
     const text = (instance.part("instructions")?.state as { text?: string } | undefined)?.text ?? "";
     return [part("root", [part("instructions", [text]), part("announcer"), ...items])];
   },
   afterRender: (host, instance) => {
     const ids = (instance.options().items ?? []) as readonly string[];
-    ids.forEach((id, index) => {
+    ids.forEach((id) => {
       const row = [...host.querySelectorAll<HTMLElement>("[data-id]")].find((element) => element.getAttribute("data-id") === id);
       const handle = row?.querySelector('[data-part="handle"]');
       if (handle === null || handle === undefined) return;
-      for (const [name, value] of Object.entries(instance.part("handle", { index })?.attrs ?? {})) {
+      for (const [name, value] of Object.entries(instance.part("handle", { id })?.attrs ?? {})) {
         if (value === undefined || value === null || value === false) continue;
         const text = value === true ? "" : String(value);
         if (handle.getAttribute(name) !== text) handle.setAttribute(name, text);

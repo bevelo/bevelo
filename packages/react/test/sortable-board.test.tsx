@@ -9,6 +9,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   SortableBoardAnnouncer,
   SortableBoardContainer,
+  SortableBoardEmpty,
   SortableBoardHandle,
   SortableBoardInstructions,
   SortableBoardItem,
@@ -67,7 +68,7 @@ type BoardInput = readonly { readonly id: string; readonly items: readonly strin
 function board(
   input: BoardInput = BOARD,
   onBoardChange?: (containers: readonly { readonly id: string; readonly items: readonly string[] }[]) => void,
-  options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[] } = {},
+  options: { handleOnly?: boolean; settleDurationMs?: number; multiSelect?: boolean; selectedIds?: readonly string[]; hitPoint?: "preview-center" | "pointer"; onBoardCommit?: (change: { readonly containers: BoardInput; readonly activeIds: readonly string[] }) => void } = {},
 ) {
   return (
     <SortableBoardRoot
@@ -81,10 +82,11 @@ function board(
       <SortableBoardAnnouncer />
       {input.map((column) => (
         <SortableBoardContainer containerId={column.id} key={column.id}>
+          <SortableBoardEmpty containerId={column.id}>Empty</SortableBoardEmpty>
           {column.items.map((id, index) => (
-            <SortableBoardItem containerId={column.id} index={index} key={id}>
+            <SortableBoardItem containerId={column.id} index={index} itemId={id} key={id}>
               {options.handleOnly === true ? (
-                <SortableBoardHandle containerId={column.id} index={index}>Grip</SortableBoardHandle>
+                <SortableBoardHandle containerId={column.id} index={index} itemId={id}>Grip</SortableBoardHandle>
               ) : null}
               Card {id}
             </SortableBoardItem>
@@ -233,7 +235,8 @@ describe("SortableBoard composition", () => {
 
   it("drags across containers without changing host DOM order before commit", async () => {
     const onBoardChange = vi.fn();
-    const view = render(board(BOARD, onBoardChange));
+    const onBoardCommit = vi.fn();
+    const view = render(board(BOARD, onBoardChange, { onBoardCommit }));
     stubLayout(view.container);
     const element = dragBToRight(view.container);
     await frames();
@@ -256,6 +259,13 @@ describe("SortableBoard composition", () => {
       { id: "left", items: ["a"] },
       { id: "right", items: ["b", "c"] },
     ]);
+    expect(onBoardCommit).toHaveBeenCalledWith({
+      containers: [
+        { id: "left", items: ["a"] },
+        { id: "right", items: ["b", "c"] },
+      ],
+      activeIds: ["b"],
+    });
     expect(rootOf(view.container).getAttribute("data-state")).toBe("settling");
     expect(idsIn(view.container, "left")).toEqual(["a", "b"]);
     view.rerender(board([
@@ -281,6 +291,36 @@ describe("SortableBoard composition", () => {
     expect(active.getAttribute("style")).toContain("visibility: hidden");
     expect(row(view.container, "c").getAttribute("style")).toContain("visibility: hidden");
     expect(row(view.container, "a").getAttribute("style")).not.toContain("visibility: hidden");
+    view.unmount();
+  });
+
+  it("can project compact vertical containers by the pointer instead of the preview centre", async () => {
+    const compact = [
+      { id: "todo", items: ["a"] },
+      { id: "done", items: ["b", "c"] },
+    ] as const;
+    const onBoardChange = vi.fn();
+    const view = render(board(compact, onBoardChange, { hitPoint: "pointer" }));
+    column(view.container, "todo").getBoundingClientRect = () => rect(0, 0, 200, 30);
+    column(view.container, "done").getBoundingClientRect = () => rect(0, 30, 200, 60);
+    row(view.container, "a").getBoundingClientRect = painted(row(view.container, "a"), 0, 0, 180, 30);
+    row(view.container, "b").getBoundingClientRect = painted(row(view.container, "b"), 0, 30, 180, 30);
+    row(view.container, "c").getBoundingClientRect = painted(row(view.container, "c"), 0, 60, 180, 30);
+
+    const element = row(view.container, "a");
+    pointer("pointerdown", element, { clientX: 20, clientY: 3, timeStamp: 1000 });
+    pointer("pointermove", element, { clientX: 20, clientY: 13, timeStamp: 1016 });
+    // The preview centre is below the final container here, while the pointer is
+    // still inside the lower half of c. Pointer projection must reach the end slot.
+    pointer("pointermove", element, { clientX: 30, clientY: 85, timeStamp: 1032 });
+    await frames();
+    expect(column(view.container, "done").getAttribute("data-drop-target")).toBe("");
+
+    pointer("pointerup", element, { clientX: 30, clientY: 85, timeStamp: 1048 });
+    expect(onBoardChange).toHaveBeenCalledWith([
+      { id: "todo", items: [] },
+      { id: "done", items: ["b", "c", "a"] },
+    ]);
     view.unmount();
   });
 
@@ -310,10 +350,18 @@ describe("SortableBoard composition", () => {
 
     const handle = element.querySelector('[data-part="handle"]');
     expect(handle).not.toBeNull();
+    expect(handle?.getAttribute("aria-hidden")).toBe("true");
     pointer("pointerdown", handle as Element, { clientX: 20, clientY: 60, timeStamp: 2000 });
     pointer("pointermove", element, { clientX: 20, clientY: 70, timeStamp: 2016 });
     pointer("pointermove", element, { clientX: 300, clientY: 10, timeStamp: 2024 });
     expect(rootOf(view.container).getAttribute("data-state")).toBe("dragging");
+    view.unmount();
+  });
+
+  it("keeps an empty container placeholder inside the list semantics", () => {
+    const view = render(board([{ id: "empty", items: [] }]));
+    const empty = view.container.querySelector('[data-part="empty"]');
+    expect(empty?.getAttribute("role")).toBe("listitem");
     view.unmount();
   });
 
@@ -350,7 +398,7 @@ describe("SortableBoard multi-select composition", () => {
         {MULTI_BOARD.map((column) => (
           <SortableBoardContainer containerId={column.id} key={column.id}>
             {column.items.map((id, index) => (
-              <SortableBoardItem containerId={column.id} index={index} key={id}>Card {id}</SortableBoardItem>
+              <SortableBoardItem containerId={column.id} index={index} itemId={id} key={id}>Card {id}</SortableBoardItem>
             ))}
           </SortableBoardContainer>
         ))}

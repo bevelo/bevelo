@@ -58,7 +58,7 @@ function gapIndex(zone: TreeZone, rows: Rows, index: number, edge: DropEdge): nu
 
 /**
  * Move-only target projection for document editor blocks. Pointer drags classify the item
- * under the true pointer by verdeln-compatible local fractions; keyboard drags keep the
+ * under the true pointer by local vertical and lateral fractions; keyboard drags keep the
  * engine's ordinary tree target. Exact item rects are required, so compressed virtual tracks
  * without `rectOf` do not pretend to support lateral geometry.
  */

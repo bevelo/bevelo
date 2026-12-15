@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type PaginationRootPartProps = HeadlessRootPropsOf<typeof paginationPrimitive>;
 
-const parts = createParts(paginationPrimitive, {
+const parts = /* @__PURE__ */ createParts(paginationPrimitive, {
   root: "div",
   first: "button",
   previous: "button",

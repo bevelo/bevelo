@@ -196,7 +196,7 @@ function readSingleOf(state: PrimitiveTimeInputState): TimeValue | undefined {
   return parseSingle(state.singleText);
 }
 
-export const timeInputPrimitive = definePrimitive<
+export const timeInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTimeInputOptions,
   PrimitiveTimeInputState,
   PrimitiveTimeInputApi

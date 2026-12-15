@@ -35,7 +35,7 @@ function derive(options: PrimitiveSeparatorOptions): PrimitiveSeparatorState {
   };
 }
 
-export const separatorPrimitive = definePrimitive<
+export const separatorPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSeparatorOptions,
   PrimitiveSeparatorState
 >({

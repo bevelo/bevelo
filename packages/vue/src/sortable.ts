@@ -11,8 +11,9 @@
 
 import { defineComponent, h, Fragment } from "vue";
 import type { PropType, SlotsType, VNodeChild } from "vue";
-import type { SortableItem } from "@bevelo/core";
+import type { AttrValue, PrimitiveSortableStrictItemPartState, SortableItem } from "@bevelo/core";
 import { sortableStrictPrimitive } from "@bevelo/core/primitives/sortable-strict";
+import type { PrimitiveSortableStrictCommit } from "@bevelo/core/primitives/sortable-strict";
 import { usePrimitive, renderPart } from "./headless";
 import { vueOptions } from "./options";
 
@@ -21,6 +22,22 @@ const schema = vueOptions(sortableStrictPrimitive, {
 });
 
 const NO_ITEMS: readonly SortableItem[] = [];
+
+/** One row part's state, as the `item` slot sees it. */
+export type SortableRowState = Omit<PrimitiveSortableStrictItemPartState, "id"> & { readonly id: string };
+
+/** The generated row element's class, fixed or derived from its item. */
+export type SortableItemClassName<Item extends SortableItem = SortableItem> =
+  | string
+  | ((item: Item) => string | undefined);
+
+/** Props the `item` slot receives. */
+export interface SortableItemSlotProps {
+  readonly item: SortableItem & { readonly [key: string]: unknown };
+  readonly index: number;
+  readonly state: SortableRowState;
+  readonly handleProps: Readonly<Record<string, AttrValue>>;
+}
 
 /** Items in the order `ids` names; ids the list does not know are skipped. */
 function inOrder(items: readonly SortableItem[], ids: readonly string[]): SortableItem[] {
@@ -36,19 +53,21 @@ export const Sortable = defineComponent({
   inheritAttrs: false,
   props: {
     ...schema.props,
-    /** The rows, each with an id and a label. */
+    /** The rows; extra fields are visible to the item slot. */
     items: { type: Array as PropType<readonly SortableItem[]>, required: false },
     /** The rows, bound with `v-model`. */
     modelValue: { type: Array as PropType<readonly SortableItem[]>, required: false },
+    /** The generated row element's class. */
+    itemClassName: { type: [String, Function] as PropType<SortableItemClassName>, required: false },
   },
   emits: {
     ...schema.emits,
     /** The committed id order after a drag or a keyboard move. */
-    reorder: (_ids: string[]) => true,
+    reorder: (_ids: string[], _activeIds: readonly string[]) => true,
     "update:modelValue": (_items: SortableItem[]) => true,
   },
   slots: Object as SlotsType<{
-    item?: (props: { readonly item: SortableItem; readonly index: number }) => VNodeChild;
+    item?: (props: SortableItemSlotProps) => VNodeChild;
   }>,
   setup(props, { attrs, slots, emit }) {
     const rows = (): readonly SortableItem[] => props.modelValue ?? props.items ?? NO_ITEMS;
@@ -56,25 +75,39 @@ export const Sortable = defineComponent({
       sortableStrictPrimitive,
       schema.bind(props, () => ({
         items: rows().map((item) => item.id),
-        onSortChange: (ids: string[]) => {
-          emit("sortChange", ids);
-          emit("reorder", ids);
-          emit("update:modelValue", inOrder(rows(), ids));
+        itemLabel: (id: string) =>
+          (props.itemLabel as ((value: string) => string) | undefined)?.(id) ??
+          rows().find((item) => item.id === id)?.label ??
+          id,
+        onSortCommit: (change: PrimitiveSortableStrictCommit) => {
+          emit("sortCommit", change);
+          emit("reorder", change.ids, change.activeIds);
+          emit("update:modelValue", inOrder(rows(), change.ids));
         },
       })),
     );
 
     return () => {
       void handle.revision.value;
-      const items = rows().map((item, index) =>
-        renderPart(
+      const items = rows().map((item, index) => {
+        const itemPart = handle.part("item", { id: item.id });
+        const handleProps = handle.part("handle", { id: item.id })?.attrs ?? {};
+        const itemClass = typeof props.itemClassName === "function" ? props.itemClassName(item) : props.itemClassName;
+        return renderPart(
           handle,
           "item",
-          { key: item.id },
-          slots.item !== undefined ? slots.item({ item, index }) : item.label,
-          { index },
-        ),
-      );
+          { key: item.id, ...(itemClass === undefined ? {} : { class: itemClass }) },
+          slots.item !== undefined && itemPart !== undefined
+            ? slots.item({
+                item: item as SortableItem & { readonly [key: string]: unknown },
+                index,
+                state: itemPart.state as unknown as SortableRowState,
+                handleProps,
+              })
+            : item.label,
+          { id: item.id },
+        );
+      });
       const instructionsText = (handle.part("instructions")?.state as { text?: unknown } | undefined)?.text;
       const instructions = renderPart(
         handle,

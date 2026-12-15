@@ -10,7 +10,8 @@ import {
   syncSortableBoardParts,
 } from "@bevelo/core/bindings/sortable-board";
 import { sortableBoardStrictPrimitive } from "@bevelo/core/primitives/sortable-board-strict";
-import type { PrimitiveSortableBoardContainerInput } from "@bevelo/core/primitives/sortable-board-strict";
+import type { PrimitiveSortableBoardCommit, PrimitiveSortableBoardContainerInput } from "@bevelo/core/primitives/sortable-board-strict";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import { elementBase, hasElementRegistry, registerElement } from "./runtime/index";
 
 type Instance = ReturnType<typeof sortableBoardStrictPrimitive>;
@@ -33,6 +34,8 @@ export class StrictSortableBoardElement extends elementBase() {
       "activation-distance",
       "settle-duration-ms",
       "activation-delay-ms",
+      "hysteresis",
+      "container-flow",
     ];
   }
 
@@ -41,6 +44,9 @@ export class StrictSortableBoardElement extends elementBase() {
   private projection: ReturnType<typeof syncSortableBoardParts> | undefined;
   private controlledContainers: readonly PrimitiveSortableBoardContainerInput[] | undefined;
   private controlledSelectedIds: readonly string[] | undefined;
+  private controlledDisabledIds: readonly string[] | undefined;
+  private controlledItemLabel: ((id: string) => string) | undefined;
+  private controlledPreview: PreviewStrategy | undefined;
 
   /** The committed board. Assigning it is the controlled-input channel. */
   get containers(): readonly PrimitiveSortableBoardContainerInput[] {
@@ -57,6 +63,33 @@ export class StrictSortableBoardElement extends elementBase() {
   }
   set selectedIds(value: readonly string[]) {
     this.controlledSelectedIds = [...value];
+    this.instance?.update(this.options());
+  }
+
+  /** Rows that render and take part in geometry but cannot start a drag. */
+  get disabledIds(): readonly string[] {
+    return this.controlledDisabledIds ?? [];
+  }
+  set disabledIds(value: readonly string[]) {
+    this.controlledDisabledIds = [...value];
+    this.instance?.update(this.options());
+  }
+
+  /** Resolves a row's accessible name in announcements. */
+  get itemLabel(): ((id: string) => string) | undefined {
+    return this.controlledItemLabel;
+  }
+  set itemLabel(value: ((id: string) => string) | undefined) {
+    this.controlledItemLabel = value;
+    this.instance?.update(this.options());
+  }
+
+  /** What follows the pointer during a drag. */
+  get preview(): PreviewStrategy | undefined {
+    return this.controlledPreview;
+  }
+  set preview(value: PreviewStrategy | undefined) {
+    this.controlledPreview = value;
     this.instance?.update(this.options());
   }
 
@@ -99,6 +132,11 @@ export class StrictSortableBoardElement extends elementBase() {
     this.containers = this.readLightDomBoard();
   }
 
+  private containerFlowOption(): "horizontal" | "vertical" | undefined {
+    const value = this.getAttribute("container-flow");
+    return value === "horizontal" || value === "vertical" ? value : undefined;
+  }
+
   private numberAttribute(name: string, fallback: number): number {
     const raw = this.getAttribute(name);
     if (raw === null) return fallback;
@@ -116,6 +154,16 @@ export class StrictSortableBoardElement extends elementBase() {
           composed: true,
         }));
       },
+      onBoardCommit: (change: PrimitiveSortableBoardCommit) => {
+        this.dispatchEvent(new CustomEvent("board-commit", {
+          detail: {
+            containers: change.containers.map((container) => ({ id: container.id, items: [...container.items] })),
+            activeIds: [...change.activeIds],
+          },
+          bubbles: true,
+          composed: true,
+        }));
+      },
       onSelectionChange: (ids: string[]) => {
         this.dispatchEvent(new CustomEvent("selection-change", {
           detail: [...ids],
@@ -128,6 +176,11 @@ export class StrictSortableBoardElement extends elementBase() {
       activationDistance: this.numberAttribute("activation-distance", 4),
       settleDurationMs: this.numberAttribute("settle-duration-ms", 0),
       activationDelayMs: this.numberAttribute("activation-delay-ms", 0),
+      ...(this.controlledItemLabel === undefined ? {} : { itemLabel: this.controlledItemLabel }),
+      ...(this.controlledDisabledIds === undefined ? {} : { disabledIds: this.controlledDisabledIds }),
+      ...(this.getAttribute("hysteresis") === null ? {} : { hysteresis: this.numberAttribute("hysteresis", 8) }),
+      ...(this.controlledPreview === undefined ? {} : { preview: this.controlledPreview }),
+      ...(this.containerFlowOption() === undefined ? {} : { containerFlow: this.containerFlowOption() }),
       handleOnly: this.handleOnly,
       dragOverlay: this.getAttribute("drag-overlay") !== "false",
       disabled: this.disabled,

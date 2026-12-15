@@ -197,7 +197,7 @@ function scoreOfTarget(event: unknown): number | undefined {
   return Number.isFinite(score) ? score : undefined;
 }
 
-export const ratingRadiosPrimitive = definePrimitive<
+export const ratingRadiosPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveRatingRadiosOptions,
   PrimitiveRatingRadiosState,
   PrimitiveRatingRadiosApi
@@ -656,7 +656,7 @@ export const ratingRadiosPrimitive = definePrimitive<
             disabled: current.disabled,
             slot: "rating-input",
           });
-          return { ...(carrier ?? {}), "data-part": "input" };
+          return { ...carrier, "data-part": "input" };
         },
         bind: (el, ctx) => {
           const input = el as HTMLInputElement;

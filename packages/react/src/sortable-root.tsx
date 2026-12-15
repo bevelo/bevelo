@@ -12,6 +12,7 @@ import type {
   PrimitiveSortableStrictOptions,
   PrimitiveSortableStrictState,
 } from "@bevelo/core/primitives/sortable-strict";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import { usePart, usePrimitive } from "./headless";
 import type { HeadlessHandle } from "./headless";
 import type { PartElementProps, RenderProp } from "./primitive";
@@ -22,16 +23,23 @@ type SortableInstance = HeadlessHandle<
   PrimitiveSortableStrictApi
 >;
 
-const SortableContext = createContext<SortableInstance | null>(null);
+const SortableContext = /* @__PURE__ */ createContext<SortableInstance | null>(null);
 
-const OPTION_NAMES = new Set([
+const OPTION_NAMES = /* @__PURE__ */ new Set([
   "autoScroll",
   "items",
   "onSortChange",
+  "onSortCommit",
   "multiSelect",
   "selectedIds",
   "onSelectionChange",
   "announcements",
+  "itemLabel",
+  "disabledIds",
+  "hysteresis",
+  "hitPoint",
+  "hitSlop",
+  "preview",
   "orientation",
   "activationDistance",
   "settleDurationMs",
@@ -61,7 +69,7 @@ export function useSortableHandle(): SortableInstance {
 }
 
 export type SortableRootProps<State = Record<string, unknown>> = Omit<
-  PrimitiveSortableStrictOptions,
+  PrimitiveSortableStrictOptions<PreviewStrategy>,
   "onSortChange" | "onSelectionChange"
 > & {
   readonly onSortChange?: ((ids: string[]) => void) | undefined;
@@ -97,36 +105,37 @@ export function SortableRoot<State = Record<string, unknown>>(props: SortableRoo
   return <SortableContext.Provider value={handle}>{rootNode}</SortableContext.Provider>;
 }
 
-interface PartProps {
-  readonly children?: ReactNode;
-  readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;
+interface PartProps<State = Record<string, unknown>> {
+  readonly children?: ReactNode | ((state: State) => ReactNode);
+  readonly render?: RenderProp<PartElementProps<State>, State>;
   readonly tag?: string;
   readonly ref?: Ref<HTMLElement>;
   readonly [key: string]: unknown;
 }
 
-function useListPart(
+function useListPart<State = Record<string, unknown>>(
   component: string,
   name: string,
-  props: PartProps & { readonly index?: number },
-  fallback?: (state: { readonly text?: string }) => string,
+  props: PartProps<State> & { readonly index?: number | undefined; readonly itemId?: string | undefined },
+  fallback?: ((state: State) => ReactNode) | undefined,
 ): ReactNode {
   const handle = useSortableContext(component);
-  const { index, children, render, tag, ...host } = props;
+  const { index, itemId, children, render, tag, ...host } = props;
   const address = useMemo(() => ({
     ...(index === undefined ? {} : { index }),
+    ...(itemId === undefined ? {} : { id: itemId }),
     ...(tag === undefined ? {} : { tag }),
-  }), [index, tag]);
-  return usePart(
+  }), [index, itemId, tag]);
+  return usePart<State>(
     handle,
     name,
     { ...host, children: children ?? fallback ?? null },
     render,
-    index === undefined && tag === undefined ? undefined : address,
+    index === undefined && itemId === undefined && tag === undefined ? undefined : address,
   );
 }
 
-export type SortableInstructionsProps = PartProps;
+export type SortableInstructionsProps = PartProps<{ readonly text?: string }>;
 
 export function SortableInstructions(props: SortableInstructionsProps): ReactNode {
   return useListPart("SortableInstructions", "instructions", props, (state) => state.text ?? "");
@@ -139,20 +148,19 @@ export function SortableAnnouncer(props: SortableAnnouncerProps): ReactNode {
   return useListPart("SortableAnnouncer", "announcer", props);
 }
 
-export type SortableHandleProps = PartProps & {
-  /** Position among the rows, matching the repeated primitive part. */
-  readonly index: number;
-};
+/** `itemId` keeps a row's identity stable while its position changes; `index` is the positional compatibility form. */
+type SortablePositionProps =
+  | { readonly itemId: string; readonly index?: number }
+  | { readonly itemId?: undefined; readonly index: number };
+
+export type SortableHandleProps = PartProps<Record<string, unknown>> & SortablePositionProps;
 
 export function SortableHandle(props: SortableHandleProps): ReactNode {
   return useListPart("SortableHandle", "handle", props);
 }
 
-export type SortableItemProps = PartProps & {
-  /** Position among the rows, matching the repeated primitive part. */
-  readonly index: number;
-};
+export type SortableItemProps<State = Record<string, unknown>> = PartProps<State> & SortablePositionProps;
 
-export function SortableItem(props: SortableItemProps): ReactNode {
-  return useListPart("SortableItem", "item", props);
+export function SortableItem<State = Record<string, unknown>>(props: SortableItemProps<State>): ReactNode {
+  return useListPart<State>("SortableItem", "item", props);
 }

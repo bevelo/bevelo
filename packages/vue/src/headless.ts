@@ -58,7 +58,7 @@ export interface HeadlessHandle<Options extends PrimitiveOptions, State, Api> {
    */
   readonly live: { current: boolean };
   /** Reads the revision, then the part: calling inside a render tracks it. */
-  part(name: string, address?: number | { index?: number; scope?: string; portal?: boolean }): ReturnType<PrimitiveInstance<Options, State, Api>["part"]>;
+  part(name: string, address?: number | { index?: number; id?: string; scope?: string; portal?: boolean }): ReturnType<PrimitiveInstance<Options, State, Api>["part"]>;
   /** The instance's revision, for a reader that needs the raw signal. */
   readonly revision: Ref<number>;
   /** Reads the revision, then the root part's state: calling inside a render tracks it. */
@@ -142,7 +142,7 @@ export function usePrimitive<Options extends PrimitiveOptions, State, Api>(
   const partTicks = new Map<string, { readonly tick: ShallowRef<number>; readonly unsub: () => void }>();
 
   const readPartTick = (name: string, address?: PartAddress): void => {
-    const key = `${name}:${address?.index ?? ""}:${address?.scope ?? ""}`;
+    const key = JSON.stringify([name, address?.index ?? null, address?.id ?? null, address?.scope ?? null]);
     let entry = partTicks.get(key);
     if (entry === undefined) {
       const tick = shallowRef(0);
@@ -290,7 +290,7 @@ export function renderPart<Options extends PrimitiveOptions, State, Api>(
   name: string,
   hostProps: Record<string, unknown> = {},
   children?: VNodeChild,
-  address?: number | { index?: number; scope?: string; portal?: boolean },
+  address?: number | { index?: number; id?: string; scope?: string; portal?: boolean },
 ): VNodeChild {
   const part = handle.part(name, address);
   if (part === undefined) return null;
@@ -305,9 +305,10 @@ export function renderPart<Options extends PrimitiveOptions, State, Api>(
         ? undefined
         : {
             ...(address.index === undefined ? {} : { index: address.index }),
+            ...(address.id === undefined ? {} : { id: address.id }),
             ...(address.scope === undefined ? {} : { scope: address.scope }),
           };
-  const bindKey = `${name}:${normalizedAddress?.index ?? ""}:${normalizedAddress?.scope ?? ""}`;
+  const bindKey = JSON.stringify([name, normalizedAddress?.index ?? null, normalizedAddress?.id ?? null, normalizedAddress?.scope ?? null]);
   const bindEntry = partBindEntry(handle.instance, bindKey);
   const props = partProps(part, rest);
   props["ref"] = (node: unknown) => {

@@ -136,7 +136,7 @@ function sideOf(address: PartAddress): SwipeSide | undefined {
   return undefined;
 }
 
-export const itemPrimitive = definePrimitive<
+export const itemPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveItemOptions,
   PrimitiveItemState,
   PrimitiveItemApi

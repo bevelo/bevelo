@@ -19,7 +19,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type ComboboxRootPartProps = HeadlessRootPropsOf<typeof comboboxPrimitive>;
 
-const parts = createParts(comboboxPrimitive, {
+const parts = /* @__PURE__ */ createParts(comboboxPrimitive, {
   root: "div",
   create: "div",
   icon: "span",

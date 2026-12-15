@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type ScrollAreaRootPartProps = HeadlessRootPropsOf<typeof scrollAreaPrimitive>;
 
-const parts = createParts(scrollAreaPrimitive, {
+const parts = /* @__PURE__ */ createParts(scrollAreaPrimitive, {
   content: {},
   corner: {},
 });

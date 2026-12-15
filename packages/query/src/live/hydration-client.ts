@@ -32,7 +32,7 @@ export function dehydrate(client: QueryClient, options?: DehydrateOptions): Dehy
 }
 
 /** Populates `client` cache entries from a previously dehydrated state snapshot. */
-export function hydrate(client: QueryClient, state: DehydratedCache, options?: HydrateOptions): void {
+export function hydrate(client: QueryClient, state: DehydratedCache, options?: HydrateOptions) {
   const queryCache = client.getQueryCache();
   const mutationCache = client.getMutationCache();
   const env = client.getRuntimeEnv();

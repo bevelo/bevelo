@@ -19,7 +19,6 @@ import { unionPainted } from "./compose";
 import { outset } from "./geometry";
 import type { MeasureText } from "./draw";
 import { createSvgContext } from "./svg";
-import type { SvgContextOptions } from "./svg";
 import type { Camera, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 
 /** The world rect the default bounds read over: the whole world, like the session's order window. */

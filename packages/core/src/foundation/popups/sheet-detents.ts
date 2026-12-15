@@ -119,7 +119,7 @@ export function resolveDetents(
       index: point.index,
     });
   }
-  return resolved.map(({ index, ...entry }) => entry);
+  return resolved.map(({ index: _index, ...entry }) => entry);
 }
 
 /** The extent one detent names, before the cap. */

@@ -80,7 +80,7 @@ type AvatarHandle = HeadlessHandle<PrimitiveOptions, unknown, unknown>;
  * headless adapter's handle is a value like any other, so it travels through a
  * context of this family's own.
  */
-const AvatarContext = createContext<AvatarHandle | null>(null);
+const AvatarContext = /* @__PURE__ */ createContext<AvatarHandle | null>(null);
 
 /** The picture a composed avatar shows, as an image part reports it. */
 interface AvatarImageSource {
@@ -92,7 +92,7 @@ interface AvatarImageSource {
  * Where an image part reports its `src` and `alt` once mounted, so the
  * instance loads the picture wherever the host placed the part.
  */
-const AvatarImageSourceContext = createContext<
+const AvatarImageSourceContext = /* @__PURE__ */ createContext<
   ((source: AvatarImageSource) => () => void) | null
 >(null);
 

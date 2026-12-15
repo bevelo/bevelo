@@ -176,7 +176,7 @@ function sameSize(a: Size, b: Size): boolean {
   return a.width === b.width && a.height === b.height;
 }
 
-export const imageCropperPrimitive = definePrimitive<
+export const imageCropperPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveImageCropperOptions,
   PrimitiveImageCropperState,
   PrimitiveImageCropperApi

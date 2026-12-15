@@ -659,7 +659,7 @@ export function menuPanelNodes(
   return out;
 }
 
-export const menuPrimitive = definePrimitive<
+export const menuPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveMenuOptions,
   PrimitiveMenuState,
   PrimitiveMenuApi

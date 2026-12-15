@@ -135,7 +135,7 @@ interface DateSegmentTemplatePart {
 }
 
 const PROBE_DATE = new Date(Date.UTC(2026, 10, 2, 14, 30, 45));
-const segmentTemplates = new Map<string, readonly DateSegmentTemplatePart[]>();
+const segmentTemplates = /* @__PURE__ */ new Map<string, readonly DateSegmentTemplatePart[]>();
 
 function segmentTemplateFor(
   locale: string,
@@ -192,7 +192,7 @@ export function dateSegmentList(
 ): readonly DateSegment[] {
   const { locale, granularity, hour12 } = options;
   const template = segmentTemplateFor(locale, granularity, hour12);
-  const out: DateSegment[] = new Array(template.length);
+  const out = Array.from<DateSegment>({ length: template.length });
   for (let i = 0; i < template.length; i += 1) {
     const part = template[i]!;
     if (!part.editable) {

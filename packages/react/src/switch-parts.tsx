@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type SwitchRootPartProps = HeadlessRootPropsOf<typeof switchPrimitive>;
 
-const parts = createParts(switchPrimitive, {
+const parts = /* @__PURE__ */ createParts(switchPrimitive, {
   root: "div",
   thumb: "span",
 });

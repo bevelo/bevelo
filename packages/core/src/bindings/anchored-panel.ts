@@ -164,9 +164,8 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
   let activationVersion = 0;
   // Mutated in place and re-read by `binding.update()`, so a change to anything
   // but the placement applies on the next measurement without a rebuild.
-  const position: MutablePositionOptions = {
-    ...(api.anchorHidden === undefined ? {} : { onAnchorHidden: () => api.anchorHidden?.() }),
-  };
+  const position: MutablePositionOptions =
+    api.anchorHidden === undefined ? {} : { onAnchorHidden: () => api.anchorHidden?.() };
   let reduced: (() => boolean) | undefined;
   // Only an open that follows a closed sync moves focus: a panel open from its
   // first sync was there with the page, and taking focus would steal it. A
@@ -410,7 +409,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
 // press on the trigger apart from an outside press; neither side knows the
 // other's element, the registry keys both on the one api they share.
 
-const anchorRegistry = new WeakMap<object, HTMLElement>();
+const anchorRegistry = /* @__PURE__ */ new WeakMap<object, HTMLElement>();
 
 /** Registers the trigger element the sibling panel positions against. */
 export function bindAnchoredTrigger<Options extends PrimitiveOptions, State, Api>(

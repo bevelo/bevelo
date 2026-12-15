@@ -14,6 +14,7 @@
 //
 // Internal module: not a public subpath.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import { comboboxLimitReached, comboboxMatcher, comboboxSelectAllState, comboboxStep, comboboxValueList } from "../primitives/combobox-logic";
 import type {
   ComboboxCommand,
@@ -208,7 +209,7 @@ export function createComboboxCompound(options: {
   const snapshot = (): ComboboxSnapshot => ({ values: values(), open: isOpen(), query: query(), active });
 
   const notify = (): void => {
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
 
   const matches = (entry: ComboboxEntry): boolean => {

@@ -169,8 +169,8 @@ interface AccordionCompoundScope {
   /** Each item's `onOpenChangeComplete`, by value. */
   readonly completions: Map<string, OpenChangeComplete>;
 }
-const AccordionCompoundContext = createContext<AccordionCompoundScope | null>(null);
-const AccordionItemIndexContext = createContext<number | null>(null);
+const AccordionCompoundContext = /* @__PURE__ */ createContext<AccordionCompoundScope | null>(null);
+const AccordionItemIndexContext = /* @__PURE__ */ createContext<number | null>(null);
 
 function accordionEntry(value: string, children: unknown, disabled: unknown): AccordionItemData {
   return {

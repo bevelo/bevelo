@@ -9,6 +9,8 @@
 // Internal module: not a public subpath.
 
 import { decimalsOf, roundNumber } from "../foundation/number";
+import { clamp } from "../internal-math";
+export { clamp } from "../internal-math";
 
 /** The numbers every thumb is settled against. */
 export interface SliderRange {
@@ -46,10 +48,6 @@ export function sliderRange(options: {
 export interface ThumbLimits {
   readonly lower: number;
   readonly upper: number;
-}
-
-export function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
 }
 
 /** Rounds to the step, in the step's own decimal precision, so a 0.1 step

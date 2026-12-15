@@ -60,7 +60,7 @@ interface ScrollAreaDomController {
   readonly channel: ReturnType<typeof createScrollAreaChannel>;
 }
 
-const scrollAreaControllers = new WeakMap<object, ScrollAreaDomController>();
+const scrollAreaControllers = /* @__PURE__ */ new WeakMap<object, ScrollAreaDomController>();
 
 function scrollAreaControllerFor(api: PrimitiveScrollAreaApi): ScrollAreaDomController {
   let controller = scrollAreaControllers.get(api);
@@ -163,7 +163,7 @@ interface ImageCropperDomController {
   nativeWheel: boolean;
 }
 
-const imageCropperControllers = new WeakMap<object, ImageCropperDomController>();
+const imageCropperControllers = /* @__PURE__ */ new WeakMap<object, ImageCropperDomController>();
 
 function imageCropperControllerFor(api: PrimitiveImageCropperApi): ImageCropperDomController {
   let controller = imageCropperControllers.get(api);

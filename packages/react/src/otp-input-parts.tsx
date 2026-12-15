@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type OtpInputRootPartProps = HeadlessRootPropsOf<typeof otpInputPrimitive>;
 
-const parts = createParts(otpInputPrimitive, {
+const parts = /* @__PURE__ */ createParts(otpInputPrimitive, {
   root: "div",
   group: "div",
   separator: "span",

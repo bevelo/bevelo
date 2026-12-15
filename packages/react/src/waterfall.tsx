@@ -233,8 +233,8 @@ interface WaterfallTraceContextValue {
   /** Whether every span above this one is open, so its row shows. */
   readonly shows: (val: string) => boolean;
 }
-const WaterfallTraceContext = createContext<WaterfallTraceContextValue | null>(null);
-const WaterfallRowContext = createContext<{ readonly value: string; readonly item?: WaterfallDataItem | undefined } | null>(null);
+const WaterfallTraceContext = /* @__PURE__ */ createContext<WaterfallTraceContextValue | null>(null);
+const WaterfallRowContext = /* @__PURE__ */ createContext<{ readonly value: string; readonly item?: WaterfallDataItem | undefined } | null>(null);
 
 /**
  * Which of the two components a props object asks for: span data (items with

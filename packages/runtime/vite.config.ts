@@ -2,7 +2,14 @@ import { defaultClientConditions, defaultServerConditions, defineConfig } from "
 
 export default defineConfig({
   pack: {
-    entry: ["src/index.ts", "src/pure/geometry.ts", "src/pure/store.ts", "src/scroll.ts"],
+    entry: [
+      "src/index.ts",
+      "src/pure/geometry.ts",
+      "src/pure/store.ts",
+      "src/pure/equal.ts",
+      "src/events.ts",
+      "src/scroll.ts",
+    ],
     format: ["esm", "cjs"],
     dts: true,
     clean: true,

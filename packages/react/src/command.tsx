@@ -58,7 +58,7 @@ import type { PartElementProps, RenderProp } from "./primitive";
 import { fuzzyCommandFilter } from "./text-match";
 import { commandTextSegments } from "@bevelo/core";
 import type { CommandTextSegment } from "@bevelo/core";
-import { asDecoration, asItemIcon, definedProps, hasItemIcon, iconNode, itemTextToMark, markSegments, nodeText, renderMirrorIcon } from "./compound-helpers";
+import { asDecoration, asItemIcon, assignRef, definedProps, hasItemIcon, iconNode, itemTextToMark, markSegments, nodeText, renderMirrorIcon } from "./compound-helpers";
 import { registerShortcut, useShortcutHint } from "./shortcuts";
 import * as CommandParts from "./command-parts";
 
@@ -367,12 +367,12 @@ interface CommandInlineScope {
   readonly registerItem: (entry: InlineEntry) => () => void;
 }
 
-const CommandInlineContext = createContext<CommandInlineScope | null>(null);
-const CommandItemScopeContext = createContext<{
+const CommandInlineContext = /* @__PURE__ */ createContext<CommandInlineScope | null>(null);
+const CommandItemScopeContext = /* @__PURE__ */ createContext<{
   readonly label: string;
   readonly shortcut: string;
 } | null>(null);
-const CommandGroupContext = createContext<{ readonly labelId: string } | null>(null);
+const CommandGroupContext = /* @__PURE__ */ createContext<{ readonly labelId: string } | null>(null);
 
 /** The text a command is matched by, and the value that identifies it. */
 function entryOfProps(props: Record<string, unknown>): InlineEntry {
@@ -832,8 +832,7 @@ function CommandInline(props: CommandProps): ReactNode {
         style,
         ref: (node: HTMLDivElement | null) => {
           rootElRef.current = node;
-          if (typeof ref === "function") ref(node);
-          else if (ref && typeof ref === "object") (ref as { current: HTMLElement | null }).current = node;
+          assignRef(ref, node);
         },
         onKeyDown,
       },
@@ -966,9 +965,9 @@ export function Command(props: CommandProps): ReactNode {
       ref,
       children: createElement(Fragment, null, input, status, list, body),
     },
-    render,
-    { portal: true },
-  );
+      render,
+      { portal: true },
+    );
 }
 
 Command.displayName = "Command";
@@ -1124,23 +1123,25 @@ export function CommandGroupLabel(props: ComponentPropsWithoutRef<"div">): React
   });
 }
 
-export function CommandItemIcon({
-  mirror,
-  ...rest
-}: ComponentPropsWithoutRef<"span"> & {
-  /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
-  readonly mirror?: boolean | undefined;
-}): ReactNode {
-  const ctx = useContext(CommandInlineContext);
-  const props = mirror ? { "data-mirror": "", ...rest } : rest;
-  if (ctx === null) {
-    return CommandParts.CommandItemIconPart(props);
-  }
-  return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
-    "data-part": "item-icon",
-    "data-slot": "command-item-icon",
-  });
-}
+export const CommandItemIcon = /* @__PURE__ */ asItemIcon(
+  function CommandItemIcon({
+    mirror,
+    ...rest
+  }: ComponentPropsWithoutRef<"span"> & {
+    /** Marks the icon `data-mirror`, which stylesheets flip in right-to-left text. */
+    readonly mirror?: boolean | undefined;
+  }): ReactNode {
+    const ctx = useContext(CommandInlineContext);
+    const props = mirror ? { "data-mirror": "", ...rest } : rest;
+    if (ctx === null) {
+      return CommandParts.CommandItemIconPart(props);
+    }
+    return renderMirrorIcon(mirror, rest as Record<string, unknown>, {
+      "data-part": "item-icon",
+      "data-slot": "command-item-icon",
+    });
+  },
+);
 
 export function CommandGroup({
   label,
@@ -1244,6 +1245,7 @@ export function CommandItem({
   }, [registerItem, id, textLabel, keywordsKey, disabled, shortcut, page]);
 
   const active = ctx !== null && ctx.highlighted === id;
+  const itemScopeValue = useMemo(() => ({ label: textLabel, shortcut }), [textLabel, shortcut]);
   const pending = ctx?.pending.includes(id) ?? false;
   const itemState: CommandItemRenderState = {
     highlighted: active,
@@ -1305,7 +1307,7 @@ export function CommandItem({
 
   return createElement(
     CommandItemScopeContext.Provider,
-    { value: { label: textLabel, shortcut } },
+    { value: itemScopeValue },
     rendered,
   );
 }
@@ -1333,25 +1335,27 @@ export function CommandItemText({
   return createElement("span", { "data-part": "option-label", ...rest }, content);
 }
 
-export function CommandShortcut({
-  children,
-  ...rest
-}: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
-  readonly children?: ReactNode | ((state: { readonly text: string }) => ReactNode);
-}): ReactNode {
-  const itemCtx = useContext(CommandItemScopeContext);
-  const keys = itemCtx?.shortcut ?? "";
-  const hint = useShortcutHint(chordOf(keys));
-  // A chord shows its platform's keys; anything else is shown as it was given.
-  const text = hint.text === "" ? keys : hint.text;
-  const content =
-    typeof children === "function" ? children({ text }) : children ?? text;
-  return createElement(
-    "span",
-    { "data-part": "option-shortcut", "aria-hidden": "true", ...rest },
-    content,
-  );
-}
+export const CommandShortcut = /* @__PURE__ */ asDecoration(
+  function CommandShortcut({
+    children,
+    ...rest
+  }: Omit<ComponentPropsWithoutRef<"span">, "children"> & {
+    readonly children?: ReactNode | ((state: { readonly text: string }) => ReactNode);
+  }): ReactNode {
+    const itemCtx = useContext(CommandItemScopeContext);
+    const keys = itemCtx?.shortcut ?? "";
+    const hint = useShortcutHint(chordOf(keys));
+    // A chord shows its platform's keys; anything else is shown as it was given.
+    const text = hint.text === "" ? keys : hint.text;
+    const content =
+      typeof children === "function" ? children({ text }) : children ?? text;
+    return createElement(
+      "span",
+      { "data-part": "option-shortcut", "aria-hidden": "true", ...rest },
+      content,
+    );
+  },
+);
 
 export function CommandSeparator(props: ComponentPropsWithoutRef<"div">): ReactNode {
   const ctx = useContext(CommandInlineContext);
@@ -1424,10 +1428,6 @@ export function CommandStatus({
     content,
   );
 }
-
-// Decoration, kept out of an item's label: see `asDecoration`.
-asItemIcon(CommandItemIcon);
-asDecoration(CommandShortcut);
 
 /** Renders this list's data with its own parts, for custom layouts. */
 export function CommandItems({ items }: { readonly items: readonly ListDataItem[] }) {

@@ -555,7 +555,7 @@ const FAMILY_OPTION_SCHEMA: PropSchema<PrimitiveDialogOptions> = {
 };
 
 /** A dialog: one modal panel over the page. */
-export const dialogPrimitive = definePrimitive<
+export const dialogPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveDialogOptions,
   PrimitiveDialogState,
   PrimitiveDialogApi
@@ -595,7 +595,7 @@ export const dialogPrimitive = definePrimitive<
  * onto its first control (Cancel, rendered first), so a keyboard user answers
  * it instead of hunting for the panel.
  */
-export const alertDialogPrimitive = definePrimitive<
+export const alertDialogPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAlertDialogOptions,
   PrimitiveDialogState,
   PrimitiveDialogApi

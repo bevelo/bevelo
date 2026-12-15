@@ -17,7 +17,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type MenuRootPartProps = HeadlessRootPropsOf<typeof menuPrimitive>;
 
-const parts = createParts(menuPrimitive, {
+const parts = /* @__PURE__ */ createParts(menuPrimitive, {
   root: "div",
   item: "div",
   indicator: "span",

@@ -16,7 +16,7 @@ import type { HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type StepsRootPartProps = HeadlessRootPropsOf<typeof stepsPrimitive>;
 
-const parts = createParts(stepsPrimitive, {
+const parts = /* @__PURE__ */ createParts(stepsPrimitive, {
   indicator: {},
   labels: {},
   label: {},

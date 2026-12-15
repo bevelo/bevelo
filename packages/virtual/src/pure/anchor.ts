@@ -39,9 +39,8 @@ export interface View {
  * The anchor for `view`: the entry at its start edge. Null when the index is empty.
  */
 export function captureAnchor(index: SizeIndexReader, keyAt: (i: number) => string, view: View): Anchor | null {
-  const at = index.indexAt(Math.max(0, view.start));
-  if (at < 0) return null;
-  return { key: keyAt(at), within: view.start - index.offsetOf(at) };
+  const at = index.indexAt(view.start);
+  return at < 0 ? null : { key: keyAt(at), within: view.start - index.offsetOf(at) };
 }
 
 /**
@@ -54,14 +53,8 @@ export function restoreAnchor(anchor: Anchor, index: SizeIndexReader, indexOf: (
   return index.offsetOf(at) + anchor.within;
 }
 
-/** The largest start that still fills the view. */
-function maxStart(index: SizeIndexReader, view: View): number {
-  return Math.max(0, index.total() - view.size);
-}
-
-function clampStart(start: number, index: SizeIndexReader, view: View): number {
-  return Math.min(Math.max(0, start), maxStart(index, view));
-}
+const maxStart = (index: SizeIndexReader, view: View) => Math.max(0, index.total() - view.size);
+const clampStart = (start: number, index: SizeIndexReader, view: View) => Math.min(Math.max(0, start), maxStart(index, view));
 
 /**
  * @experimental — may change in any minor release.
@@ -99,15 +92,28 @@ export function alignedOffset(
   if (index.count === 0) return 0;
   const start = index.offsetOf(i);
   const size = index.sizeOf(i);
-  const room = Math.max(0, view.size - padding.start - padding.end);
-  const toStart = start - padding.start;
-  const toEnd = start + size - (view.size - padding.end);
-  let target: number;
-  if (align === "start") target = toStart;
-  else if (align === "end") target = toEnd;
-  else if (align === "center") target = start + size / 2 - padding.start - room / 2;
-  else if (start >= view.start + padding.start && start + size <= view.start + view.size - padding.end) target = view.start;
-  else target = start < view.start + padding.start || size > room ? toStart : toEnd;
+  const end = start + size;
+  const pStart = padding.start;
+  const pEnd = padding.end;
+  const vStart = view.start;
+  const vSize = view.size;
+  const room = Math.max(0, vSize - pStart - pEnd);
+  const toStart = start - pStart;
+  const toEnd = end - (vSize - pEnd);
+  const viewStart = vStart + pStart;
+  const viewEnd = vStart + vSize - pEnd;
+  const target =
+    align === "start"
+      ? toStart
+      : align === "end"
+        ? toEnd
+        : align === "center"
+          ? start + size / 2 - pStart - room / 2
+          : start >= viewStart && end <= viewEnd
+            ? vStart
+            : start < viewStart || size > room
+              ? toStart
+              : toEnd;
   return clampStart(target, index, view);
 }
 
@@ -133,7 +139,7 @@ export function trackOf(
     version,
     keyAt(i) {
       if (!Number.isInteger(i) || i < 0 || i >= count) {
-        throw new RangeError("track slot " + i + " is outside [0, " + count + ")");
+        throw new RangeError("slot " + i);
       }
       return keyAt(i);
     },

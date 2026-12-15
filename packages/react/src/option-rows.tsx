@@ -4,7 +4,8 @@
 
 import { createElement, Fragment } from "react";
 import type { ReactNode } from "react";
-import type { IndexedOption, ListboxOption, OptionSection } from "@bevelo/core";
+import { createDetails } from "@bevelo/core";
+import type { ChangeDetails, IndexedOption, ListboxOption, OptionSection } from "@bevelo/core";
 import { descriptionNodes } from "./describe";
 import { usePart } from "./headless";
 import type { PartHandle } from "./headless";
@@ -167,6 +168,51 @@ export function listOptionsOf(items: readonly ListDataItem[]): ListboxOption[] {
   };
   for (const entry of items) add(entry, undefined);
   return options;
+}
+
+/** Normalizes list data to flat `ListboxOption[]` and keeps a map from keys back to host values. */
+export function listDataOptions(
+  items: readonly unknown[] | undefined,
+  itemToValue?: ((value: unknown) => string) | undefined,
+  itemToLabel?: ((value: unknown) => string) | undefined,
+): { readonly options: ListboxOption[]; readonly originals: Map<string, unknown> } {
+  const originals = new Map<string, unknown>();
+  return {
+    options: listOptionsOf(normalizeEntries(items ?? [], itemToValue, itemToLabel, originals)),
+    originals,
+  };
+}
+
+/** Maps a primitive's normalized key(s) back to the host's original value(s), preserving null/undefined. */
+export function mapChangeValue(
+  next: string | readonly string[] | null | undefined,
+  originals: ReadonlyMap<string, unknown>,
+): unknown {
+  if (next === null || next === undefined) return next;
+  return Array.isArray(next) ? originalValues(next, originals) : originalValue(next as string, originals);
+}
+
+/** Indexes each option value's flat position in `sections`. */
+export function buildIndexByValue(sections: readonly OptionSection[]): Map<string, number> {
+  const map = new Map<string, number>();
+  for (const section of sections) {
+    for (const entry of section.options) map.set(entry.option.value, entry.index);
+  }
+  return map;
+}
+
+/** Adapts an `onOpenChange` callback so two-parameter hosts receive imperative `ChangeDetails`. */
+export function wrapOpenChange<Reason extends string = "imperative">(
+  onOpenChange: ((open: boolean, details?: ChangeDetails<Reason>) => void) | undefined,
+): ((open: boolean) => void) | undefined {
+  if (onOpenChange === undefined) return undefined;
+  return (next) => {
+    if (onOpenChange.length >= 2) {
+      onOpenChange(next, createDetails({ reason: "imperative" as Reason }));
+    } else {
+      onOpenChange(next);
+    }
+  };
 }
 
 export function OptionRow(props: {

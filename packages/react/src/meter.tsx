@@ -83,7 +83,7 @@ export interface MeterPartState extends Omit<PrimitiveState, "value"> {
   readonly text: string;
 }
 
-const MeterCompoundContext = createContext<GaugeScope<MeterPartState> | null>(null);
+const MeterCompoundContext = /* @__PURE__ */ createContext<GaugeScope<MeterPartState> | null>(null);
 
 export function Meter(props: MeterProps): ReactNode {
   const {

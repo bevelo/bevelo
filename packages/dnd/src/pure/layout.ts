@@ -3,6 +3,7 @@
 // plugins share it.
 
 import type { Axis, Point, Size } from "@bevelo/runtime/geometry";
+export { deepEqualPlain as same } from "@bevelo/runtime/equal";
 import type { DragLayout, Placement, Zone } from "./state";
 
 export const zero: Point = { x: 0, y: 0 };
@@ -16,17 +17,6 @@ export const crossSpan = (zone: Zone): [number, number] =>
   zone.axis === "x" ? [zone.frame.y, zone.frame.height] : [zone.frame.x, zone.frame.width];
 export const lanesOf = (zone: Zone): number => Math.max(1, zone.track.lanes);
 export const sizeAlong = (size: Size, axis: Axis): number => (axis === "x" ? size.width : size.height);
-
-/** Deep equality over the plain data a state holds: hits, targets, points, modifiers. */
-export function same(a: unknown, b: unknown): boolean {
-  if (a === b) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
-  const keys = Object.keys(a);
-  return (
-    keys.length === Object.keys(b).length &&
-    keys.every((key) => same((a as Record<string, unknown>)[key], (b as Record<string, unknown>)[key]))
-  );
-}
 
 /** The rows below `index` that travel with it: its visible tree descendants, none in a list. */
 export function subtreeOf(zone: Zone, index: number): { readonly end: number; readonly height: number } {
@@ -63,7 +53,7 @@ export function zoneById(layout: DragLayout, id: string | undefined): Zone | und
   return layout.zones.find((zone) => zone.id === id);
 }
 
-const locateCache = new WeakMap<DragLayout, Map<string, { zone: Zone; index: number } | null>>();
+const locateCache = /* @__PURE__ */ new WeakMap<DragLayout, Map<string, { zone: Zone; index: number } | null>>();
 
 export function locate(layout: DragLayout, key: string): { zone: Zone; index: number } | undefined {
   if (layout.zones.length <= 1) {

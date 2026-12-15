@@ -25,7 +25,7 @@ export type AspectRatioRootPartProps = HeadlessRootProps<PrimitiveAspectRatioOpt
   readonly children?: ReactNode;
 };
 
-const parts = createParts(aspectRatioPrimitive, {
+const parts = /* @__PURE__ */ createParts(aspectRatioPrimitive, {
   frame: {},
 });
 

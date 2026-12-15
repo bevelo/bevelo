@@ -16,6 +16,7 @@ import {
 } from "react";
 import type { ComponentPropsWithoutRef, CSSProperties, KeyboardEvent, ReactElement, ReactNode, Ref } from "react";
 import { createDetails, foldSearchText, treeChecked, treeCollection, treeToggleChecked } from "@bevelo/core";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import type { ChangeDetails, TreeCheck, TreeItem as TreeItemCore } from "@bevelo/core";
 import { announce } from "@bevelo/dom";
 import { initialTreeExpanded, treePrimitive } from "@bevelo/core/primitives/tree";
@@ -448,10 +449,6 @@ function toKeys(value: TreeValue | undefined): string[] {
   return typeof value === "string" ? [value] : value;
 }
 
-function sameKeys(a: readonly string[], b: readonly string[]): boolean {
-  return a.length === b.length && a.every((key, index) => key === b[index]);
-}
-
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((key) => b.includes(key));
 }
@@ -789,26 +786,11 @@ function DataTree(props: TreeProps): ReactElement {
     },
     isExpanded: (value) => currentExpanded.includes(value),
   };
-  const apiRef = useRef(controllerApi);
-  apiRef.current = controllerApi;
-  const stableApi = useMemo<TreeApi>(
-    () => ({
-      expandedIds: () => apiRef.current.expandedIds(),
-      visibleIds: () => apiRef.current.visibleIds(),
-      toggle: (id) => apiRef.current.toggle(id),
-      focus: (id) => apiRef.current.focus(id),
-      rovingId: () => apiRef.current.rovingId(),
-      expandAll: () => apiRef.current.expandAll(),
-      collapseAll: () => apiRef.current.collapseAll(),
-      setValue: (next) => apiRef.current.setValue(next),
-      reveal: (id) => apiRef.current.reveal(id),
-      isExpanded: (value) => apiRef.current.isExpanded(value),
-    }),
-    [],
-  );
-  useControllerAttach(controller, stableApi);
+  useControllerAttach(controller, controllerApi);
 
-  const checkedSet = new Set(currentChecked);
+  const checkedSet = useMemo(() => new Set(currentChecked), [currentChecked]);
+  const loadingSet = useMemo(() => new Set(loadingIds), [loadingIds]);
+  const failedSet = useMemo(() => new Set(failedIds), [failedIds]);
   const rows = handle.api.visibleIds().map((id, index) =>
     createElement(TreeRowView, {
       key: id,
@@ -819,8 +801,8 @@ function DataTree(props: TreeProps): ReactElement {
         selected: selectedSet.has(id),
         checkbox: checkboxes,
         checked: checkedSet.has(id),
-        loading: loadingIds.includes(id),
-        failed: failedIds.includes(id),
+        loading: loadingSet.has(id),
+        failed: failedSet.has(id),
         toggleChecked,
       },
     }),
@@ -861,11 +843,11 @@ interface TreeActions {
   readonly focused: (value: string) => void;
 }
 
-const TreeCompoundContext = createContext<TreeScope | null>(null);
-const TreeLevelContext = createContext<number>(1);
+const TreeCompoundContext = /* @__PURE__ */ createContext<TreeScope | null>(null);
+const TreeLevelContext = /* @__PURE__ */ createContext<number>(1);
 
 /** Events a part already acted on, which the row's own press then leaves alone. */
-const partPresses = new WeakSet<Event>();
+const partPresses = /* @__PURE__ */ new WeakSet<Event>();
 
 /**
  * A controller request that may need rows the tree has not mounted yet. While
@@ -888,22 +870,22 @@ function CompoundTree(props: TreeProps): ReactElement {
     selected,
     defaultValue,
     mode: modeProp = "single",
-    activation = "manual",
-    expandOnPress = true,
-    loadChildren,
-    onAction,
+    activation: _activation = "manual",
+    expandOnPress: _expandOnPress = true,
+    loadChildren: _loadChildren,
+    onAction: _onAction,
     checkboxes = false,
     checked: checkedProp,
     defaultChecked = EMPTY_IDS,
-    onCheckedChange,
+    onCheckedChange: _onCheckedChange,
     current = null,
     keepMounted = false,
     disabled = false,
     label = "",
     indent: _indent,
-    onChange,
-    onValueChange,
-    onSelect,
+    onChange: _onChange,
+    onValueChange: _onValueChange,
+    onSelect: _onSelect,
     controller,
     className,
     style,
@@ -968,10 +950,11 @@ function CompoundTree(props: TreeProps): ReactElement {
   const shows = (key: string): boolean => ancestorsIn(shape, key).every((ancestor) => shown.has(ancestor));
   const isDisabled = (key: string): boolean => disabled || shape.entry.get(key)?.disabled === true;
 
-  const checkStates = useMemo(() => {
-    const tree = treeCollection<ShapeNode>(shape.nodes);
-    return treeChecked(tree, checkedValue, { counted: COUNT_EVERY_LEAF });
-  }, [shape, checkedValue]);
+  const shapeTree = useMemo(() => treeCollection<ShapeNode>(shape.nodes), [shape]);
+  const checkStates = useMemo(
+    () => treeChecked(shapeTree, checkedValue, { counted: COUNT_EVERY_LEAF }),
+    [shapeTree, checkedValue],
+  );
   const checks = useCallback(
     (key: string): TreeCheck => checkStates.get(key) ?? checkedValue.includes(key),
     [checkStates, checkedValue],
@@ -1006,6 +989,7 @@ function CompoundTree(props: TreeProps): ReactElement {
   // they commit updates it at once, so two in one event see each other.
   const latest = useRef({
     shape,
+    shapeTree,
     expanded: currentExpanded,
     value,
     checked: checkedValue,
@@ -1015,6 +999,7 @@ function CompoundTree(props: TreeProps): ReactElement {
   });
   latest.current = {
     shape,
+    shapeTree,
     expanded: currentExpanded,
     value,
     checked: checkedValue,
@@ -1085,7 +1070,7 @@ function CompoundTree(props: TreeProps): ReactElement {
     };
 
     const setValue = (next: TreeValue, why: TreeChangeDetails): boolean => {
-      if (sameKeys(toKeys(next), toKeys(s().value))) return false;
+      if (shallowEqualArray(toKeys(next), toKeys(s().value))) return false;
       s().props.onValueChange?.(next, why);
       if (why.canceled) return false;
       if (s().props.selected === undefined) setOwnValue(next);
@@ -1131,10 +1116,9 @@ function CompoundTree(props: TreeProps): ReactElement {
 
     const toggleChecked = (key: string, why: TreeChangeDetails): boolean => {
       if (disabledKey(key) || !s().shape.entry.has(key)) return false;
-      const tree = treeCollection<ShapeNode>(s().shape.nodes);
       const before = s().checked;
-      const next = [...treeToggleChecked(tree, before, key, { counted: COUNT_EVERY_LEAF })];
-      if (sameKeys(next, before)) return false;
+      const next = [...treeToggleChecked(s().shapeTree, before, key, { counted: COUNT_EVERY_LEAF })];
+      if (shallowEqualArray(next, before)) return false;
       s().props.onCheckedChange?.(next, why);
       if (why.canceled) return false;
       if (s().props.checked === undefined) setOwnChecked(next);
@@ -1517,7 +1501,7 @@ interface TreeRowScope {
   readonly setLabelled: (labelled: boolean) => void;
 }
 
-const TreeRowItemContext = createContext<TreeRowScope | null>(null);
+const TreeRowItemContext = /* @__PURE__ */ createContext<TreeRowScope | null>(null);
 
 export interface TreeGroupProps extends ComponentPropsWithoutRef<"ul"> {
   /** Whether the group stays in the page, hidden, while collapsed. Overrides the tree's. */

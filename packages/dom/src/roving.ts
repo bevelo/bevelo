@@ -14,6 +14,8 @@
 //
 // @stable — follows semver.
 
+import { listen } from "@bevelo/runtime/events";
+
 export type RovingOrientation = "horizontal" | "vertical";
 
 export interface RovingFocusOptions {
@@ -473,8 +475,8 @@ export function createRovingFocus(
     setTabStop(list, item);
   };
 
-  container.addEventListener("keydown", onKeyDown);
-  container.addEventListener("focusin", onFocusIn);
+  const stopKeyDown = listen(container, "keydown", onKeyDown);
+  const stopFocusIn = listen(container, "focusin", onFocusIn);
 
   const refresh = (): void => {
     if (destroyed) {
@@ -518,8 +520,8 @@ export function createRovingFocus(
     const current = items().find((item) => item.getAttribute("tabindex") === "0");
     if (!stopped) {
       stopped = true;
-      container.removeEventListener("keydown", onKeyDown);
-      container.removeEventListener("focusin", onFocusIn);
+      stopKeyDown();
+      stopFocusIn();
     }
     return current;
   };

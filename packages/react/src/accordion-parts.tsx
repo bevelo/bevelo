@@ -21,7 +21,7 @@ import { accordionPrimitive } from "@bevelo/core";
 import { createParts } from "./headless";
 import type { HeadlessRootPropsOf } from "./headless";
 
-const parts = createParts(accordionPrimitive, {
+const parts = /* @__PURE__ */ createParts(accordionPrimitive, {
   root: "div",
   // The component's own name for the root element: the exported
   // `AccordionSurfacePart` is the same element as `AccordionRootPart` renders.

@@ -1,7 +1,7 @@
 // The engine store: a reducer behind get/subscribe that notifies only on a new state reference.
 
 import { describe, expect, it, vi } from "vite-plus/test";
-import { createStore } from "../src/pure/store";
+import { createStore, notifyEach, notifyListeners } from "../src/pure/store";
 
 type Event = { type: "add"; by: number } | { type: "noop" } | { type: "same-shape" };
 
@@ -70,5 +70,75 @@ describe("createStore", () => {
     store.dispatch({ type: "add", by: 1 });
     expect(store.get().count).toBe(3);
     expect(seen).toContain(3);
+  });
+});
+
+describe("notifyListeners", () => {
+  it("notifies 0, 1, and N listeners with arguments", () => {
+    const empty = new Set<(value: number) => void>();
+    expect(() => notifyListeners(empty, 1)).not.toThrow();
+
+    const first = vi.fn<(value: number) => void>();
+    const single = new Set([first]);
+    notifyListeners(single, 42);
+    expect(first).toHaveBeenCalledTimes(1);
+    expect(first).toHaveBeenCalledWith(42);
+
+    const second = vi.fn<(value: number) => void>();
+    const many = new Set([first, second]);
+    notifyListeners(many, 99);
+    expect(first).toHaveBeenLastCalledWith(99);
+    expect(second).toHaveBeenLastCalledWith(99);
+  });
+
+  it("ignores listeners added mid-notify and skips listeners removed mid-notify", () => {
+    const calls: string[] = [];
+    const listeners = new Set<() => void>();
+    const late = (): void => {
+      calls.push("late");
+    };
+    const removed = (): void => {
+      calls.push("removed");
+    };
+    const first = (): void => {
+      calls.push("first");
+      listeners.add(late);
+      listeners.delete(removed);
+    };
+
+    listeners.add(first);
+    listeners.add(removed);
+    notifyListeners(listeners);
+    expect(calls).toEqual(["first"]);
+
+    const singleSet = new Set<() => void>();
+    singleSet.add(() => {
+      calls.push("solo");
+      singleSet.add(late);
+    });
+    notifyListeners(singleSet);
+    expect(calls).toEqual(["first", "solo"]);
+  });
+});
+
+describe("notifyEach", () => {
+  it("visits 0, 1, and N items safely across mid-iteration mutations", () => {
+    const empty = new Set<number>();
+    const visited: number[] = [];
+    notifyEach(empty, (n) => visited.push(n));
+    expect(visited).toEqual([]);
+
+    notifyEach(new Set([7]), (n) => visited.push(n));
+    expect(visited).toEqual([7]);
+
+    const items = new Set([1, 2, 3]);
+    notifyEach(items, (n) => {
+      visited.push(n);
+      if (n === 1) {
+        items.delete(2);
+        items.add(4);
+      }
+    });
+    expect(visited).toEqual([7, 1, 3]);
   });
 });

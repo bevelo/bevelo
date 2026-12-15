@@ -78,7 +78,7 @@ function namedOf(options: PrimitiveCardOptions): boolean {
   return (options.title ?? "") !== "" || given(options.action);
 }
 
-export const cardPrimitive = definePrimitive<PrimitiveCardOptions, PrimitiveCardState>({
+export const cardPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveCardOptions, PrimitiveCardState>({
   name: "card",
   defaults: { title: "", description: "", size: "default" },
   options: {

@@ -157,7 +157,7 @@ function toolbarCount(options: PrimitiveToolbarOptions): number {
   return count;
 }
 
-export const toolbarPrimitive = definePrimitive<
+export const toolbarPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveToolbarOptions,
   PrimitiveToolbarState,
   PrimitiveToolbarApi

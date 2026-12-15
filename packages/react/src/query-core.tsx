@@ -12,7 +12,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { ReactNode } from "react";
-import { hashQueryKeyByOptions, skipToken } from "@bevelo/query/core";
+import { shallowEqualRecord } from "@bevelo/runtime/equal";
+import { hashQueryKeyByOptions, samePrimitiveKey, skipToken } from "@bevelo/query/core";
 import type {
   BivariantFn,
   DefinedQuerySnapshot,
@@ -21,12 +22,12 @@ import type {
   QuerySnapshot,
   QuerySpec,
 } from "@bevelo/query/core";
-import { createQueryWatcher } from "@bevelo/query/query";
+import { createQueryStore } from "@bevelo/query/query";
 import type { QueryCoreClient } from "@bevelo/query/query";
 import type { QueryClient } from "@bevelo/query";
 import { useEngine } from "./engine";
 
-export const QueryClientContext = createContext<QueryCoreClient | undefined>(undefined);
+export const QueryClientContext = /* @__PURE__ */ createContext<QueryCoreClient | undefined>(undefined);
 
 export interface QueryClientProviderProps {
   readonly client: QueryCoreClient;
@@ -47,19 +48,19 @@ export function QueryClientProvider(props: QueryClientProviderProps): ReactNode 
 export function useQueryClient(explicitClient?: QueryClient): QueryClient {
   const client = explicitClient ?? (useContext(QueryClientContext) as QueryClient | undefined);
   if (!client) {
-    throw new Error("No QueryClient set; wrap the tree in <QueryClientProvider client={...}>");
+    throw new Error("No QueryClient set");
   }
   return client;
 }
 
-export const IsRestoringContext = createContext<boolean>(false);
+export const IsRestoringContext = /* @__PURE__ */ createContext<boolean>(false);
 
 /** Marks a subtree whose persistence layer is actively restoring cache state. */
 export function IsRestoringProvider(props: { readonly value: boolean; readonly children?: ReactNode }): ReactNode {
   return createElement(IsRestoringContext.Provider, { value: props.value }, props.children);
 }
 
-export function useIsRestoring(): boolean {
+export function useIsRestoring() {
   return useContext(IsRestoringContext);
 }
 
@@ -82,8 +83,8 @@ function createErrorResetValue(): QueryErrorResetValue {
   };
 }
 
-const defaultErrorResetValue = createErrorResetValue();
-const QueryErrorResetContext = createContext<QueryErrorResetValue>(defaultErrorResetValue);
+const defaultErrorResetValue = /* @__PURE__ */ createErrorResetValue();
+const QueryErrorResetContext = /* @__PURE__ */ createContext<QueryErrorResetValue>(defaultErrorResetValue);
 
 export interface QueryErrorResetBoundaryProps {
   readonly children: ReactNode | ((value: QueryErrorResetValue) => ReactNode);
@@ -96,7 +97,7 @@ export function QueryErrorResetBoundary(props: QueryErrorResetBoundaryProps): Re
   return createElement(QueryErrorResetContext.Provider, { value }, content);
 }
 
-export function useQueryErrorReset(): QueryErrorResetValue {
+export function useQueryErrorReset() {
   return useContext(QueryErrorResetContext);
 }
 
@@ -114,57 +115,16 @@ export type SyncedQueryOptions<TQueryKey extends QueryKey> = {
   readonly throwOnError?: unknown;
 };
 
-export function hashQueryKeyWithSpec<TQueryKey extends QueryKey>(spec: SyncedQueryOptions<TQueryKey>): string {
+export function hashQueryKeyWithSpec<TQueryKey extends QueryKey>(spec: SyncedQueryOptions<TQueryKey>) {
   return spec.queryHash ?? hashQueryKeyByOptions(spec.queryKey, spec);
 }
 
-function isKeyPrimitive(v: unknown): boolean {
-  const t = typeof v;
-  return v === null || (t !== "object" && t !== "function");
-}
-
-function samePrimitiveKey(a: QueryKey, b: QueryKey): boolean {
-  if (a === b) return true;
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    const x = a[i];
-    const y = b[i];
-    if (!isKeyPrimitive(x) || !isKeyPrimitive(y) || !Object.is(x, y)) return false;
-  }
-  return true;
-}
-
-function sameShallowOptions(a: object, b: object): boolean {
-  if (a === b) return true;
-  const aRec = a as Record<string, unknown>;
-  const bRec = b as Record<string, unknown>;
-  let aCount = 0;
-  for (const k in aRec) {
-    if (Object.hasOwn(aRec, k)) aCount += 1;
-  }
-  let bCount = 0;
-  for (const k in bRec) {
-    if (!Object.hasOwn(bRec, k)) continue;
-    bCount += 1;
-    if (!Object.hasOwn(aRec, k)) return false;
-    const av = aRec[k];
-    const bv = bRec[k];
-    if (Object.is(av, bv)) continue;
-    if (k === "queryKey" && Array.isArray(av) && Array.isArray(bv) && samePrimitiveKey(av, bv)) continue;
-    return false;
-  }
-  return aCount === bCount;
-}
-
-function shouldThrowQueryError<TQueryFnData, TError, TQueryKey extends QueryKey>(
-  throwOnError: unknown,
-  error: TError,
-  query: QueryLike<TQueryFnData, TError, TQueryKey>,
-): boolean {
-  if (typeof throwOnError === "function") {
-    return (throwOnError as (error: TError, query: QueryLike<TQueryFnData, TError, TQueryKey>) => boolean)(error, query);
-  }
-  return throwOnError === true;
+function sameShallowOptions(a: SyncedQueryOptions<QueryKey>, b: SyncedQueryOptions<QueryKey>) {
+  return (
+    a === b ||
+    (samePrimitiveKey(a.queryKey, b.queryKey) &&
+      shallowEqualRecord(a, a.queryKey === b.queryKey ? b : { ...b, queryKey: a.queryKey }))
+  );
 }
 
 export function useSyncedQueryStore<
@@ -186,8 +146,8 @@ export function useSyncedQueryStore<
     dispose(): void;
   },
 ): TSnapshot {
-  const isRestoring = useIsRestoring();
-  const errorReset = useQueryErrorReset();
+  const isRestoring = useContext(IsRestoringContext);
+  const errorReset = useContext(QueryErrorResetContext);
   const watcher = useEngine(createWatcher);
   const lastSynced = useRef<{ readonly client: QueryCoreClient; readonly options: TOptions } | null>(null);
 
@@ -212,19 +172,33 @@ export function useSyncedQueryStore<
   const skippedChanged = (options.queryFn === skipToken) === snapshot.isEnabled;
   const boolEnabledChanged =
     typeof options.enabled === "boolean" && !skippedChanged && snapshot.isEnabled !== options.enabled;
-  const customHashConfigured =
+  const customHash =
     options.queryHash !== undefined ||
     options.queryKeyHashFn !== undefined ||
     client.getDefaultOptions().queries?.queryKeyHashFn !== undefined;
-  const keyChanged = customHashConfigured
-    ? currentQuery.queryHash !== hashQueryKeyWithSpec(client.defaultQueryOptions(options))
-    : !samePrimitiveKey(currentQuery.queryKey, options.queryKey);
-  const result = keyChanged || skippedChanged || boolEnabledChanged ? watcher.getOptimistic(options) : snapshot;
-
-  if (result.isError && !result.isFetching && !errorReset.isReset()) {
-    if (shouldThrowQueryError(options.throwOnError, result.error as TError, currentQuery)) {
-      throw result.error;
+  let staleRender = skippedChanged || boolEnabledChanged;
+  if (!staleRender) {
+    if (customHash) {
+      const spec = client.defaultQueryOptions(options);
+      staleRender = currentQuery.queryHash !== (spec.queryHash ?? hashQueryKeyByOptions(spec.queryKey, spec));
+    } else {
+      staleRender = !samePrimitiveKey(currentQuery.queryKey, options.queryKey);
     }
+  }
+  const result = staleRender ? watcher.getOptimistic(options) : snapshot;
+
+  if (
+    result.isError &&
+    !result.isFetching &&
+    !errorReset.isReset() &&
+    (typeof options.throwOnError === "function"
+      ? (options.throwOnError as (error: TError, query: QueryLike<TQueryFnData, TError, TQueryKey>) => boolean)(
+          result.error as TError,
+          currentQuery,
+        )
+      : options.throwOnError === true)
+  ) {
+    throw result.error;
   }
 
   return watcher.track(result);
@@ -247,7 +221,7 @@ export function useQuery<
     TQueryFnData,
     TError,
     TQueryKey
-  >(client, options, () => createQueryWatcher(client, options));
+  >(client, options, () => createQueryStore(client, options));
 }
 
 /** Suspense-enabled query hook that guarantees `data` is defined once resolved. */

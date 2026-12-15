@@ -3,23 +3,23 @@
 export class EnvironmentManager {
   #server: boolean | undefined;
 
-  isServer(): boolean {
+  isServer() {
     return this.#server ?? (typeof window === "undefined" || "Deno" in globalThis);
   }
 
-  setIsServer(isServer: boolean): void {
+  setIsServer(isServer: boolean) {
     this.#server = isServer;
   }
 
-  reset(): void {
+  reset() {
     this.#server = undefined;
   }
 }
 
-export const environmentManager = new EnvironmentManager();
+export const environmentManager = /* @__PURE__ */ new EnvironmentManager();
 
 /**
  * True outside a DOM (including Deno), matching TanStack Query's `isServer`
  * constant. It belongs to the live layer: the check reads the global object.
  */
-export const isServer: boolean = environmentManager.isServer();
+export const isServer: boolean = /* @__PURE__ */ environmentManager.isServer();

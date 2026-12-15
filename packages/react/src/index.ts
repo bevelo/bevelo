@@ -688,8 +688,12 @@ export type {
   SortableBoardRootProps,
   SortableHandleProps,
   SortableInstructionsProps,
+  SortableItemClassName,
   SortableItemProps,
   SortableProps,
+  SortableRenderItem,
+  SortableRowRenderContext,
+  SortableRowState,
   SortableRootProps,
 } from "./sortable";
 export { createSwitchController, Switch, SwitchThumb } from "./switch";

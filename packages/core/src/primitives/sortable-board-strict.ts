@@ -23,13 +23,22 @@ export interface PrimitiveSortableBoardContainerInput {
   readonly items: readonly string[];
 }
 
-export type PrimitiveSortableBoardOptions = {
+export type PrimitiveSortableBoardCommit = {
+  /** The containers in the order the host should render. */
+  readonly containers: readonly PrimitiveSortableBoardContainerInput[];
+  /** The rows carried by the drop, in payload order. */
+  readonly activeIds: readonly string[];
+};
+
+export type PrimitiveSortableBoardOptions<Preview = unknown> = {
   /** The board the host controls. Present, the host owns the order and must apply `onBoardChange`. */
   containers?: readonly PrimitiveSortableBoardContainerInput[];
   /** The starting board when the host does not control it; drops then commit locally. */
   defaultContainers?: readonly PrimitiveSortableBoardContainerInput[];
   /** Called once per drop that changes the board, with the board to render. */
   onBoardChange?: (containers: readonly PrimitiveSortableBoardContainerInput[]) => void;
+  /** Called once per drop that changes the board, with the committed board and the rows that moved. */
+  onBoardCommit?: (change: PrimitiveSortableBoardCommit) => void;
   /** Enables selection-aware dragging. The host owns selection; a lift carries it. */
   multiSelect?: boolean;
   /** The host's selected row ids. */
@@ -38,6 +47,18 @@ export type PrimitiveSortableBoardOptions = {
   onSelectionChange?: (ids: string[]) => void;
   /** Screen-reader copy, over @bevelo/dnd's English messages. */
   announcements?: Partial<DragMessages>;
+  /** Resolves a row's accessible name in announcements. Default: the row id. */
+  itemLabel?: (id: string) => string;
+  /** Rows that render and take part in geometry but cannot start a drag. */
+  disabledIds?: readonly string[];
+  /** Pointer overlap required before hit testing leaves the prior slot, in pixels. */
+  hysteresis?: number;
+  /** The point projected onto the row track for pointer hit testing. Default: the preview centre. */
+  hitPoint?: "preview-center" | "pointer";
+  /** Adapter-specific strategy that chooses what follows the pointer. Default: `dragOverlay` chooses a clone or the pressed row. */
+  preview?: Preview;
+  /** How containers are arranged. Vertical containers read as one top-to-bottom sequence. */
+  containerFlow?: "horizontal" | "vertical";
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */
@@ -185,8 +206,18 @@ function itemAt(
   board: readonly PrimitiveSortableBoardContainerInput[],
   containerScope: string | undefined,
   index: number | undefined,
+  id: string | undefined,
 ): string | undefined {
+  if (id !== undefined) return id;
   return board.find((candidate) => candidate.id === containerScope)?.items[index ?? 0];
+}
+
+function itemIndexAt(
+  board: readonly PrimitiveSortableBoardContainerInput[],
+  id: string | undefined,
+  fallback: number | undefined,
+): number {
+  return locate(board, id)?.index ?? fallback ?? 0;
 }
 
 function acrossStep(key: string, rtl: boolean | undefined): number {
@@ -200,7 +231,20 @@ function focusTarget(
   focusedId: string | undefined,
   key: string,
   rtl: boolean | undefined,
+  flow: "horizontal" | "vertical" | undefined,
 ): string | undefined {
+  if (flow === "vertical") {
+    const ids = containers.flatMap((container) => container.items);
+    const first = ids[0];
+    if (first === undefined) return undefined;
+    const at = ids.indexOf(focusedId ?? first);
+    const index = at < 0 ? 0 : at;
+    if (key === "ArrowDown") return ids[Math.min(ids.length - 1, index + 1)];
+    if (key === "ArrowUp") return ids[Math.max(0, index - 1)];
+    if (key === "Home") return first;
+    if (key === "End") return ids[ids.length - 1];
+    return undefined;
+  }
   const at = locate(containers, focusedId) ?? locate(containers, containers[0]?.items[0]);
   if (at === undefined) return containers[0]?.items[0];
   const container = containers[at.containerIndex];
@@ -231,7 +275,7 @@ function boardWith(
   return board.map((container) => next[container.id] === container.items ? container : { id: container.id, items: next[container.id] ?? [] });
 }
 
-export const sortableBoardStrictPrimitive = definePrimitive<
+export const sortableBoardStrictPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSortableBoardOptions,
   PrimitiveSortableBoardState,
   PrimitiveSortableBoardApi
@@ -257,6 +301,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     containers: "list",
     defaultContainers: "list",
     onBoardChange: "callback",
+    onBoardCommit: "callback",
     multiSelect: "boolean",
     selectedIds: "list",
     onSelectionChange: "callback",
@@ -266,6 +311,12 @@ export const sortableBoardStrictPrimitive = definePrimitive<
     patienceMs: "number",
     activationDelayMs: "number",
     activationDelayTolerance: "number",
+    itemLabel: "callback",
+    disabledIds: "list",
+    hysteresis: "number",
+    hitPoint: "string",
+    preview: "value",
+    containerFlow: "string",
     handleOnly: "boolean",
     dragOverlay: "boolean",
     animateGaps: "boolean",
@@ -353,6 +404,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
         const next = boardWith(board(), result);
         if (!Array.isArray(options().containers)) set({ uncontrolled: next });
         emit("onBoardChange", next);
+        emit("onBoardCommit", { containers: next, activeIds: result.ids });
       },
       connect(next) {
         engine = next;
@@ -362,7 +414,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       keyDown(input) {
         if (options().disabled === true || get().phase !== "idle") return { preventDefault: false };
-        const next = focusTarget(board(), input.id ?? get().focusedId, input.key, input.rtl);
+        const next = focusTarget(board(), input.id ?? get().focusedId, input.key, input.rtl, options().containerFlow);
         if (next === undefined) return { preventDefault: false };
         set({ focusedId: next });
         return { preventDefault: true, focusItem: next };
@@ -478,6 +530,7 @@ export const sortableBoardStrictPrimitive = definePrimitive<
           over: current.overContainerId === address.scope,
         }),
         attrs: (current, _opts, address): Record<string, AttrValue> => ({
+          role: "listitem",
           "data-part": "empty",
           "data-empty-for": address.scope,
           "data-drop-target": current.overContainerId === address.scope ? "" : undefined,
@@ -485,45 +538,59 @@ export const sortableBoardStrictPrimitive = definePrimitive<
       },
       handle: {
         tag: "span",
-        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index) !== undefined,
-        state: (current, opts, address) => ({
-          id: itemAt(boardOf(opts, current), address.scope, address.index),
-          containerId: address.scope,
-          index: address.index ?? 0,
-        }),
+        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index, address.id) !== undefined,
+        state: (current, opts, address) => {
+          const committed = boardOf(opts, current);
+          const id = itemAt(committed, address.scope, address.index, address.id);
+          return {
+            id,
+            containerId: address.scope,
+            index: itemIndexAt(committed, id, address.index),
+          };
+        },
         attrs: (current, opts, address): Record<string, AttrValue> => {
-          const id = itemAt(boardOf(opts, current), address.scope, address.index);
+          const id = itemAt(boardOf(opts, current), address.scope, address.index, address.id);
           if (id === undefined) return {};
           return {
             "data-part": "handle",
             "data-handle-for": id,
+            "aria-hidden": "true",
           };
         },
       },
       item: {
         tag: "div",
         role: "listitem",
-        selects: (current, opts, address) => [
-          itemAt(boardOf(opts, current), address.scope, address.index ?? 0),
-          current.phase,
-          current.activeId,
-          current.overContainerId,
-          current.focusedId,
-          current.draggingIds,
-          opts.selectedIds,
-          disabled,
-          opts.dragOverlay,
-        ],
-        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index) !== undefined,
+        selects: (current, opts, address) => {
+          const committed = boardOf(opts, current);
+          const id = itemAt(committed, address.scope, address.index ?? 0, address.id);
+          const at = locate(committed, id);
+          return [
+            id,
+            at?.containerId,
+            at?.index ?? address.index ?? 0,
+            current.phase,
+            current.activeId,
+            current.overContainerId,
+            current.focusedId,
+            current.draggingIds,
+            opts.selectedIds,
+            opts.disabledIds,
+            disabled,
+            opts.dragOverlay,
+          ];
+        },
+        when: (current, opts, address) => itemAt(boardOf(opts, current), address.scope, address.index, address.id) !== undefined,
         state: (current, opts, address) => {
           const index = address.index ?? 0;
           const committed = boardOf(opts, current);
-          const id = itemAt(committed, address.scope, index);
+          const id = itemAt(committed, address.scope, index, address.id);
           const projected = id === undefined ? undefined : locate(current.containers, id);
+          const itemDisabled = disabled || (id !== undefined && opts.disabledIds?.includes(id) === true);
           return {
             id,
             containerId: address.scope,
-            index,
+            index: itemIndexAt(committed, id, index),
             projectedContainerId: projected?.containerId,
             projectedIndex: projected?.index,
             phase: current.phase,
@@ -531,17 +598,19 @@ export const sortableBoardStrictPrimitive = definePrimitive<
             travelling: id !== undefined && current.draggingIds.includes(id),
             selected: id !== undefined && selectedOf(opts, committed).includes(id),
             overContainer: current.overContainerId === address.scope,
+            disabled: itemDisabled,
             tabbable: !disabled && id === (current.focusedId ?? flatIds(committed)[0]),
           };
         },
         attrs: (current, opts, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
           const committed = boardOf(opts, current);
-          const id = itemAt(committed, address.scope, index);
+          const id = itemAt(committed, address.scope, index, address.id);
           if (id === undefined) return {};
           const travelling = current.draggingIds.includes(id);
           const dragging = current.phase === "dragging";
           const overlaid = opts.dragOverlay !== false;
+          const itemDisabled = disabled || opts.disabledIds?.includes(id) === true;
           const gap = opts.gapDurationMs ?? 0;
           const glides = dragging && !travelling && opts.animateGaps !== false && opts.reducedMotion !== true && gap > 0;
           const focused = current.focusedId ?? flatIds(committed)[0];
@@ -554,6 +623,8 @@ export const sortableBoardStrictPrimitive = definePrimitive<
             "data-dragging": travelling ? "" : undefined,
             "data-selected": selectedOf(opts, committed).includes(id) ? "" : undefined,
             "data-over-container": current.overContainerId === address.scope ? "" : undefined,
+            "aria-disabled": itemDisabled ? "true" : undefined,
+            "data-disabled": itemDisabled ? "" : undefined,
             tabindex: disabled ? undefined : id === focused ? 0 : -1,
             "data-overlaid": overlaid && travelling && dragging ? "" : undefined,
             // With the overlay every travelling card hides; without it the active card moves itself.

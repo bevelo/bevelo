@@ -83,7 +83,7 @@ function hasFailed(status: PrimitiveImageStatus, options: PrimitiveImageOptions)
   return status === "error" || (options.src ?? "") === "";
 }
 
-export const imagePrimitive = definePrimitive<
+export const imagePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveImageOptions,
   PrimitiveImageState,
   PrimitiveImageApi

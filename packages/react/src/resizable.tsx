@@ -158,7 +158,7 @@ interface ResizableEntry {
 
 const NO_ENTRIES: readonly ResizableEntry[] = [];
 
-const ResizableCompoundContext = createContext<{
+const ResizableCompoundContext = /* @__PURE__ */ createContext<{
   readonly handle: ResizableHandle;
   readonly register: RegisterEntry<ResizableEntry>;
   /** Each registered part's index among the panels or among the separators. */

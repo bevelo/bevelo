@@ -21,7 +21,7 @@ export type ToastRootPartProps = HeadlessRootPropsOf<typeof toastPrimitive> & {
   readonly children?: ReactNode;
 };
 
-const parts = createParts(toastPrimitive, {
+const parts = /* @__PURE__ */ createParts(toastPrimitive, {
   root: { tag: "div", portal: true },
   "timer-ring": "span",
   "timer-ring-fill": "circle",

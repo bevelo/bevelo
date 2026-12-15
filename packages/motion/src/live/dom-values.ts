@@ -13,7 +13,7 @@ export interface ResolvedValuePair {
   readonly to: string;
 }
 
-const DIMENSIONS: ReadonlySet<string> = new Set(["width", "height"]);
+const DIMENSIONS: ReadonlySet<string> = /* @__PURE__ */ new Set(["width", "height"]);
 const TRANSFORM_AXES: Readonly<Record<string, { readonly fn: "translateX" | "translateY"; readonly index: number }>> = {
   x: { fn: "translateX", index: 4 },
   translateX: { fn: "translateX", index: 4 },

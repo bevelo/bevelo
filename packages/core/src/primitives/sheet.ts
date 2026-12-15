@@ -173,7 +173,7 @@ function extentStyle(side: SheetDirection, extent: number): string | undefined {
   return extent > 0 ? `${vertical(side) ? "height" : "width"}: ${extent}px` : undefined;
 }
 
-export const sheetPrimitive = definePrimitive<
+export const sheetPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSheetOptions,
   PrimitiveSheetState,
   PrimitiveSheetApi

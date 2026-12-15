@@ -67,7 +67,7 @@ function entryIndex(address: PartAddress): number {
   return address.index ?? 0;
 }
 
-export const breadcrumbPrimitive = definePrimitive<
+export const breadcrumbPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveBreadcrumbOptions,
   PrimitiveBreadcrumbState
 >({

@@ -231,9 +231,10 @@ export function bindAccordion(
   };
 
   const presenceFor = (value: string): PanelPresence =>
-    panelPresence(runtimeFor(value).phase, {
-      ...(options.keepMounted === undefined ? {} : { keepMounted: options.keepMounted }),
-    });
+    panelPresence(
+      runtimeFor(value).phase,
+      options.keepMounted === undefined ? {} : { keepMounted: options.keepMounted },
+    );
 
   function publishPresence(value: string): void {
     const runtime = runtimeFor(value);

@@ -15,7 +15,7 @@ import type { ParsedValue } from "./types";
  * rather than a silent animation to the wrong place; compared lowercased because
  * CSS units are case-insensitive.
  */
-const UNITS: ReadonlySet<string> = new Set([
+const UNITS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "px",
   "rem",
   "em",
@@ -449,11 +449,11 @@ export function mixValue(from: ParsedValue, to: ParsedValue, progress: number): 
       const len = toValues.length;
       if (from.kind !== "complex" || from.values.length !== len) return to.format(toValues);
       const fromValues = from.values;
-      const values = new Array<number>(len);
+      const values: number[] = [];
       for (let i = 0; i < len; i += 1) {
         const end = toValues[i]!;
         const start = fromValues[i] ?? end;
-        values[i] = start + (end - start) * t;
+        values.push(start + (end - start) * t);
       }
       return to.format(values);
     }

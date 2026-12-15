@@ -112,7 +112,7 @@ function rootListeners(
   };
 }
 
-export const togglePrimitive = definePrimitive<
+export const togglePrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveToggleOptions,
   PrimitiveToggleState,
   PrimitiveToggleApi

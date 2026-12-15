@@ -92,8 +92,8 @@ export type ToggleProps = {
 };
 
 type ToggleHandle = HeadlessHandle<Record<string, unknown>, unknown, unknown>;
-const ToggleCompoundContext = createContext<ToggleHandle | null>(null);
-const ToggleGroupItemContext = createContext<{ readonly handle: ToggleHandle; readonly index: number } | null>(null);
+const ToggleCompoundContext = /* @__PURE__ */ createContext<ToggleHandle | null>(null);
+const ToggleGroupItemContext = /* @__PURE__ */ createContext<{ readonly handle: ToggleHandle; readonly index: number } | null>(null);
 
 type ToggleIconProps = ComponentPropsWithoutRef<"span"> & {
   readonly render?: RenderProp<Record<string, unknown>, Record<string, unknown>>;

@@ -203,7 +203,7 @@ function stepState(
   }
 }
 
-export const paginationPrimitive = definePrimitive<
+export const paginationPrimitive = /* @__PURE__ */ definePrimitive<
   PaginationOptions,
   PaginationState,
   PaginationApi

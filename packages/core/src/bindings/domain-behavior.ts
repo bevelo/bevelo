@@ -90,7 +90,7 @@ export function bindWaterfallRoot<Options extends PrimitiveOptions>(
 // WaterfallChart (roving tabindex + toggle target probe)
 // ---------------------------------------------------------------------------
 
-const waterfallChartRovings = new WeakMap<object, PrimitiveWaterfallChartRoving>();
+const waterfallChartRovings = /* @__PURE__ */ new WeakMap<object, PrimitiveWaterfallChartRoving>();
 
 /** Returns the injected roving binding or creates one lazily per chart api instance. */
 export function waterfallChartRovingFor(

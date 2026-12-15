@@ -62,7 +62,7 @@ function setSelectionOffsets(element: HTMLElement, start: number, end: number): 
 
 /**
  * The host editor for one plaintext inline block. It is deliberately local to
- * this pilot: verdeln-style rich editors own their document model, while this
+ * this harness: rich document editors own their document model, while this
  * proves the operations Bevelo's trigger session needs from such an editor.
  */
 function createInlineEditorAdapter(

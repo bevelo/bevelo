@@ -1,7 +1,7 @@
 /**
  * @stable — follows semver.
  */
-import { DEFAULT_OVERSCAN, computeRange } from "./range";
+import { computeRange } from "./range";
 import type { RangeIndex } from "./range";
 import { toRangeIndex } from "./measure";
 import type { SizeIndex } from "./measure";
@@ -334,7 +334,7 @@ export function stickyTrailingColumnOffsets(
   if (frozen === 0) return [];
 
   const start = count - frozen;
-  const offsets = new Array<StickyColumnOffset>(frozen);
+  const offsets = Array.from<StickyColumnOffset>({ length: frozen });
   let running = 0;
   for (let index = count - 1; index >= start; index -= 1) {
     const width = readColumnWidth(widths, index);

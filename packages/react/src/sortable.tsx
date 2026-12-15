@@ -3,14 +3,21 @@
  */
 import { createElement, Fragment } from "react";
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { SortableItem as SortableItemData } from "@bevelo/core";
-import type { PrimitiveSortableStrictRootPartState } from "@bevelo/core/primitives/sortable-strict";
+import type { AttrValue, SortableItem as SortableItemData } from "@bevelo/core";
+import type {
+  PrimitiveSortableStrictCommit,
+  PrimitiveSortableStrictItemPartState,
+  PrimitiveSortableStrictOptions,
+  PrimitiveSortableStrictRootPartState,
+} from "@bevelo/core/primitives/sortable-strict";
+import type { PreviewStrategy } from "@bevelo/dnd/dom";
 import type { PartElementProps, RenderProp } from "./primitive";
 import {
   SortableRoot,
   SortableInstructions,
   SortableAnnouncer,
   SortableItem,
+  useSortableHandle,
 } from "./sortable-root";
 
 // The one sortable entry point. `Sortable` is the whole list in one component,
@@ -31,34 +38,46 @@ import {
 /** The root part's state, as a render function sees it. */
 type SortablePartState = PrimitiveSortableStrictRootPartState;
 
+/** One row part's state, as `renderItem` sees it. */
+export type SortableRowState = Omit<PrimitiveSortableStrictItemPartState, "id"> & { readonly id: string };
+
+/** Rendering helpers the facade derives for one row. */
+export interface SortableRowRenderContext {
+  /** Spread these props on the row's handle element when `handleOnly` is used. */
+  readonly handleProps: Readonly<Record<string, AttrValue>>;
+}
+
+/** Renders one row's content inside its sortable item part. */
+export type SortableRenderItem<Item extends SortableItemData> = (
+  item: Item,
+  state: SortableRowState,
+  context: SortableRowRenderContext,
+) => ReactNode;
+
+/** The generated row element's class, fixed or derived from its item. */
+export type SortableItemClassName<Item extends SortableItemData = SortableItemData> =
+  | string
+  | ((item: Item) => string | undefined);
+
 /**
  * Props for `Sortable`.
  *
- * The root's options plus the host's own element props. `render` replaces
- * the root element while the component keeps its behaviour.
+ * The strict list's options plus the host's own element props. `items` carries
+ * labels and row data; `onReorder` is the committed order proposal. `render`
+ * replaces the root element while the component keeps its behaviour.
  */
-export type SortableProps = {
+export type SortableProps<Item extends SortableItemData = SortableItemData> = Omit<
+  PrimitiveSortableStrictOptions<PreviewStrategy>,
+  "items" | "onSortChange" | "onSortCommit"
+> & {
   /** The rows, in the order to render them; the host owns this order. */
-  items?: readonly SortableItemData[];
-  /** Called once per drag with the id order the drag settled on. */
-  onReorder?: (ids: string[]) => void;
-  /** The axis the list runs along. */
-  orientation?: "vertical" | "horizontal";
-  /** Pointer travel, in pixels, that turns a press into a drag. */
-  activationDistance?: number;
-  disabled?: boolean;
-  /** Accessible name for the list. */
-  label?: string;
-  /** Id prefix for the instructions element. Pass it for a stable server id. */
-  id?: string;
-  /** The keyboard contract announced through aria-describedby. */
-  keyboardInstructions?: string;
-  /** Whether the rows a drag displaces animate to their new slots instead of jumping. */
-  animateGaps?: boolean;
-  /** How long a gap closing takes, in milliseconds. 0 means instant. */
-  gapDurationMs?: number;
-  /** Overrides the platform's reduced-motion answer. */
-  reducedMotion?: boolean;
+  items?: readonly Item[];
+  /** Called once per drag with the order the drag settled on and the rows that moved. */
+  onReorder?: (ids: string[], activeIds: readonly string[]) => void;
+  /** Renders rich row content inside the item part. */
+  renderItem?: SortableRenderItem<Item>;
+  /** The generated row element's class. */
+  itemClassName?: SortableItemClassName<Item>;
   className?: string;
   style?: CSSProperties;
   /** Replace the list element; the attributes, listeners and behaviour stay the kit's. */
@@ -69,47 +88,65 @@ export type SortableProps = {
   readonly [key: `aria-${string}`]: string | number | boolean | undefined;
 };
 
+function SortableFacadeRow<Item extends SortableItemData>({
+  item,
+  itemClassName,
+  renderItem,
+}: {
+  readonly item: Item;
+  readonly itemClassName?: SortableItemClassName<Item> | undefined;
+  readonly renderItem?: SortableRenderItem<Item> | undefined;
+}): ReactNode {
+  const sortable = useSortableHandle();
+  return (
+    <SortableItem<SortableRowState>
+      itemId={item.id}
+      className={typeof itemClassName === "function" ? itemClassName(item) : itemClassName}
+    >
+      {(state) => {
+        if (renderItem === undefined) return item.label;
+        const handleProps = sortable.part("handle", { id: item.id })?.attrs ?? {};
+        return renderItem(item, state, { handleProps });
+      }}
+    </SortableItem>
+  );
+}
+
 /**
  * A sortable list: items reorder by pointer or keyboard and the gap is closed
  * with motion.
  */
-export function Sortable(props: SortableProps): ReactNode {
-  const { items, onReorder, orientation, activationDistance, disabled, label, id,
-    keyboardInstructions, animateGaps, gapDurationMs, reducedMotion,
-    className, style, render, ref, ...element } = props;
+export function Sortable<Item extends SortableItemData = SortableItemData>(props: SortableProps<Item>): ReactNode {
+  const { items, onReorder, renderItem, itemClassName, ...element } = props;
 
   const rows = items ?? [];
   const ids = rows.map((item) => item.id);
+  const labels = new Map(rows.map((item) => [item.id, item.label]));
 
   const content = createElement(
     Fragment,
     null,
     createElement(SortableInstructions, null),
     createElement(SortableAnnouncer, null),
-    rows.map((item, index) =>
-      createElement(SortableItem, { key: item.id, index }, item.label),
-    ),
+    rows.map((item) => (
+      <SortableFacadeRow
+        key={item.id}
+        item={item}
+        {...(itemClassName === undefined ? {} : { itemClassName })}
+        {...(renderItem === undefined ? {} : { renderItem })}
+      />
+    )),
   );
 
   return createElement(
     SortableRoot<SortablePartState>,
     {
-      items: ids,
-      ...(onReorder === undefined ? {} : { onSortChange: onReorder }),
-      ...(orientation === undefined ? {} : { orientation }),
-      ...(activationDistance === undefined ? {} : { activationDistance }),
-      ...(disabled === undefined ? {} : { disabled }),
-      ...(label === undefined ? {} : { label }),
-      ...(id === undefined ? {} : { id }),
-      ...(keyboardInstructions === undefined ? {} : { keyboardInstructions }),
-      ...(animateGaps === undefined ? {} : { animateGaps }),
-      ...(gapDurationMs === undefined ? {} : { gapDurationMs }),
-      ...(reducedMotion === undefined ? {} : { reducedMotion }),
+      itemLabel: (id: string) => labels.get(id) ?? id,
       ...element,
-      ...(className === undefined ? {} : { className }),
-      ...(style === undefined ? {} : { style }),
-      ...(render === undefined ? {} : { render }),
-      ...(ref === undefined ? {} : { ref }),
+      items: ids,
+      ...(onReorder === undefined
+        ? {}
+        : { onSortCommit: (change: PrimitiveSortableStrictCommit) => onReorder(change.ids, change.activeIds) }),
     },
     content,
   );

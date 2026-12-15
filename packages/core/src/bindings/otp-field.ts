@@ -25,14 +25,14 @@ type Context = PrimitiveBoundContext<PrimitiveOtpFieldOptions, PrimitiveOtpField
 const BADGES = "[data-lastpass-icon-root], com-1password-button, [data-dashlanecreated]";
 
 /** The field each api writes, for `focus()`. */
-const fields = new WeakMap<PrimitiveOtpFieldApi, HTMLInputElement>();
+const fields = /* @__PURE__ */ new WeakMap<PrimitiveOtpFieldApi, HTMLInputElement>();
 
 /** Moves focus to the field an api writes. */
 export function focusOtpField(api: PrimitiveOtpFieldApi): void {
   fields.get(api)?.focus();
 }
 
-const quieted = new WeakSet<Document | ShadowRoot>();
+const quieted = /* @__PURE__ */ new WeakSet<Document | ShadowRoot>();
 
 // The field's text is transparent, but the browser paints its selection and
 // autofill colors over the slots, and only a stylesheet reaches those.

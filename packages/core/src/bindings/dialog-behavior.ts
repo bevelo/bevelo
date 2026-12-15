@@ -92,7 +92,7 @@ interface DialogBindController {
   disposeNow(): void;
 }
 
-const controllers = new WeakMap<object, DialogBindController>();
+const controllers = /* @__PURE__ */ new WeakMap<object, DialogBindController>();
 
 function controllerFor<Options extends DialogBindOptions, State, Api extends DialogBindApi>(
   ctx: PrimitiveBoundContext<Options, State, Api>,

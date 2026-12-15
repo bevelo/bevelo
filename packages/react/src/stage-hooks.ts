@@ -30,6 +30,7 @@ import type { CSSProperties } from "react";
 import { composeOrigin, composeTransform, createStage, createSvgStage, formatCssValue, formatDOMValue, processFrameLoop, readDOMValue } from "@bevelo/motion";
 import type { Ease, Policy, PropertyRole, ResolvedPolicy, Stage, StageOptions, TimingOverrides, Track, TrackSpec, ValueTrackSpec } from "@bevelo/motion";
 import { environmentOf } from "@bevelo/runtime";
+import { shallowEqualArray } from "@bevelo/runtime/equal";
 import type { Environment, FrameLoop } from "@bevelo/runtime";
 import { useIsClient, useIsomorphicLayoutEffect } from "./primitive";
 /**
@@ -128,7 +129,7 @@ export interface StageHandle {
  * second table here, which drifts the first time a channel is added and shows up as
  * a property the server renders and the client never animates.
  */
-const CHANNEL_KINDS = new Map<string, "transform" | "origin" | "property">();
+const CHANNEL_KINDS = /* @__PURE__ */ new Map<string, "transform" | "origin" | "property">();
 
 function channelKind(property: string): "transform" | "origin" | "property" {
   const known = CHANNEL_KINDS.get(property);
@@ -449,24 +450,27 @@ function engineOptions(options: StageEngineOptions): StageOptions {
 
 /** Whether two intents say the same thing: the same properties at the same values. */
 function sameIntent(a: StageIntent, b: StageIntent): boolean {
-  const names = Object.keys(a);
-  if (names.length !== Object.keys(b).length) return false;
-  for (const name of names) {
+  if (a === b) return true;
+  let aCount = 0;
+  for (const name in a) {
+    if (Object.hasOwn(a, name)) aCount += 1;
+  }
+  let bCount = 0;
+  for (const name in b) {
+    if (!Object.hasOwn(b, name)) continue;
+    bCount += 1;
+    if (!Object.hasOwn(a, name)) return false;
     const left = a[name];
     const right = b[name];
     if (Array.isArray(left) || Array.isArray(right)) {
       // Sequences compare element-wise: a fresh array literal each render
       // must not read as a change when its stops are the same.
-      if (!Array.isArray(left) || !Array.isArray(right)) return false;
-      if (left.length !== right.length) return false;
-      for (let i = 0; i < left.length; i++) {
-        if (left[i] !== right[i]) return false;
-      }
+      if (!Array.isArray(left) || !Array.isArray(right) || !shallowEqualArray(left, right)) return false;
       continue;
     }
     if (left !== right) return false;
   }
-  return true;
+  return aCount === bCount;
 }
 
 interface PresentCache {

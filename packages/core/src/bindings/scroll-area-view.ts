@@ -80,7 +80,7 @@ interface Store {
 }
 
 /** The viewports whose tabindex this engine wrote, so binding again (React's StrictMode) finds its own. */
-const ownTabStops = new WeakSet<HTMLElement>();
+const ownTabStops = /* @__PURE__ */ new WeakSet<HTMLElement>();
 
 /** Scroll events further apart than this end a scroll. */
 const SCROLL_END_DELAY = 150;
@@ -124,7 +124,7 @@ export const SCROLL_AREA_FRAME_VARIABLES = AXES.flatMap((axis) => [
   NAMES[axis].progress,
 ]);
 
-const registered = new Set<string>();
+const registered = /* @__PURE__ */ new Set<string>();
 
 function registerUninherited(view: Window): void {
   const css = (view as Window & { CSS?: typeof CSS }).CSS;

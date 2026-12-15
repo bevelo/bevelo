@@ -194,7 +194,7 @@ export interface Scene {
  * the top-left mid-gesture. Rejected alternative: documenting the rule, which still lets
  * one element be claimed by two scenes.
  */
-const OWNERS = new WeakMap<Element, string>();
+const OWNERS = /* @__PURE__ */ new WeakMap<Element, string>();
 
 /** The channels a projection can drive. A closed union, so a typo is a type error. */
 type ChannelName = "x" | "y" | "scaleX" | "scaleY" | "opacity";
@@ -318,7 +318,7 @@ interface Registration {
   frozen: boolean;
 }
 
-const NO_VELOCITIES: ReadonlyMap<ChannelName, number> = new Map();
+const NO_VELOCITIES: ReadonlyMap<ChannelName, number> = /* @__PURE__ */ new Map();
 
 /** A sized ancestor a position child counter-scales, and the box its origin sits on. */
 interface SizedAncestor {

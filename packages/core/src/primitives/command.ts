@@ -272,7 +272,7 @@ function activeCommandRow(
   return row;
 }
 
-export const commandPrimitive = definePrimitive<
+export const commandPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCommandOptions,
   PrimitiveCommandState,
   PrimitiveCommandApi

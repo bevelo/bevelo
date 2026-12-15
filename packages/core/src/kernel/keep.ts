@@ -13,7 +13,7 @@ interface Lifecycle {
   destroyed: boolean;
 }
 
-const lifecycles = new WeakMap<object, Lifecycle>();
+const lifecycles = /* @__PURE__ */ new WeakMap<object, Lifecycle>();
 let making: Lifecycle | undefined;
 let deferring = false;
 let destroying = 0;

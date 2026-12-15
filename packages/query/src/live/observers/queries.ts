@@ -36,7 +36,7 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
   const listeners = new Set<() => void>();
   let mounted = false;
 
-  const rebuild = (specs: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[]): void => {
+  const rebuild = (specs: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[]) => {
     const prev = observers;
     let positionalStable = prev.length === specs.length;
     if (positionalStable) {
@@ -113,7 +113,7 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
     return combineFn ? combineFn(raw) : (raw as unknown as TCombined);
   };
 
-  const recomputeAndNotify = (): void => {
+  const recomputeAndNotify = () => {
     const prev = currentValue;
     const next = recompute();
     if (!Object.is(prev, next)) {
@@ -143,7 +143,7 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
         }
       };
     },
-    update(queries, combine): void {
+    update(queries, combine) {
       if (combine !== combineFn) hasComputed = false;
       combineFn = combine;
       rebuild(queries);
@@ -158,7 +158,7 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
     getObservers: () => observers,
     getQueries: () => observers.map((o) => o.getCurrentQuery()),
     hasListeners: (): boolean => listeners.size > 0,
-    dispose(): void {
+    dispose() {
       listeners.clear();
       mounted = false;
       for (const u of unsubs) u();
@@ -171,9 +171,9 @@ export function createQueriesWatcher<TCombined = readonly QuerySnapshot<unknown,
 
 /** Class observer watching multiple parallel queries with optional combiner. */
 export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown>[]> {
-  readonly #w: QueriesWatcherHandle<TCombined>;
-  readonly #onPropTracked = (key: string): void => {
-    for (const target of this.#w.getObservers()) {
+  readonly #watcher: QueriesWatcherHandle<TCombined>;
+  readonly #onPropTracked = (key: string) => {
+    for (const target of this.#watcher.getObservers()) {
       target.trackProp(key as keyof QuerySnapshot<unknown, unknown>);
     }
   };
@@ -183,22 +183,22 @@ export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown
     queries: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[],
     options?: { readonly combine?: ((results: readonly QuerySnapshot<unknown, unknown>[]) => TCombined) | undefined },
   ) {
-    this.#w = createQueriesWatcher(client, queries, options?.combine);
+    this.#watcher = createQueriesWatcher(client, queries, options?.combine);
   }
 
-  subscribe = (listener: (result: TCombined) => void): (() => void) => this.#w.subscribe(() => listener(this.#w.get()));
+  subscribe = (listener: (result: TCombined) => void): (() => void) => this.#watcher.subscribe(() => listener(this.#watcher.get()));
   setQueries = (
     queries: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[],
     options?: { readonly combine?: ((results: readonly QuerySnapshot<unknown, unknown>[]) => TCombined) | undefined },
-  ) => this.#w.update(queries, options?.combine);
-  getCurrentResult = () => this.#w.get();
-  getObservers = () => this.#w.getObservers();
-  getQueries = () => this.#w.getQueries();
-  hasListeners = (): boolean => this.#w.hasListeners();
-  onSubscribe = (): void => undefined;
-  onUnsubscribe = (): void => undefined;
-  destroy = () => this.#w.dispose();
-  dispose = (): void => this.destroy();
+  ) => this.#watcher.update(queries, options?.combine);
+  getCurrentResult = () => this.#watcher.get();
+  getObservers = () => this.#watcher.getObservers();
+  getQueries = () => this.#watcher.getQueries();
+  hasListeners = () => this.#watcher.hasListeners();
+  onSubscribe = () => undefined;
+  onUnsubscribe = () => undefined;
+  destroy = () => this.#watcher.dispose();
+  dispose = () => this.destroy();
 
   getOptimisticResult(
     queries: readonly QuerySpec<unknown, unknown, unknown, QueryKey>[],
@@ -209,7 +209,7 @@ export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown
     track: () => readonly QuerySnapshot<unknown, unknown>[],
   ] {
     const defaultedQueries = queries.map((input) => this.client.defaultQueryOptions(input));
-    const currentObservers = this.#w.getObservers();
+    const currentObservers = this.#watcher.getObservers();
     let steadyState = currentObservers.length === defaultedQueries.length;
     if (steadyState) {
       for (let i = 0; i < defaultedQueries.length; i += 1) {
@@ -249,7 +249,7 @@ export class QueriesObserver<TCombined = readonly QuerySnapshot<unknown, unknown
       combine !== undefined ? combine(input) : (input as unknown as TCombined);
     const trackFn = steadyState
       ? this.#onPropTracked
-      : (key: string): void => {
+      : (key: string) => {
           for (const target of matches) target.observer.trackProp(key as keyof QuerySnapshot<unknown, unknown>);
         };
     return [

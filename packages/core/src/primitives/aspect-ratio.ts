@@ -30,7 +30,7 @@ export type PrimitiveAspectRatioState = {
   usable: boolean;
 };
 
-export const aspectRatioPrimitive = definePrimitive<
+export const aspectRatioPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveAspectRatioOptions,
   PrimitiveAspectRatioState
 >({

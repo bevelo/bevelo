@@ -211,7 +211,7 @@ export function Tooltip(props: TooltipProps): ReactNode {
         {
           ...element,
           className,
-          style: { ...BASE_STYLE, ...(style ?? {}) },
+          style: style === undefined ? BASE_STYLE : { ...BASE_STYLE, ...style },
           ...(ref === undefined ? {} : { ref }),
           children: createElement(Fragment, null, slot, text),
         },

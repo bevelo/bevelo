@@ -9,6 +9,8 @@ import {
   type SignalSource,
 } from "../drivers";
 
+export { notifyEach } from "@bevelo/runtime/store";
+
 export const DEFAULT_GC_TIME_MS = 5 * 60_000;
 
 export interface CacheRuntimeEnv {
@@ -19,24 +21,17 @@ export interface CacheRuntimeEnv {
   readonly onActivity?: () => void;
 }
 
+let cachedDefaultEnv: CacheRuntimeEnv | undefined;
+
 export function defaultEnv(): CacheRuntimeEnv {
-  return {
+  return (cachedDefaultEnv ??= {
     clock: createSystemClock(),
     online: createGlobalOnlineSignal(),
     focus: createGlobalFocusSignal(),
     scheduler: createGlobalBatchScheduler(),
-  };
+  });
 }
 
 export function isEnv(v: unknown): v is CacheRuntimeEnv {
   return typeof v === "object" && v !== null && "clock" in v && "online" in v && "scheduler" in v;
-}
-
-export function notifyEach<T>(set: Set<T>, fn: (item: T) => void): void {
-  if (set.size === 1) {
-    const first = set.values().next().value;
-    if (first !== undefined) fn(first);
-  } else if (set.size > 1) {
-    for (const item of Array.from(set)) fn(item);
-  }
 }

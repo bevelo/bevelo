@@ -6,21 +6,15 @@
 // @experimental — may change in any minor release.
 
 import { frameLoopOf, type FrameLoop } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 import type { Axis, ItemTrack, Point, Size } from "@bevelo/runtime/geometry";
 import { isScrolling, observeSize, onScroll, scrollerOf, type Scroller, type TrackSource } from "@bevelo/runtime/scroll";
 import { createStore, type ReadableStore } from "@bevelo/runtime/store";
-import {
-  alignedOffset,
-  anchoredStart,
-  captureAnchor,
-  trackOf,
-  type Anchor,
-  type VirtualizerAlign,
-} from "../pure/anchor";
-import { defaultRangeExtractor, normalizeIndices, type RangeExtractor } from "../pure/extract";
+import { alignedOffset, trackOf, type VirtualizerAlign } from "../pure/anchor";
+import { normalizeIndices, type RangeExtractor } from "../pure/extract";
 import { createSizeIndex, createUniformSizeIndex, type SizeIndexWriter } from "../pure/measure";
 import type { Range } from "../pure/range";
-import { isSize, normalizeCount, sanitizeSize } from "../pure/sizes";
+import { clampIndex, isSize, normalizeCount, sanitizeSize } from "../pure/sizes";
 
 /** What a virtualizer windows and how. Passed whole to `createVirtualizer` and to every `update`. */
 export interface VirtualizerOptions {
@@ -117,32 +111,18 @@ export interface Virtualizer extends ReadableStore<VirtualSnapshot> {
 }
 
 /** A scroll the engine is driving until two frames agree on its target. */
-interface Goal {
-  readonly target: () => number | null;
-  readonly behavior: ScrollBehavior;
-  last: number | null;
-  frames: number;
-}
+type Goal = [target: () => number | null, behavior: ScrollBehavior, last: number | null, frames: number];
 
 /** Frames a goal may chase a moving target before it gives up. */
 const GOAL_FRAMES = 60;
 
-function resolve<T>(value: T | (() => T)): T {
-  return typeof value === "function" ? (value as () => T)() : value;
-}
-
-function isWindow(target: Element | Window): target is Window {
-  return (target as Window).window === target;
-}
-
-function sameNumberList(a: readonly number[] | undefined, b: readonly number[] | undefined): boolean {
-  if (a === b) return true;
-  if (a === undefined || b === undefined || a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i += 1) {
-    if (a[i] !== b[i]) return false;
-  }
-  return true;
-}
+const resolve = <T>(value: T | (() => T)): T => (typeof value === "function" ? (value as () => T)() : value);
+const isWindow = (target: Element | Window): target is Window => (target as Window).window === target;
+const sameNums = (a?: readonly number[], b?: readonly number[]) =>
+  a === b || (!!a && !!b && a.length === b.length && a.every((v, i) => v === b[i]));
+const runAll = (fns: Iterable<() => void>) => {
+  for (const fn of fns) fn();
+};
 
 /**
  * Creates a virtualizer. Without a scroller (a server render, a ref not attached yet) the
@@ -153,13 +133,13 @@ function sameNumberList(a: readonly number[] | undefined, b: readonly number[] |
  */
 export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let opts = initial;
-  let axis: Axis = "y";
+  let vertical = true;
   let lanes = 1;
   let gap = 0;
   let keys: string[] = [];
   let keyIndex: Map<string, number> | null = null;
   const sizes = new Map<string, number>();
-  let index: SizeIndexWriter = createSizeIndex({ count: 0, estimate: () => 0 });
+  let index!: SizeIndexWriter;
   let version = 0;
   let track: ItemTrack | null = null;
 
@@ -170,17 +150,12 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let shift = 0;
   let follow = false;
   let goal: Goal | null = null;
-  let write: { to: number; behavior: ScrollBehavior } | null = null;
+  let write: readonly [to: number, behavior: ScrollBehavior] | null = null;
   let armedStart = true;
   let armedEnd = true;
   const retained = new Map<string, number>();
-  let retainedVersion = 0;
-  let lastVisible = false;
-  let lastStartRow = -1;
-  let lastEndRow = -1;
-  let lastCount = -1;
-  let lastVersion = -1;
-  let lastRetainedVersion = -1;
+  let itemsVersion = 0;
+  let lastItemsVersion = -1;
   let lastExtract: VirtualizerOptions["extract"];
   let lastSticky: readonly number[] | undefined;
 
@@ -204,59 +179,53 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     atEnd: true,
   });
 
-  const estimateOf = (i: number): number => {
+  const estimateOf = (i: number) => {
     const e = opts.estimate;
-    const size = typeof e === "number" ? e : e(i);
-    return sanitizeSize(size);
+    return sanitizeSize(typeof e === "number" ? e : e(i));
   };
-  const itemSize = (i: number): number => sizes.get(keys[i] ?? "") ?? estimateOf(i);
-  const rowCount = (): number => Math.ceil(keys.length / lanes);
-  const rowSize = (row: number): number => {
+  const itemSize = (i: number) => sizes.get(keys[i] ?? "") ?? estimateOf(i);
+  const rowCount = () => Math.ceil(keys.length / lanes);
+  const rowSize = (row: number) => {
     let tallest = 0;
     for (let i = row * lanes; i < Math.min(keys.length, (row + 1) * lanes); i += 1) tallest = Math.max(tallest, itemSize(i));
     return tallest + (row < rowCount() - 1 ? gap : 0);
   };
-  const slotOf = (key: string): number => {
+  const slotOf = (key: string) => {
     if (keyIndex === null) {
       keyIndex = new Map();
       keys.forEach((k, i) => keyIndex!.set(k, i));
     }
     return keyIndex.get(key) ?? -1;
   };
-  const rowOfKey = (key: string): number => {
+  const rowOf = (slot: number) => Math.floor(slot / lanes);
+  const rowOfKey = (key: string) => {
     const slot = slotOf(key);
-    return slot < 0 ? -1 : Math.floor(slot / lanes);
+    return slot < 0 ? -1 : rowOf(slot);
   };
-  const total = (): number => index.total();
-  const maxStart = (): number => Math.max(0, total() - view.size);
-  const isAtEnd = (): boolean => view.start + view.size >= total() - (opts.atEndThreshold ?? 2);
-  const anchorOf = (): Anchor | null =>
-    keys.length === 0 ? null : captureAnchor(index, (row) => keys[row * lanes] ?? "", view);
+  const maxStart = () => Math.max(0, index.total() - view.size);
+  const isAtEnd = () => view.start + view.size >= index.total() - (opts.atEndThreshold ?? 2);
+  const clampOffset = (value: number) => Math.min(Math.max(0, value), maxStart());
+  const listElement = (source = opts) => resolve(source.element ?? null);
 
-  function readOptions(): void {
-    axis = opts.axis ?? "y";
+  function readOptions() {
+    vertical = (opts.axis ?? "y") !== "x";
     lanes = normalizeCount(opts.lanes ?? 1) || 1;
     gap = sanitizeSize(opts.gap ?? 0);
   }
 
-  function nextKeys(): string[] {
+  function scanKeys() {
     const count = normalizeCount(opts.count);
-    const next = new Array<string>(count);
-    for (let i = 0; i < count; i += 1) next[i] = opts.key(i);
+    let i = 0;
+    if (count === keys.length) {
+      while (i < count && keys[i] === opts.key(i)) i += 1;
+      if (i === count) return keys;
+    }
+    const next = i > 0 ? keys.slice(0, i) : [];
+    for (; i < count; i += 1) next.push(opts.key(i));
     return next;
   }
 
-  function scanKeys(): string[] {
-    const count = normalizeCount(opts.count);
-    if (count !== keys.length) return nextKeys();
-    const key = opts.key;
-    for (let i = 0; i < count; i += 1) {
-      if (keys[i] !== key(i)) return nextKeys();
-    }
-    return keys;
-  }
-
-  function rebuild(next: string[]): void {
+  function rebuild(next: string[]) {
     keys = next;
     keyIndex = null;
     if (sizes.size > next.length * 2 + 64) {
@@ -269,32 +238,35 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       ? createUniformSizeIndex({ count: rowCount(), size: estimateOf(0) })
       : createSizeIndex({ count: rowCount(), estimate: rowSize });
     version += 1;
+    itemsVersion += 1;
     track = null;
   }
 
   /** Swaps in new keys or layout and moves the view so the anchor key stays at the same pixel. */
-  function rekey(next: string[]): void {
-    const anchor = anchorOf();
-    const oldSlot = anchor === null ? -1 : rowOfKey(anchor.key) * lanes;
+  function rekey(next: string[]) {
+    const at = index.indexAt(view.start);
+    const oldSlot = at * lanes;
+    const anchorKey = at < 0 ? null : (keys[oldSlot] ?? "");
+    const within = at < 0 ? 0 : view.start - index.offsetOf(at);
     const oldCount = keys.length;
     const wasAtEnd = isAtEnd();
     readOptions();
     rebuild(next);
     if (oldCount !== next.length) armedStart = armedEnd = true;
-    const indexOf = (key: string): number => {
-      // A prepend moves the anchor by the count delta and an append leaves it: O(1) for both.
-      for (const at of [oldSlot + next.length - oldCount, oldSlot]) {
-        if (next[at] === key) return Math.floor(at / lanes);
-      }
-      return rowOfKey(key);
-    };
-    const mode = opts.anchor ?? "start";
-    if (mode === "end" && wasAtEnd) {
+    if (opts.anchor === "end" && wasAtEnd) {
       follow = true;
       view.start = maxStart();
       return;
     }
-    const start = anchoredStart({ mode, wasAtEnd, anchor, index, view, indexOf });
+    let restored: number | null = null;
+    if (anchorKey !== null) {
+      // A prepend moves the anchor by the count delta and an append leaves it: O(1) for both.
+      const shifted = oldSlot + next.length - oldCount;
+      const slot = next[shifted] === anchorKey ? shifted : next[oldSlot] === anchorKey ? oldSlot : -1;
+      const row = slot < 0 ? rowOfKey(anchorKey) : rowOf(slot);
+      if (row >= 0 && row < index.count) restored = index.offsetOf(row) + within;
+    }
+    const start = clampOffset(restored ?? view.start);
     shift += start - view.start;
     view.start = start;
   }
@@ -305,21 +277,21 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
    * row's first: that replaces the engine's estimate rather than changing the content, so a
    * reader who reached the end stays there.
    */
-  function record(key: string, size: number): void {
+  function record(key: string, size: number) {
     if (sizes.get(key) === size || !isSize(size)) return;
     const first = !sizes.has(key);
     sizes.set(key, size);
     const slot = slotOf(key);
     if (slot < 0) return;
-    const row = Math.floor(slot / lanes);
+    const row = rowOf(slot);
     const before = index.sizeOf(row);
     const after = rowSize(row);
     if (after !== before) {
-      const above = index.offsetOf(row) < view.start;
-      if (follow || (isAtEnd() && (first || (opts.anchor ?? "start") === "end"))) follow = true;
-      else if (above) shift += after - before;
+      if (follow || (isAtEnd() && (first || opts.anchor === "end"))) follow = true;
+      else if (index.offsetOf(row) < view.start) shift += after - before;
       index.set(row, after);
       version += 1;
+      itemsVersion += 1;
       track = null;
     }
     // The compute pass publishes with the shift applied; without a bound scroller there is none.
@@ -327,65 +299,61 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     else publish();
   }
 
-  function snapshotItems(range: Range, count: number): VirtualItem[] {
-    if (opts.extract === undefined && (opts.sticky === undefined || opts.sticky.length === 0) && retained.size === 0) {
-      const len = Math.max(0, range.end - range.start);
-      const out = new Array<VirtualItem>(len);
-      for (let i = range.start, j = 0; i < range.end; i += 1, j += 1) {
-        const start = index.offsetOf(Math.floor(i / lanes));
-        const size = itemSize(i);
-        out[j] = {
-          key: keys[i] ?? "",
-          index: i,
-          start,
-          size,
-          end: start + size,
-          lane: i % lanes,
-          sticky: false,
-          retained: false,
-        };
-      }
+  const makeItem = (i: number, sticky = false, retainedFlag = false): VirtualItem => {
+    const start = index.offsetOf(rowOf(i));
+    const size = itemSize(i);
+    return {
+      key: keys[i] ?? "",
+      index: i,
+      start,
+      size,
+      end: start + size,
+      lane: i % lanes,
+      sticky,
+      retained: retainedFlag,
+    };
+  };
+
+  function snapshotItems(range: Range, count: number) {
+    const { extract, sticky: stickyOpt } = opts;
+    if (!extract && !stickyOpt?.length && !retained.size) {
+      const out: VirtualItem[] = [];
+      for (let i = range.start; i < range.end; i += 1) out.push(makeItem(i));
       return out;
     }
-    const extracted = (opts.extract ?? defaultRangeExtractor)({ range, count });
-    const sticky = new Set(normalizeIndices(opts.sticky ?? [], count));
-    const extra: number[] = [];
+    const sticky = new Set(stickyOpt);
+    const base = new Set<number>(extract ? extract({ range, count }) : sticky);
+    if (extract) for (const i of sticky) base.add(i);
+    else for (let i = range.start; i < range.end; i += 1) base.add(i);
+    const all = [...base];
     for (const key of retained.keys()) {
       const slot = slotOf(key);
-      if (slot >= 0) extra.push(slot);
+      if (slot >= 0) all.push(slot);
     }
-    const base = new Set(normalizeIndices([...extracted, ...sticky], count));
-    return normalizeIndices([...base, ...extra], count).map((i) => {
-      const start = index.offsetOf(Math.floor(i / lanes));
-      const size = itemSize(i);
-      return {
-        key: keys[i] ?? "",
-        index: i,
-        start,
-        size,
-        end: start + size,
-        lane: i % lanes,
-        sticky: sticky.has(i),
-        retained: !base.has(i),
-      };
-    });
+    return normalizeIndices(all, count).map((i) => makeItem(i, sticky.has(i), !base.has(i)));
   }
 
-  function sameItems(a: readonly VirtualItem[], b: readonly VirtualItem[]): boolean {
-    if (a === b) return true;
-    if (a.length !== b.length) return false;
-    return a.every((x, i) => {
-      const y = b[i]!;
-      return x.key === y.key && x.index === y.index && x.start === y.start && x.size === y.size &&
-        x.lane === y.lane && x.sticky === y.sticky && x.retained === y.retained;
-    });
-  }
+  const sameItems = (a: readonly VirtualItem[], b: readonly VirtualItem[]) =>
+    a === b ||
+    (a.length === b.length &&
+      a.every((x, i) => {
+        const y = b[i]!;
+        return (
+          x.key === y.key &&
+          x.index === y.index &&
+          x.start === y.start &&
+          x.size === y.size &&
+          x.lane === y.lane &&
+          x.sticky === y.sticky &&
+          x.retained === y.retained
+        );
+      }));
 
-  function publish(): void {
+  function publish() {
     const count = keys.length;
     const rows = index.count;
-    const overscan = Math.max(0, Math.floor(opts.overscan ?? 2));
-    const totalSize = total();
+    const overscan = normalizeCount(opts.overscan ?? 2);
+    const totalSize = index.total();
     // Zero-size and pre-layout lists still need a seed row; before-start lists do not.
     const visible = rows > 0 && (totalSize === 0 || view.size <= 0 || view.start + view.size > 0);
     let startRow = 0;
@@ -393,7 +361,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     let offset = 0;
     let size = 0;
     if (visible) {
-      const top = Math.min(Math.max(0, view.start), maxStart());
+      const top = clampOffset(view.start);
       // The first visible row and the first row starting at or past the view's end, as computeRange.
       const first = index.indexAt(top);
       const last = Math.max(first + 1, index.lowerBound(top + view.size));
@@ -410,34 +378,30 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       total: totalSize,
     };
     const previous = store.get();
+    const r = previous.range;
+    const sameBounds = r.start === range.start && r.end === range.end;
     const canReuseItems =
-      visible === lastVisible &&
-      startRow === lastStartRow &&
-      endRow === lastEndRow &&
-      count === lastCount &&
-      version === lastVersion &&
-      retainedVersion === lastRetainedVersion &&
+      sameBounds &&
+      itemsVersion === lastItemsVersion &&
       opts.extract === lastExtract &&
-      sameNumberList(opts.sticky, lastSticky);
+      sameNums(opts.sticky, lastSticky);
     const items = canReuseItems ? previous.items : snapshotItems(range, count);
     if (!canReuseItems) {
-      lastVisible = visible;
-      lastStartRow = startRow;
-      lastEndRow = endRow;
-      lastCount = count;
-      lastVersion = version;
-      lastRetainedVersion = retainedVersion;
+      lastItemsVersion = itemsVersion;
       lastExtract = opts.extract;
       lastSticky = opts.sticky;
     }
     const atEnd = isAtEnd();
-    const r = previous.range;
-    const same = sameItems(items, previous.items) && r.start === range.start && r.end === range.end &&
-      r.offset === range.offset && r.size === range.size && previous.total === range.total &&
-      previous.scrolling === scrolling && previous.atEnd === atEnd;
-    if (!same) store.dispatch({ items, range, total: range.total, scrolling, atEnd });
-    if (scroller === null || count === 0) return;
-    if (visible) {
+    const changed =
+      !sameBounds ||
+      !sameItems(items, previous.items) ||
+      r.offset !== offset ||
+      r.size !== size ||
+      previous.total !== totalSize ||
+      previous.scrolling !== scrolling ||
+      previous.atEnd !== atEnd;
+    if (changed) store.dispatch({ items, range, total: totalSize, scrolling, atEnd });
+    if (scroller !== null && count > 0 && visible) {
       if (range.start === 0 && armedStart) {
         armedStart = false;
         opts.onReachStart?.();
@@ -447,9 +411,10 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
         opts.onReachEnd?.();
       }
     }
+    return changed;
   }
 
-  function readPass(): void {
+  function readPass() {
     bind();
     if (scroller === null) return;
     if (sweepDue) {
@@ -464,134 +429,122 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     }
     const offset = scroller.offset();
     const box = scroller.viewport();
-    const size = axis === "y" ? box.height : box.width;
+    const size = vertical ? box.height : box.width;
     if (size !== view.size) marginDirty = true;
     view.size = size;
-    const at = axis === "y" ? offset.y : offset.x;
+    const at = vertical ? offset.y : offset.x;
     if (opts.scrollMargin !== undefined) margin = opts.scrollMargin;
     else if (marginDirty) {
       marginDirty = false;
-      const el = resolve(opts.element ?? null);
+      const el = listElement();
       if (el === null) margin = 0;
       else {
         const rect = el.getBoundingClientRect();
-        margin = (axis === "y" ? rect.top - box.y : rect.left - box.x) + at;
+        margin = (vertical ? rect.top - box.y : rect.left - box.x) + at;
       }
     }
     view.start = at - margin;
     scrolling = isScrolling(scroller.target);
   }
 
-  function computePass(): void {
+  function computePass() {
     if (scroller === null) return;
     if (follow) {
       follow = false;
       shift = 0;
-      // The host may not have committed the larger spacer when this frame writes. Chase the
-      // moving end like any other driven scroll instead of trusting one write that the browser
-      // can clamp to the old scrollHeight.
-      goal = { target: maxStart, behavior: "instant", last: null, frames: 0 };
+      goal = [maxStart, "instant", null, 0];
     } else if (shift !== 0) {
       view.start += shift;
       shift = 0;
-      write = { to: view.start, behavior: "instant" };
+      write = [view.start, "instant"];
     }
     if (goal !== null) chase(goal);
     publish();
     const busy = goal !== null || scrolling;
-    if (busy && hold === null) hold = frame!.keepAlive();
-    if (!busy && hold !== null) {
+    if (busy) hold ??= frame!.keepAlive();
+    else if (hold !== null) {
       hold();
       hold = null;
     }
   }
 
   /** One frame of a driven scroll: re-aim when the target moved, settle when two frames agree. */
-  function chase(g: Goal): void {
-    const to = g.target();
-    g.frames += 1;
-    if (to === null || g.frames > GOAL_FRAMES) {
+  function chase(g: Goal) {
+    const to = g[0]();
+    g[3] += 1;
+    let awaiting = unsized.size > 0 && [...unsized].some((el) => el.isConnected);
+    if (to === null || g[3] > GOAL_FRAMES || (to === g[2] && Math.abs(view.start - to) <= 1 && !awaiting)) {
       goal = null;
       return;
     }
-    if (to === g.last && Math.abs(view.start - to) <= 1 && !awaitingSizes()) {
-      goal = null;
-      return;
-    }
-    if (to !== g.last || g.behavior !== "smooth") {
-      if (to !== g.last) g.frames = 0;
-      g.last = to;
-      write = { to, behavior: g.behavior };
-      if (g.behavior !== "smooth") view.start = to;
+    if (to !== g[2] || g[1] !== "smooth") {
+      if (to !== g[2]) g[3] = 0;
+      g[2] = to;
+      write = [to, g[1]];
+      if (g[1] !== "smooth") view.start = to;
     }
   }
 
-  /** A rendered row is still waiting for its first size: the target may still move. */
-  function awaitingSizes(): boolean {
-    for (const el of unsized) if (el.isConnected) return true;
-    return false;
-  }
-
-  function writePass(): void {
+  function writePass() {
     if (write === null || scroller === null) return;
-    const to = write.to + margin;
-    scroller.scrollTo(axis === "y" ? { y: to } : { x: to }, write.behavior);
+    const to = write[0] + margin;
+    scroller.scrollTo(vertical ? { y: to } : { x: to }, write[1]);
     write = null;
   }
 
-  function bind(): void {
+  function bind() {
     if (disposed) return;
     const next = resolve(opts.scroller);
     if (next === target) return;
-    for (const off of unbind.splice(0)) off();
+    runAll(unbind.splice(0));
     target = next;
     scroller = next === null ? null : scrollerOf(next);
     if (next === null || scroller === null) return;
-    const doc = isWindow(next) ? next.document : next.ownerDocument;
+    const win = isWindow(next);
+    const doc = win ? next.document : next.ownerDocument;
     const own = opts.frame === undefined;
     frame ??= opts.frame ?? frameLoopOf(doc);
     const loop = frame;
     if (stopJobs === null) {
       const jobs = [
-        loop.job({ kind: "read", beat: "measure", name: "virtualizer-read", run: readPass }),
+        loop.job({ kind: "read", name: "virtualizer-read", run: readPass }),
         loop.job({ kind: "compute", beat: "intent", name: "virtualizer", run: computePass }),
-        loop.job({ kind: "write", beat: "write", name: "virtualizer-write", run: writePass }),
+        loop.job({ kind: "write", name: "virtualizer-write", run: writePass }),
       ];
-      stopJobs = () => jobs.forEach((stop) => stop());
+      stopJobs = () => runAll(jobs);
     }
-    const wake = (): void => {
+    const wake = () => {
       marginDirty = true;
       loop.request();
     };
     // The document frame already runs on a scroll; another loop needs to hear about it.
-    unbind.push(onScroll(next, () => (own ? undefined : loop.request())));
-    if (isWindow(next)) {
-      next.addEventListener("resize", wake);
-      unbind.push(() => next.removeEventListener("resize", wake));
-    } else unbind.push(observeSize(next, wake));
-    const el = resolve(opts.element ?? null);
+    unbind.push(
+      onScroll(next, () => (own ? undefined : loop.request())),
+      win ? listen(next, "resize", wake) : observeSize(next, wake),
+    );
+    const el = listElement();
     if (el !== null) unbind.push(observeSize(el, wake));
     marginDirty = true;
     loop.request();
   }
 
-  function aim(target: () => number | null, behavior: ScrollBehavior | undefined): void {
-    goal = { target, behavior: behavior ?? "auto", last: null, frames: 0 };
+  function aim(target: () => number | null, behavior: ScrollBehavior | undefined) {
+    goal = [target, behavior ?? "auto", null, 0];
     bind();
     frame?.request();
   }
 
-  function scrollToKey(key: string, options: ScrollToItemOptions = {}): void {
+  function scrollToKey(key: string, options?: ScrollToItemOptions) {
     const padding = { start: opts.padding?.start ?? 0, end: opts.padding?.end ?? 0 };
     aim(() => {
       const row = rowOfKey(key);
-      return row < 0 ? null : alignedOffset(index, row, options.align ?? "auto", view, padding);
-    }, options.behavior);
+      return row < 0 ? null : alignedOffset(index, row, options?.align ?? "auto", view, padding);
+    }, options?.behavior);
   }
 
-  function retain(list: readonly string[]): () => void {
+  function retain(list: readonly string[]) {
     for (const key of list) retained.set(key, (retained.get(key) ?? 0) + 1);
-    retainedVersion += 1;
+    itemsVersion += 1;
     publish();
     let live = true;
     return () => {
@@ -602,12 +555,12 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
         if (n > 0) retained.set(key, n);
         else retained.delete(key);
       }
-      retainedVersion += 1;
+      itemsVersion += 1;
       publish();
     };
   }
 
-  const measure = (el: Element | null): void => {
+  const measure = (el: Element | null) => {
     if (el === null) {
       sweepDue = true;
       frame?.request();
@@ -623,37 +576,35 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
         // A removed row reports a zero size; its last size is still the one it had.
         if (!el.isConnected) return;
         const key = el.getAttribute("data-key");
-        if (key !== null) record(key, axis === "y" ? size.height : size.width);
+        if (key !== null) record(key, vertical ? size.height : size.width);
       }),
     );
     bind();
   };
 
   readOptions();
-  rebuild(nextKeys());
-  view.size = initial.initialRect === undefined ? 0 : axis === "y" ? initial.initialRect.height : initial.initialRect.width;
+  rebuild(scanKeys());
+  const rect = initial.initialRect;
+  view.size = rect === undefined ? 0 : vertical ? rect.height : rect.width;
   const first = initial.initialOffset ?? (initial.anchor === "end" ? "end" : 0);
   view.start = first === "end" ? maxStart() : Math.max(0, first);
   publish();
-  if (first === "end") aim(() => maxStart(), "instant");
-  else if (first > 0) aim(() => first, "instant");
+  if (first === "end" || first > 0) aim(first === "end" ? maxStart : () => first, "instant");
   else bind();
 
   const source: TrackSource = {
-    track() {
-      track ??= trackOf(index, (i) => keys[i] ?? "", slotOf, lanes, version, keys.length, itemSize);
-      return track;
-    },
+    track: () => (track ??= trackOf(index, (i) => keys[i] ?? "", slotOf, lanes, version, keys.length, itemSize)),
     origin(): Point {
       if (scroller === null) return { x: 0, y: 0 };
       const box = scroller.viewport();
       const offset = scroller.offset();
-      return axis === "y"
-        ? { x: box.x - offset.x, y: box.y - offset.y + margin }
-        : { x: box.x - offset.x + margin, y: box.y - offset.y };
+      return {
+        x: box.x - offset.x + (vertical ? 0 : margin),
+        y: box.y - offset.y + (vertical ? margin : 0),
+      };
     },
     retain,
-    reveal: (i) => scrollToKey(keys[Math.min(Math.max(0, i), keys.length - 1)] ?? "", { behavior: "instant" }),
+    reveal: (i) => scrollToKey(keys[clampIndex(i, keys.length)] ?? "", { behavior: "instant" }),
   };
 
   return {
@@ -664,51 +615,46 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       const previous = opts;
       opts = next;
       const keysNext = scanKeys();
-      const layout = (next.lanes ?? 1) !== (previous.lanes ?? 1) || (next.gap ?? 0) !== (previous.gap ?? 0) ||
-        (typeof next.estimate === "number" && next.estimate !== previous.estimate) || (next.axis ?? "y") !== axis;
-      if (layout || keysNext !== keys) rekey(keysNext);
-      const prevEl = resolve(previous.element ?? null);
-      const nextEl = resolve(next.element ?? null);
-      const marginConfigChanged = nextEl !== prevEl || next.scrollMargin !== previous.scrollMargin || layout;
+      const keysChanged = keysNext !== keys;
+      const layout =
+        (normalizeCount(next.lanes ?? 1) || 1) !== lanes ||
+        sanitizeSize(next.gap ?? 0) !== gap ||
+        (typeof next.estimate === "number" && next.estimate !== previous.estimate) ||
+        ((next.axis ?? "y") !== "x") !== vertical;
+      if (layout || keysChanged) rekey(keysNext);
+      const marginConfigChanged =
+        listElement(next) !== listElement(previous) ||
+        next.scrollMargin !== previous.scrollMargin ||
+        layout;
       if (marginConfigChanged || (next.element !== undefined && next.scrollMargin === undefined)) {
         marginDirty = true;
       }
       const prevTarget = target;
       bind();
-      const targetChanged = target !== prevTarget;
-      publish();
-      if (
-        layout ||
-        keysNext !== keys ||
-        marginConfigChanged ||
-        targetChanged ||
-        (next.overscan ?? 2) !== (previous.overscan ?? 2) ||
-        next.extract !== previous.extract ||
-        !sameNumberList(next.sticky, previous.sticky) ||
-        (next.atEndThreshold ?? 2) !== (previous.atEndThreshold ?? 2)
-      ) {
+      const changed = publish();
+      if (layout || keysChanged || marginConfigChanged || target !== prevTarget || changed) {
         frame?.request();
       }
     },
     measure,
     connect: bind,
     scrollToIndex(i, options) {
-      if (keys.length > 0) scrollToKey(keys[Math.min(Math.max(0, Math.floor(i)), keys.length - 1)]!, options);
+      if (keys.length > 0) scrollToKey(keys[clampIndex(i, keys.length)]!, options);
     },
     scrollToKey,
-    scrollToOffset(offset, options = {}) {
-      aim(() => Math.min(Math.max(0, offset), maxStart()), options.behavior);
+    scrollToOffset(offset, options) {
+      aim(() => clampOffset(offset), options?.behavior);
     },
-    scrollToEnd(options = {}) {
-      aim(maxStart, options.behavior);
+    scrollToEnd(options) {
+      aim(maxStart, options?.behavior);
     },
     retain,
     source,
     dispose() {
       if (disposed) return;
       disposed = true;
-      for (const off of unbind.splice(0)) off();
-      for (const off of observed.values()) off();
+      runAll(unbind);
+      runAll(observed.values());
       observed.clear();
       unsized.clear();
       stopJobs?.();

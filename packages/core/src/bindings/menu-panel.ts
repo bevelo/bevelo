@@ -221,7 +221,7 @@ export interface MenuPanel {
  * out of the top layer drops the focus inside it, so a binding that comes back
  * for the same element, as React's development remount does, puts it back.
  */
-const focusAtTeardown = new WeakMap<HTMLElement, HTMLElement>();
+const focusAtTeardown = /* @__PURE__ */ new WeakMap<HTMLElement, HTMLElement>();
 
 /** One panel's DOM life, registered in the store under `key` while open. */
 export function createMenuPanel(key: string, store: MenuRuntimeStore): MenuPanel {

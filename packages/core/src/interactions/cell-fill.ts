@@ -9,10 +9,11 @@
 // Internal module: not a public subpath.
 
 import type { FrameLoop } from "@bevelo/runtime";
+import { listen } from "@bevelo/runtime/events";
 
 import type { Cleanup } from "../signal";
 import type { CellAddress, CellRange } from "../foundation/cells";
-import { cellCount, cellHitAt, cellInGrid, closestPart } from "./shared";
+import { bindPointerSession, cellCount, cellHitAt, cellInGrid, closestPart } from "./shared";
 
 const CELL_SELECTOR = "[data-row][data-col]";
 const HANDLE_SELECTOR = "[data-cell-fill-handle]";
@@ -95,14 +96,14 @@ export function createCellFill(options: CellFillOptions): CellFill {
     options.change?.(next);
   };
 
+  let unbindSession: (() => void) | null = null;
+
   const endSession = (): void => {
     const s = session;
     if (s === null) return;
     session = null;
-    s.doc.removeEventListener("pointermove", onPointerMove, true);
-    s.doc.removeEventListener("pointerup", onPointerUp, true);
-    s.doc.removeEventListener("pointercancel", onPointerCancel, true);
-    s.doc.removeEventListener("keydown", onKeyDown, true);
+    unbindSession?.();
+    unbindSession = null;
     s.stopFrame?.();
     preview = undefined;
     options.change?.(undefined);
@@ -181,10 +182,12 @@ export function createCellFill(options: CellFillOptions): CellFill {
     };
     session = s;
     publish(s);
-    s.doc.addEventListener("pointermove", onPointerMove, true);
-    s.doc.addEventListener("pointerup", onPointerUp, true);
-    s.doc.addEventListener("pointercancel", onPointerCancel, true);
-    s.doc.addEventListener("keydown", onKeyDown, true);
+    unbindSession = bindPointerSession(s.doc, {
+      move: onPointerMove,
+      up: onPointerUp,
+      cancel: onPointerCancel,
+      keydown: onKeyDown,
+    });
     const active = s;
     const stopFrame = options.frame?.job({
       kind: "read",
@@ -209,9 +212,9 @@ export function createCellFill(options: CellFillOptions): CellFill {
         if (typeof PointerEvent === "undefined" || !(event instanceof PointerEvent)) return;
         start(event, scope, sel, handle);
       };
-      scope.addEventListener("pointerdown", onPointerDown);
+      const stopDown = listen(scope, "pointerdown", onPointerDown);
       return () => {
-        scope.removeEventListener("pointerdown", onPointerDown);
+        stopDown();
         bound.delete(scope);
         if (session?.scope === scope) endSession();
       };

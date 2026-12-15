@@ -671,7 +671,7 @@ function searchInput(event: unknown, options: PrimitiveSelectOptions, api: Primi
   api.setQuery(value);
 }
 
-export const selectPrimitive = definePrimitive<
+export const selectPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSelectOptions,
   PrimitiveSelectState,
   PrimitiveSelectApi

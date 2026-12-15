@@ -147,7 +147,7 @@ function tokenAt(
   return index === undefined ? undefined : tokens[index];
 }
 
-export const tokenInputPrimitive = definePrimitive<
+export const tokenInputPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveTokenInputOptions,
   PrimitiveTokenInputState,
   PrimitiveTokenInputApi

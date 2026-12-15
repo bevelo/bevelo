@@ -19,7 +19,7 @@ import type { HeadlessPartProps, HeadlessRootPropsOf } from "./headless";
 /** Props for the composition root: the whole component's props, plus children. */
 export type BreadcrumbRootPartProps = HeadlessRootPropsOf<typeof breadcrumbPrimitive>;
 
-const parts = createParts(breadcrumbPrimitive, {
+const parts = /* @__PURE__ */ createParts(breadcrumbPrimitive, {
   ellipsis: {},
   link: {},
   item: {},

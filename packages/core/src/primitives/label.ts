@@ -68,7 +68,7 @@ function derive(options: PrimitiveLabelOptions): PrimitiveLabelState {
   return { text, controlId, required, disabled, marker: markerText(description) };
 }
 
-export const labelPrimitive = definePrimitive<PrimitiveLabelOptions, PrimitiveLabelState>({
+export const labelPrimitive = /* @__PURE__ */ definePrimitive<PrimitiveLabelOptions, PrimitiveLabelState>({
   name: "label",
   defaults: { label: "", for: "", required: false, disabled: false },
   options: {

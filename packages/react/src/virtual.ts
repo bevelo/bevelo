@@ -32,8 +32,9 @@ export function useVirtualizer(options: VirtualizerOptions): VirtualizerHandle {
     queueMicrotask(list.connect);
   });
   const snapshot = useSyncExternalStore(list.subscribe, list.get, list.get);
-  return useMemo(() => {
-    const { measure, scrollToIndex, scrollToKey, scrollToOffset, scrollToEnd, retain, source } = list;
-    return { ...snapshot, measure, scrollToIndex, scrollToKey, scrollToOffset, scrollToEnd, retain, source };
-  }, [list, snapshot]);
+  const methods = useMemo(() => {
+    const { get: _get, subscribe: _sub, update: _upd, connect: _con, dispose: _dis, ...api } = list;
+    return api;
+  }, [list]);
+  return useMemo(() => ({ ...snapshot, ...methods }), [methods, snapshot]);
 }

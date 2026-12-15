@@ -48,7 +48,7 @@ const PROBE = new Date(Date.UTC(2001, 1, 3));
 /** A four-digit year, the ISO form that needs no locale to read. */
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const layouts = new Map<string, DateLayout>();
+const layouts = /* @__PURE__ */ new Map<string, DateLayout>();
 
 /**
  * The order in which a locale writes a numeric date.
@@ -343,7 +343,7 @@ export function datePlaceholder(locale: string): string {
   return placeholder;
 }
 
-const placeholders = new Map<string, string>();
+const placeholders = /* @__PURE__ */ new Map<string, string>();
 const ENGLISH_LETTERS: Record<DateField, string> = { year: "Y", month: "M", day: "D" };
 
 function fieldLetters(locale: string): Record<DateField, string> {
@@ -380,7 +380,7 @@ interface DateWords {
   readonly namedOrder: readonly DateField[];
 }
 
-const dateWords = new Map<string, DateWords>();
+const dateWords = /* @__PURE__ */ new Map<string, DateWords>();
 
 function wordsFor(locale: string): DateWords {
   const cached = dateWords.get(locale);

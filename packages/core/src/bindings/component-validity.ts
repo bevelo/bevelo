@@ -5,7 +5,7 @@
 //
 // Internal module: not a public subpath.
 
-const held = new WeakMap<HTMLInputElement, { message: string; app: string }>();
+const held = /* @__PURE__ */ new WeakMap<HTMLInputElement, { message: string; app: string }>();
 
 /**
  * Sets the component's message on an input, or with "" takes it away. The

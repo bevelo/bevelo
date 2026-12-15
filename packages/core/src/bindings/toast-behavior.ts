@@ -40,7 +40,7 @@ interface ToastController {
   disposeRegion(): void;
 }
 
-const controllers = new WeakMap<object, ToastController>();
+const controllers = /* @__PURE__ */ new WeakMap<object, ToastController>();
 
 /** Default region containment probe for toast pointerout and focusout events. */
 export function isMovementWithinToastRegion(input: unknown): boolean {

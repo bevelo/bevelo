@@ -91,7 +91,7 @@ function hiddenOf(
   return !open && collapsibleOf(options) === "offcanvas";
 }
 
-export const sidebarPrimitive = definePrimitive<
+export const sidebarPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveSidebarOptions,
   PrimitiveSidebarState,
   PrimitiveSidebarApi

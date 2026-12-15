@@ -24,7 +24,7 @@ export type EmptyStateRootPartProps = HeadlessRootProps<PrimitiveEmptyStateOptio
   readonly children?: ReactNode;
 };
 
-const parts = createParts(emptyStatePrimitive, {
+const parts = /* @__PURE__ */ createParts(emptyStatePrimitive, {
   icon: {},
   title: {},
   description: {},

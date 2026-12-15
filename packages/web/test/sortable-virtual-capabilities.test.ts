@@ -123,7 +123,9 @@ describe("<bevelo-sortable>", () => {
     list.handleOnly = true;
     list.innerHTML = ["a", "b", "c"].map((id) => `<div><span data-part="handle">Grip</span>Row ${id}</div>`).join("");
     const changes: unknown[] = [];
+    const commits: unknown[] = [];
     list.addEventListener("bevelo-sort-change", (event) => changes.push(event.detail));
+    list.addEventListener("bevelo-sort-commit", (event) => commits.push(event.detail));
     document.body.append(list);
     flush();
 
@@ -166,6 +168,7 @@ describe("<bevelo-sortable>", () => {
     key(a, "Enter");
     flush();
     expect(changes).toEqual([["b", "a", "c"]]);
+    expect(commits).toEqual([{ ids: ["b", "a", "c"], activeIds: ["a"] }]);
     expect(announcer?.textContent).toContain("a dropped, moved position 2 of 3");
   });
 });

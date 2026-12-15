@@ -127,7 +127,7 @@ export const HOVER_CARD_CLOSE_DELAY = 150;
 const IMPERATIVE: HoverPopupChangeDetails = { reason: "imperative" };
 const ESCAPE: HoverPopupChangeDetails = { reason: "escape-key" };
 
-export const hoverCardPrimitive = definePrimitive<
+export const hoverCardPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveHoverCardOptions,
   PrimitiveHoverCardState,
   PrimitiveHoverCardApi

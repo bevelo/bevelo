@@ -38,7 +38,7 @@ export interface ParsedChord {
 
 type ModifierName = "mod" | "ctrl" | "alt" | "shift" | "meta";
 
-const MODIFIER_ALIASES = new Map<string, ModifierName>([
+const MODIFIER_ALIASES = /* @__PURE__ */ new Map<string, ModifierName>([
   ["mod", "mod"],
   ["cmd", "meta"],
   ["command", "meta"],
@@ -52,7 +52,7 @@ const MODIFIER_ALIASES = new Map<string, ModifierName>([
 ]);
 
 /** Spellings a host may write for keys whose `event.key` differs. */
-const KEY_ALIASES = new Map<string, string>([
+const KEY_ALIASES = /* @__PURE__ */ new Map<string, string>([
   ["esc", "escape"],
   ["return", "enter"],
   ["space", " "],

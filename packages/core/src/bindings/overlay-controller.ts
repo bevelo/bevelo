@@ -16,6 +16,7 @@
 //
 // Internal module: not a public subpath.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import type { PositionAnchor } from "../engines/positioning";
 
 /** What `open` and `toggle` accept. */
@@ -95,7 +96,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         payload: options !== undefined && "payload" in options ? options.payload : state.payload,
         anchor: options?.anchor ?? state.anchor,
       };
-      for (const listener of Array.from(listeners)) listener();
+      notifyListeners(listeners);
       const result = new Promise<OverlayResult<TReturn>>((done) => {
         settle = done;
       });
@@ -132,7 +133,7 @@ export function createOverlayController<TPayload = unknown, TReturn = unknown>()
         return;
       }
       state = next;
-      for (const listener of Array.from(listeners)) listener();
+      notifyListeners(listeners);
     },
     _subscribe(listener) {
       listeners.add(listener);

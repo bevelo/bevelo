@@ -256,7 +256,7 @@ export function livePeers(peers: readonly PresencePeer[], now: number, expireAft
   return [...byId.values()];
 }
 
-const tagWidthCache = new WeakMap<(text: string) => number, Map<string, number>>();
+const tagWidthCache = /* @__PURE__ */ new WeakMap<(text: string) => number, Map<string, number>>();
 
 /** The tag's width in CSS pixels for a name, inside the tag's limits. */
 function tagWidth(name: string, measure: (text: string) => number): number {

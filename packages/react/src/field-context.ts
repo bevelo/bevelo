@@ -13,10 +13,10 @@ export type FieldHandleOf = HeadlessHandle<
 >;
 
 /** Internal context publishing the enclosing `<Field>` handle to field & input parts. */
-export const FieldContext = createContext<FieldHandleOf | null>(null);
+export const FieldContext = /* @__PURE__ */ createContext<FieldHandleOf | null>(null);
 
 /** The name a `<Field>` gives the control inside it, which submits under it unless it has its own. */
-export const FieldNameContext = createContext<string | undefined>(undefined);
+export const FieldNameContext = /* @__PURE__ */ createContext<string | undefined>(undefined);
 
 export function useFieldBinding(name: string | undefined, disabled: boolean | undefined): {
   readonly field: FieldHandleOf | null;

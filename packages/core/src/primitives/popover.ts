@@ -175,7 +175,7 @@ export type PrimitivePopoverApi = {
 
 const IMPERATIVE: HoverPopupChangeDetails = { reason: "imperative" };
 
-export const popoverPrimitive = definePrimitive<
+export const popoverPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitivePopoverOptions,
   PrimitivePopoverState,
   PrimitivePopoverApi

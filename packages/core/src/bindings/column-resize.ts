@@ -5,6 +5,7 @@
 //
 // Internal module: the public subpath is ../column-resize.ts.
 
+import { notifyListeners } from "@bevelo/runtime/store";
 import {
   directionOfElement,
   refreshResizableCursor,
@@ -97,7 +98,7 @@ interface Drag {
   stop: () => void;
 }
 
-const KEY_STEPS = new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
+const KEY_STEPS = /* @__PURE__ */ new Set(["ArrowLeft", "ArrowRight", "Home", "End"]);
 
 function finite(value: number | undefined, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
@@ -150,7 +151,7 @@ export function createColumnResize(initial: ColumnResizeOptions): ColumnResizeSe
   };
 
   const notify = (): void => {
-    for (const listener of Array.from(listeners)) listener();
+    notifyListeners(listeners);
   };
 
   const setState = (next: Partial<ColumnResizeState>): void => {

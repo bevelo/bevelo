@@ -171,7 +171,7 @@ function carrierAttributes(
     slot: "checkbox-input",
   });
   return {
-    ...(carrier ?? {}),
+    ...carrier,
     required: state.required ? true : undefined,
     form: options.form || undefined,
   } as Record<string, AttrValue>;
@@ -193,7 +193,7 @@ function boxAttributes(
   };
 }
 
-export const checkboxPrimitive = definePrimitive<
+export const checkboxPrimitive = /* @__PURE__ */ definePrimitive<
   PrimitiveCheckboxOptions,
   PrimitiveCheckboxState,
   PrimitiveCheckboxApi
