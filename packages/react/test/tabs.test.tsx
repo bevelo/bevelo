@@ -403,3 +403,23 @@ describe("Tabs composition", () => {
     expect(panel(host, "a")?.querySelector("p")?.textContent).toBe("Body");
   });
 });
+
+it("keeps one hook order when a composed panel mounts on selection", () => {
+  const report = vi.spyOn(console, "error").mockImplementation(() => {});
+  const tabs = (value: string): ReactElement => (
+    <Tabs value={value} mountAllPanels={false}>
+      <div>
+        <TabsList>
+          <TabsTab value="one">One</TabsTab>
+          <TabsTab value="two">Two</TabsTab>
+        </TabsList>
+        <TabsPanel value="one">First</TabsPanel>
+        <TabsPanel value="two">Second</TabsPanel>
+      </div>
+    </Tabs>
+  );
+  render(tabs("one"));
+  act(() => root?.render(tabs("two")));
+  expect(report.mock.calls).toEqual([]);
+  report.mockRestore();
+});

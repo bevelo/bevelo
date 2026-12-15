@@ -516,24 +516,27 @@ export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): Re
   return createElement(PanelPart, { handle, items, value, children, props });
 }
 
+interface PanelPartProps {
+  readonly handle: TabsHandle;
+  readonly items: readonly PrimitiveTabsItem[];
+  readonly value: string | undefined;
+  readonly children: TabsNamedPartProps["children"];
+  readonly props: TabsPartProps;
+}
+
 function PanelPart({
   handle,
   items,
   value,
   children,
   props,
-}: {
-  readonly handle: TabsHandle;
-  readonly items: readonly PrimitiveTabsItem[];
-  readonly value: string | undefined;
-  readonly children: TabsNamedPartProps["children"];
-  readonly props: TabsPartProps;
-}): ReactNode {
+}: PanelPartProps): ReactNode {
   const index = itemIndex("TabsPanel", items, value);
   // Absent while its tab is not selected and `mountAllPanels` is false, or
-  // while the primitive has not taken a just-registered tab yet.
+  // while the primitive has not taken a just-registered tab yet. The part's own
+  // hooks live in `MountedPanel`, so a panel that comes and goes keeps one hook
+  // order.
   if (handle.part("panel", { index }) === undefined) return null;
-  const { render, ...rest } = props;
   // The item's description content is the fallback when the part is empty; the
   // host's own children win.
   const item = items[index];
@@ -543,6 +546,21 @@ function PanelPart({
         ? undefined
         : descriptionNodes(item.content)
       : children;
+  return createElement(MountedPanel, { handle, index, props, content });
+}
+
+function MountedPanel({
+  handle,
+  index,
+  props,
+  content,
+}: {
+  readonly handle: TabsHandle;
+  readonly index: number;
+  readonly props: TabsPartProps;
+  readonly content: TabsNamedPartProps["children"];
+}): ReactNode {
+  const { render, ...rest } = props;
   return usePart(handle, "panel", { ...rest, children: content }, render, { index });
 }
 

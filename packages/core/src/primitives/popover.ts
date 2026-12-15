@@ -165,6 +165,8 @@ export type PrimitivePopoverApi = {
   setPhase(phase: LayerPhase): void;
   /** Reports that the panel's entry or exit settled. */
   panelSettled(open: boolean): void;
+  /** Whether the panel was open when it was created, rather than opened later. */
+  startedOpen(): boolean;
   /**
    * Closes an open panel when the veto arrives, reporting it once. The adapter
    * calls it after every commit; a DOM-free kernel cannot run it itself (the
@@ -235,6 +237,7 @@ export const popoverPrimitive = /* @__PURE__ */ definePrimitive<
   // adapter calls after every commit; a headless host calls it too.
   api: ({ get, set, options, emit }) => {
     const isOpen = (): boolean => options().disabled !== true && get().open;
+    const startedOpen = isOpen();
     // The veto's report happens once per disabled period: a controlled host's
     // `open` stays true while the veto holds, and the fold refuses the write, so
     // without this latch every commit would report the same close again.
@@ -341,6 +344,7 @@ export const popoverPrimitive = /* @__PURE__ */ definePrimitive<
       panelSettled(open) {
         emit("onOpenChangeComplete", open);
       },
+      startedOpen: () => startedOpen,
       reconcile() {
         if (options().disabled !== true) {
           vetoReported = false;

@@ -21,6 +21,7 @@ interface PopupBindApi {
   close(): void;
   reconcile?(): void;
   cancel?(): void;
+  startedOpen?(): boolean;
 }
 
 interface PopupBindOptions extends PrimitiveOptions {
@@ -149,6 +150,7 @@ function controllerFor(
     isOpen: () => controller.lastCtx.api.isOpen(),
     setPhase: (next) => controller.lastCtx.api.setPhase(next),
     panelSettled: (open) => controller.lastCtx.api.panelSettled?.(open),
+    startedOpen: () => controller.lastCtx.api.startedOpen?.() ?? true,
     dismiss: (reason, event) => {
       const opts = controller.lastCtx.options();
       const toggleable = opts.toggleable === true;

@@ -53,6 +53,11 @@ export interface AnchoredPanelApi {
    * outside it and its anchor, out of the page by Tab, or into an iframe.
    */
   focusOut?(event: Event): void;
+  /**
+   * Whether the panel was open from the start. A panel mounted only while it is
+   * open never syncs closed, so the host says if this open was asked for.
+   */
+  startedOpen?(): boolean;
 }
 
 export interface AnchoredPanelOptions extends PositionElementOptions {
@@ -271,7 +276,7 @@ export function createAnchoredPanel(api: AnchoredPanelApi): AnchoredPanel {
       releaseInert = setInertOuter(true, [panel]);
       releaseScroll = lockScroll(panel.ownerDocument);
     }
-    if (options.focusOnOpen === true && (seenClosed || trapsFocus)) {
+    if (options.focusOnOpen === true && (seenClosed || trapsFocus || api.startedOpen?.() === false)) {
       moveInitialFocus(panel, options.initialFocus, openedByTouch(panel.ownerDocument));
     }
   };
