@@ -273,9 +273,9 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.7,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 2.3,
     paint: {
-      kind: "stamped", texture: "wax", spacing: 0.038,
+      kind: "stamped", texture: "wax", spacing: 0.019,
       alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
       mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 250, movement: 1 },
     },
@@ -288,7 +288,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
       opacity: [bezier("force", [0.09887798130512238, 1], SMOOTH_POINTS, { combine: "add" })],
     },
     baseAlpha: 1, blend: "normal", defaultOpacity: 1,
-    taper: { start: 0.65, end: 0.65 }, smoothing: 0.3, inputSmoothing: { stylus: 0, touch: 0, velocity: 0.06 },
+    taper: { start: 0, end: 0 }, smoothing: 0.3, inputSmoothing: { stylus: 0, touch: 0, velocity: 0.06 },
   },
   fountain: {
     id: "fountain", label: "Fountain pen", sizes: [1.5, 2.5, 4, 8, 14], defaultSize: 4, widthScale: 2,

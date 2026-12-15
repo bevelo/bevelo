@@ -230,8 +230,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       for (let strip = 0; strip < 7; strip += 1) {
         const position = (strip / 6 - 0.5) * 0.62 + (hash01(seed, strip, 33) - 0.5) * 0.06;
         const width = 0.14 + hash01(seed, strip, 34) * 0.1;
-        const centre = (hash01(seed, strip, 35) - 0.5) * 0.2;
-        const length = 1.1 + hash01(seed, strip, 36) * 0.45;
+        const centre = (hash01(seed, strip, 35) - 0.5) * 0.36;
+        const length = 0.78 + hash01(seed, strip, 36) * 0.46;
         const wobble = (bands((along * 0.62 + strip * 0.19 + 1) % 1, seed + strip * 7) - 0.5) * 0.09;
         const sideFade = smooth(clamp01((width - Math.abs(across - position - wobble)) / (width * 0.82)));
         const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.1));
@@ -249,7 +249,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 1.8) * Math.PI * 2))) / 0.12));
       const boundary = 0.98 + (rimAt(angle) - 0.5) * 0.16;
       const silhouette = smooth(clamp01((boundary - r) * 10));
-      const wax = coverage * silhouette * clamp01(stripGrain) * (1 - separation * 0.2) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
+      const wax = coverage * silhouette * clamp01(stripGrain) * (1 - separation * 0.42) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
       return anchored(Math.pow(clamp01((wax - 0.1) / 0.85), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
