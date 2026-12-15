@@ -3,6 +3,7 @@ import { STAMP_VARIANTS } from "../pure/stamps";
 import type { InkGrain, InkMaskTexture, InkStampTexture } from "../pure/brushes";
 import { context2d, type InkCanvas, type InkCanvasFactory } from "./surface";
 import { VECTOR_RIBBONS, type VectorRibbonSection } from "./vector-ribbons";
+import { CRAYON_MASK_256, WAX_PARTICLE_256 } from "./wax-texture-data";
 
 // Paper tooth, particle textures and vector ribbon atlases. They are generated
 // once per factory from fixed seeds, so every stroke on every machine gets the same grain.
@@ -48,6 +49,33 @@ function sampleNoise(field: Float32Array, size: number, x: number, y: number): n
   const bottom = field[row + size]! + (field[row + size + 1]! - field[row + size]!) * tx;
   return top + (bottom - top) * ty;
 }
+
+
+function base64Bytes(encoded: string): Uint8ClampedArray {
+  const binary = atob(encoded);
+  const out = new Uint8ClampedArray(binary.length);
+  for (let index = 0; index < binary.length; index += 1) out[index] = binary.charCodeAt(index);
+  return out;
+}
+
+function luminanceTable256(encoded: string): Uint8ClampedArray {
+  return base64Bytes(encoded);
+}
+
+function sampleLuminance256(field: Uint8ClampedArray, x: number, y: number): number {
+  const size = 256;
+  const clampedX = Math.min(size - 1.001, Math.max(0, x));
+  const clampedY = Math.min(size - 1.001, Math.max(0, y));
+  const x0 = Math.floor(clampedX), y0 = Math.floor(clampedY);
+  const tx = clampedX - x0, ty = clampedY - y0;
+  const row = y0 * size + x0;
+  const top = field[row]! + (field[row + 1]! - field[row]!) * tx;
+  const bottom = field[row + size]! + (field[row + size + 1]! - field[row + size]!) * tx;
+  return (top + (bottom - top) * ty) / 255;
+}
+
+const WAX_PARTICLE = luminanceTable256(WAX_PARTICLE_256);
+const CRAYON_MASK = luminanceTable256(CRAYON_MASK_256);
 
 function sampleNoiseWrapped(field: Float32Array, size: number, x: number, y: number): number {
   const wrappedX = ((x % size) + size) % size;
@@ -129,17 +157,6 @@ const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax:
 const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: 1, wash: 1, washCore: 1, felt: STAMP_VARIANTS, reed: 6, penRibbon: 5, pencilRibbon: 6, crayonRibbon: 6, basicRibbon: 1, basicRoundedRibbon: 3, basicSquareRibbon: 3, chalkRibbon: 8, dryRibbon: 1, featheredRibbon: 1 };
 
 
-// Marginal luminance quantiles measured from the reference wax particle. The spatial field is
-// generated procedurally, then rank-mapped onto these quantiles without embedding that texture.
-const WAX_OUTPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.003922, 0.03922, 0.1412, 0.2706, 0.3961, 0.5176, 0.6314, 0.7294, 0.9529] as const;
-
-function quantileAnchor(quantiles: readonly number[], fraction: number): number {
-  const at = clamp01(fraction) * (quantiles.length - 1);
-  const index = Math.min(quantiles.length - 2, Math.floor(at));
-  const mix = at - index;
-  return quantiles[index]! + (quantiles[index + 1]! - quantiles[index]!) * mix;
-}
-
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
   const seed = 100 + variant * 17 + { graphite: 0, wax: 1000, wash: 2000, washCore: 2500, felt: 3000, reed: 4000, penRibbon: 5000, pencilRibbon: 6000, crayonRibbon: 8000, basicRibbon: 9000, basicRoundedRibbon: 10000, basicSquareRibbon: 11000, chalkRibbon: 12000, dryRibbon: 13000, featheredRibbon: 14000 }[kind];
   const rim = tiledNoise(64, 8, seed);
@@ -149,7 +166,6 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const fine = tiledNoise(size, Math.max(2, Math.round(48 * detail)), seed + 3);
   const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 8 : 6, kind === "reed" ? 3 : 2, seed + 4);
   const fibreLines = tiledNoiseXY(size, kind === "reed" ? 16 : 4, kind === "reed" ? 4 : 12, seed + 5);
-  const waxStreak = tiledNoiseXY(size, 12, 96, seed + 9);
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
   const washPhase2 = hash01(seed, 71, 8) * Math.PI * 2;
   const washPhase3 = hash01(seed, 72, 8) * Math.PI * 2;
@@ -157,50 +173,10 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const washPhase7 = hash01(seed, 74, 8) * Math.PI * 2;
   const washPhase11 = hash01(seed, 75, 8) * Math.PI * 2;
   const washLobes = (angle: number) => 1 + 0.08 * Math.cos(angle * 2 + washPhase2) + 0.05 * Math.cos(angle * 3 + washPhase3) + 0.035 * Math.cos(angle * 5 + washPhase5) + 0.025 * Math.cos(angle * 7 + washPhase7) + 0.018 * Math.cos(angle * 11 + washPhase11);
-  let waxField: Float32Array | undefined;
-  if (kind === "wax") {
-    // The reference impression is an irregular cropped patch of wax grain, not a set of explicit
-    // strokes drawn into the stamp. Its horizontal appearance in a stroke comes from repeatedly
-    // overlapping that grain along the travel direction. Build a multiscale field with the
-    // measured correlation lengths and diagonal orientation, force the corners outside its ragged
-    // counting rank transform so its exact tonal histogram matches the extracted reference without
-    // copying or sorting the full bitmap.
-    const count = size * size;
-    const bits = 12;
-    const bins = 1 << bits;
-    const keys = new Uint16Array(count);
-    const counts = new Uint32Array(bins);
-    for (let y = 0; y < size; y += 1) {
-      const v = (y + 0.5) / size - 0.5;
-      for (let x = 0; x < size; x += 1) {
-        const u = (x + 0.5) / size - 0.5;
-        const at = y * size + x;
-        const r = Math.hypot(u, v) * 2;
-        const angle = Math.atan2(v, u);
-        const boundary = 0.98 + (rimAt(angle) - 0.5) * 0.16;
-        const outside = smooth(clamp01((r - boundary + 0.08) / 0.16));
-        const streak = waxStreak[at]!;
-        const grainField = streak * 0.55 + broad[at]! * 0.2 + grain[at]! * 0.17 + fine[at]! * 0.08;
-        const value = grainField - outside * 2;
-        const key = Math.max(0, Math.min(bins - 1, Math.floor((value + 1) * 0.5 * (bins - 1))));
-        keys[at] = key;
-        counts[key] = counts[key]! + 1;
-      }
-    }
-    const offsets = new Uint32Array(bins + 1);
-    for (let index = 0; index < bins; index += 1) offsets[index + 1] = offsets[index]! + counts[index]!;
-    const ordered = new Uint32Array(count);
-    const cursor = new Uint32Array(offsets.slice(0, bins));
-    for (let index = 0; index < count; index += 1) {
-      const key = keys[index]!;
-      ordered[cursor[key]!] = index;
-      cursor[key] = cursor[key]! + 1;
-    }
-    waxField = new Float32Array(count);
-    for (let rank = 0; rank < count; rank += 1) {
-      waxField[ordered[rank]!] = quantileAnchor(WAX_OUTPUT, (rank + 0.5) / count);
-    }
-  }
+  const waxField = kind === "wax" ? (x: number, y: number): number => {
+    const scale = 256 / size;
+    return sampleLuminance256(WAX_PARTICLE, x * scale, y * scale);
+  } : undefined;
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;
     const r = Math.hypot(u, v) * 2;
@@ -272,7 +248,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       return clamp01((graphite < 0.54 ? graphite * 0.69 : 0.373 + (graphite - 0.54) * 0.58 / 0.46) * 1.32);
     }
     if (kind === "wax") {
-      return waxField![at]!;
+      return waxField!(x, y);
     }
     if (kind === "washCore") {
       // Watercolour's secondary particle is an almost perfectly dense pool: solid through the
@@ -420,7 +396,6 @@ function anchored(value: number, inputs: readonly number[], outputs: readonly nu
 }
 
 // Quantile targets measured from the repeating particle masks.
-const CRAYON_MASK_OUTPUT = [0.007843, 0.03529, 0.05882, 0.07843, 0.09804, 0.1176, 0.1333, 0.149, 0.1686, 0.1843, 0.2039, 0.2275, 0.251, 0.2784, 0.3098, 0.3647, 0.6824] as const;
 const REED_MASK_OUTPUT = [0.01569, 0.2549, 0.27451, 0.29412, 0.31373, 0.32941, 0.34902, 0.37647, 0.40392, 0.43529, 0.46667, 0.50196, 0.5451, 0.58824, 0.65098, 0.73333, 1] as const;
 
 /** A repeating world-space particle mask, white where the mask leaves pigment untouched. */
@@ -429,7 +404,6 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
   return cached(factory, `mask:${kind}:${level}`, () => {
     const size = 512;
     const broad = tiledNoise(size, 5, kind === "crayonMask" ? 510 : 610);
-    const middle = tiledNoise(size, kind === "crayonMask" ? 31 : 21, kind === "crayonMask" ? 511 : 611);
     const fine = tiledNoise(size, kind === "crayonMask" ? 192 : 211, kind === "crayonMask" ? 512 : 612);
     const ridgeA = tiledNoiseXY(size, 16, 24, 613);
     const ridgeB = tiledNoiseXY(size, 20, 14, 614);
@@ -437,16 +411,6 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
     const hatchB = tiledNoiseXY(size, 5, 240, 616);
     const hatchC = tiledNoiseXY(size, 180, 6, 619);
     const hatchD = tiledNoiseXY(size, 220, 5, 620);
-    let crayonPits: Float32Array | undefined;
-    let crayonInputs: readonly number[] = CRAYON_MASK_OUTPUT;
-    if (kind === "crayonMask") {
-      crayonPits = new Float32Array(size * size);
-      for (let index = 0; index < crayonPits.length; index += 1) {
-        const granular = broad[index]! * 0.17 + middle[index]! * 0.18 + fine[index]! * 0.5 + hash01(514, index) * 0.1;
-        crayonPits[index] = granular;
-      }
-      crayonInputs = quantileAnchors(crayonPits, CRAYON_MASK_OUTPUT.length);
-    }
     let reedRaw: Float32Array | undefined;
     let reedInputs: readonly number[] = REED_MASK_OUTPUT;
     if (kind === "reedMask") {
@@ -480,7 +444,8 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
     return toCanvas(factory, size, size, (x, y) => {
       const at = y * size + x;
       if (kind === "crayonMask") {
-        return (1 - level) + level * anchored(crayonPits![at]!, crayonInputs, CRAYON_MASK_OUTPUT);
+        const scale = 256 / size;
+        return (1 - level) + level * sampleLuminance256(CRAYON_MASK, x * scale, y * scale);
       }
       return (1 - level) + level * anchored(reedRaw![at]!, reedInputs, REED_MASK_OUTPUT);
     });

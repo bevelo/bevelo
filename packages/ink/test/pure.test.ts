@@ -331,7 +331,7 @@ describe("document edits", () => {
     expect(strokesTouchedBy(strokes, [{ x: 10, y: -20 }, { x: 10, y: 120 }], 3)).toEqual(["a", "b"]);
   });
 
-  it("the object eraser includes the horizontal reach of travel-aligned crayon dabs", () => {
+  it("the object eraser includes the diagonal reach of full-bleed crayon dabs", () => {
     const wax: InkStroke = {
       id: "wax", brush: "crayon", color: "#000", opacity: 1, size: 10, nibAngle: 0, seed: 1,
       samples: [
@@ -339,7 +339,7 @@ describe("document edits", () => {
         { x: 10, y: 0, time: 8, width: 10, alpha: 1, angle: 0 },
       ],
     };
-    expect(strokesTouchedBy([wax], [{ x: 4.5, y: 4.5 }], 0.5)).toEqual(["wax"]);
+    expect(strokesTouchedBy([wax], [{ x: 5, y: 6.5 }], 0.5)).toEqual(["wax"]);
   });
 
   it("the object eraser follows the narrow end of a perpendicular marker dab", () => {
