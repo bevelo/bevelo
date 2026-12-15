@@ -50,6 +50,8 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
+  actions: read
+  checks: read
   contents: write
   id-token: write
 
@@ -60,10 +62,27 @@ jobs:
   publish:
     name: release packages
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 45
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # ci.yml already ran every gate on this commit, so the release waits for that
+      # run and stops unless it passed, instead of running the gates again.
+      - name: Require a passing CI run for this commit
+        timeout-minutes: 30
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=$(gh run list --workflow ci.yml --commit "${GITHUB_SHA}" --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [[ -z "${run}" ]]; then
+            echo "::error::ci.yml has no run for ${GITHUB_SHA}"
+            exit 1
+          fi
+          gh run watch "${run}" --exit-status --interval 30 > /dev/null || {
+            echo "::error::CI did not pass for ${GITHUB_SHA}: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${run}"
+            exit 1
+          }
 
       - name: pnpm
         uses: pnpm/action-setup@v6
@@ -94,9 +113,8 @@ jobs:
           PACKAGES: ${{ inputs.packages }}
         run: node scripts/release.mjs status --packages "${PACKAGES}"
 
-      - name: Full repository verification
-        timeout-minutes: 35
-        run: pnpm verify
+      - name: Build the packages
+        run: pnpm build:packages
 
       - name: Pack and inspect the chosen tarballs
         env:

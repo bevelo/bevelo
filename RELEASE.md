@@ -39,7 +39,7 @@ Run the `release` workflow from the Actions tab:
 | `tag` | `auto` picks the dist-tag from each version |
 | `dry_run` | on by default; turn it off to upload |
 
-The workflow runs `pnpm verify`, packs and inspects the chosen tarballs, and publishes with `--provenance` through npm Trusted Publishing. A real run with a bump commits the new versions to main (canary versions stay out of the repo); every real run tags each published package as `@bevelo/<name>@<version>` and opens a GitHub Release for it.
+The workflow waits for the `ci` run of the commit it releases and stops unless that run passed. It then builds the packages, packs and inspects the chosen tarballs, and publishes with `--provenance` through npm Trusted Publishing. A real run with a bump commits the new versions to main (canary versions stay out of the repo); every real run tags each published package as `@bevelo/<name>@<version>` and opens a GitHub Release for it.
 
 ## Release Locally
 
