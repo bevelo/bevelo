@@ -335,6 +335,12 @@ describe("document edits", () => {
     expect(strokesTouchedBy([wax], [{ x: 5, y: 6.5 }], 0.5)).toEqual(["wax"]);
   });
 
+  it("the object eraser follows the narrow end of a perpendicular marker dab", () => {
+    const markerStroke = stroke("marker-hit", line({ x: 0, y: 0 }, { x: 40, y: 0 }, 20, 1), "marker", 24);
+    expect(strokesTouchedBy([markerStroke], [{ x: 43, y: 0 }], 0.5)).toEqual(["marker-hit"]);
+    expect(strokesTouchedBy([markerStroke], [{ x: 44, y: 0 }], 0.5)).toEqual([]);
+  });
+
   it("moves strokes, their widths, nibs and erasures with a matrix", () => {
     const erased = erasePixels([a], { id: "e", path: [{ x: 25, y: 0 }], width: 4 });
     const [moved] = transformStrokes(erased, ["a"], { a: 2, b: 0, c: 0, d: 2, e: 10, f: 0 });

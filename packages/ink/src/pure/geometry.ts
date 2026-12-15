@@ -1,4 +1,5 @@
 import { INK_BRUSHES, outlineNib, type InkBrush, type InkNib, type InkStampLayer } from "./brushes";
+import { createStampWalker, type InkStamp } from "./stamps";
 import type { InkResponse } from "./responses";
 import type { InkMatrix, InkRuler, InkSample, InkStroke, Point, Rect } from "./types";
 
@@ -175,6 +176,65 @@ export function strokeCapSpans(stroke: InkStroke): readonly InkCapSpan[] {
   return spans;
 }
 
+
+interface StampFootprint {
+  readonly stamp: InkStamp;
+  readonly corners: readonly [Point, Point, Point, Point];
+  readonly radius: number;
+  readonly cos: number;
+  readonly sin: number;
+}
+
+const strokeStamps = new WeakMap<InkStroke, readonly StampFootprint[]>();
+
+function stampCorner(stamp: InkStamp, cos: number, sin: number, along: number, across: number): Point {
+  const ux = cos, uy = sin;
+  const vx = -uy, vy = ux;
+  return {
+    x: stamp.x + ux * along * stamp.length / 2 + vx * across * stamp.width / 2,
+    y: stamp.y + uy * along * stamp.length / 2 + vy * across * stamp.width / 2,
+  };
+}
+
+function paintedStamps(stroke: InkStroke): readonly StampFootprint[] {
+  const known = strokeStamps.get(stroke);
+  if (known !== undefined) return known;
+  const brush = INK_BRUSHES[stroke.brush];
+  if (brush.paint.kind !== "stamped") return [];
+  const footprints: StampFootprint[] = [];
+  createStampWalker(brush.paint, stroke.seed, stroke.nibAngle).walk(stroke.samples, stroke.samples.length, (stamp) => {
+    const cos = Math.cos(stamp.rotation), sin = Math.sin(stamp.rotation);
+    footprints.push({
+      stamp,
+      corners: [
+        stampCorner(stamp, cos, sin, -1, -1), stampCorner(stamp, cos, sin, 1, -1),
+        stampCorner(stamp, cos, sin, 1, 1), stampCorner(stamp, cos, sin, -1, 1),
+      ],
+      radius: Math.hypot(stamp.length, stamp.width) / 2,
+      cos,
+      sin,
+    });
+  }, true);
+  strokeStamps.set(stroke, footprints);
+  return footprints;
+}
+
+function pointInStamp(point: Point, footprint: StampFootprint): boolean {
+  const { stamp, cos, sin } = footprint;
+  const dx = point.x - stamp.x, dy = point.y - stamp.y;
+  return Math.abs(dx * cos + dy * sin) <= stamp.length / 2 && Math.abs(-dx * sin + dy * cos) <= stamp.width / 2;
+}
+
+function capsuleTouchesStamp(a: Point, b: Point, radius: number, footprint: StampFootprint, segmentsNear: (a: Point, b: Point, c: Point, d: Point, distance: number) => boolean): boolean {
+  if (distanceToSegment(footprint.stamp, a, b) > footprint.radius + radius) return false;
+  if (pointInStamp(a, footprint) || pointInStamp(b, footprint)) return true;
+  const corners = footprint.corners;
+  for (let index = 0; index < 4; index += 1) {
+    if (segmentsNear(a, b, corners[index]!, corners[(index + 1) % 4]!, radius)) return true;
+  }
+  return false;
+}
+
 /** The box the painted stroke stays inside, before erasures. */
 export function strokeBounds(stroke: InkStroke): Rect {
   return samplesBounds(stroke.samples, brushReach(INK_BRUSHES[stroke.brush]));
@@ -276,7 +336,6 @@ export function pathTouchesStroke(path: readonly Point[], radius: number, stroke
     ? { x: point.x * cos + point.y * sin, y: (-point.x * sin + point.y * cos) / aspect }
     : point;
   const samples = stroke.samples.map((sample) => ({ ...sample, ...frame(sample) }));
-  const caps = strokeCapSpans(stroke).map((cap) => ({ a: frame(cap.a), b: frame(cap.b), radius: cap.radius }));
   const framedPath = path.map(frame);
   const stampedReach = brush.paint.kind === "stamped" ? brushReach(brush) : 0.5;
   const segmentsNear = (a: Point, b: Point, c: Point, d: Point, distance: number): boolean =>
@@ -284,19 +343,16 @@ export function pathTouchesStroke(path: readonly Point[], radius: number, stroke
     distanceToSegment(a, c, d) <= distance || distanceToSegment(b, c, d) <= distance || segmentsCross(a, b, c, d);
   for (let p = 0; p < framedPath.length; p += 1) {
     const a = framedPath[Math.max(0, p - 1)]!, b = framedPath[p]!;
-    for (let index = 0; index < samples.length; index += 1) {
-      const s = samples[index]!;
-      const t = samples[Math.min(samples.length - 1, index + 1)]!;
-      const limit = radius + Math.max(s.width, t.width) * stampedReach + Math.max(s.edgeWidth ?? 0, t.edgeWidth ?? 0);
-      if (segmentsNear(a, b, s, t, limit)) return true;
-    }
-    for (const cap of caps) {
-      const length = Math.hypot(cap.b.x - cap.a.x, cap.b.y - cap.a.y);
-      const steps = Math.max(2, Math.ceil(length / Math.max(1, cap.radius * 0.5)));
-      for (let step = 0; step <= steps; step += 1) {
-        const t = step / steps;
-        const centre = { x: cap.a.x + (cap.b.x - cap.a.x) * t, y: cap.a.y + (cap.b.y - cap.a.y) * t };
-        if (distanceToSegment(centre, a, b) <= radius + cap.radius * (1 - t)) return true;
+    if (brush.paint.kind === "stamped") {
+      for (const stamp of paintedStamps(stroke)) {
+        if (capsuleTouchesStamp(a, b, radius, stamp, segmentsNear)) return true;
+      }
+    } else {
+      for (let index = 0; index < samples.length; index += 1) {
+        const s = samples[index]!;
+        const t = samples[Math.min(samples.length - 1, index + 1)]!;
+        const limit = radius + Math.max(s.width, t.width) * stampedReach + Math.max(s.edgeWidth ?? 0, t.edgeWidth ?? 0);
+        if (segmentsNear(a, b, s, t, limit)) return true;
       }
     }
   }
