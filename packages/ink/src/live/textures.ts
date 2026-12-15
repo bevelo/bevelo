@@ -169,7 +169,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
   const waxField = kind === "wax" ? (x: number, y: number): number => {
     const scale = 256 / size;
-    return Math.min(1, sampleLuminance(WAX_PARTICLE, x * scale, y * scale) * 2.8);
+    return Math.min(1, sampleLuminance(WAX_PARTICLE, x * scale, y * scale));
   } : undefined;
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;
