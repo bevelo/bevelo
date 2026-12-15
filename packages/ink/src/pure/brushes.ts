@@ -129,6 +129,13 @@ export interface InkBrush {
   readonly inputSmoothing?: { readonly stylus: number; readonly touch: number; readonly velocity: number };
   /** Transient width growth after each input arrives: duration in seconds and final-relative size delta. */
   readonly animation?: { readonly duration: number; readonly sizeDelta: number };
+  /** Time-based opacity feathering at the stroke caps; times are seconds and fades are end-point deltas. */
+  readonly feathering?: {
+    readonly startCapTime: number;
+    readonly startCapFade: number;
+    readonly endCapTime: number;
+    readonly endCapFade: number;
+  };
 }
 
 const round: InkNib = { kind: "round" };
@@ -235,15 +242,16 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
         base: 1.5,
         response: piecewise("velocity", [5, 30], [0.07, 0.03], [0, 0, 1, 1]),
       },
-      alpha: 0.35, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, spin: "travelPerpendicular",
+      alpha: 1, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, spin: "travelPerpendicular",
     },
     dynamics: {
       radius: [piecewise("altitude", [0.9, 1.1], [1, 1.5], [0, 0, 1, 1], { baseline: 0 })],
       opacity: [piecewise("force", [0, 1], [0.3, 1], [0, 0, 1, 1], { inputKinds: ["stylus"], combine: "add" })],
       aspectRatio: [piecewise("altitude", [0.9, 1.1], [1, 2], [0, 0, 1, 1])],
     },
-    baseAlpha: 1, blendAlpha: 0.67, blend: "multiply", defaultOpacity: 1,
+    baseAlpha: 0.35, blendAlpha: 0.67, blend: "multiply", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
+    feathering: { startCapTime: 0.1, startCapFade: -0.5, endCapTime: 0.05, endCapFade: 0.4 },
   },
   pencil: {
     id: "pencil", label: "Pencil", sizes: [1, 2, 3, 5, 8], defaultSize: 3, widthScale: 2,

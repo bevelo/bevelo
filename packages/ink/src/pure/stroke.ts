@@ -198,10 +198,19 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
     const aspectRatio = combineResponses(available(brush.dynamics.aspectRatio), state, 1);
     const azimuth = combineResponses(available(brush.dynamics.azimuth), state, input.azimuth ?? 0);
     const entry = brush.taper.start > 0 ? TAPER_FLOOR + (1 - TAPER_FLOOR) * smoothstep(0, brush.taper.start * size, distance) : 1;
+    const capFade = (elapsed: number, duration: number, fade: number): number => {
+      if (duration <= 0 || elapsed >= duration) return 1;
+      const progress = Math.max(0, elapsed / duration);
+      return 1 - fade * (1 - progress);
+    };
+    const feathering = brush.feathering;
+    const capAlpha = feathering === undefined ? 1 :
+      capFade(state.durationToStart, feathering.startCapTime, feathering.startCapFade) *
+      capFade(durationToEnd, feathering.endCapTime, feathering.endCapFade);
     return {
       width: Math.max(0.05, size * brush.widthScale * response * entry),
       width2: Math.max(0.05, size * brush.widthScale * response2 * entry),
-      alpha: clamp01(brush.baseAlpha * deposit),
+      alpha: clamp01(brush.baseAlpha * deposit * capAlpha),
       threshold: clamp01(threshold),
       edgeWidth: Math.max(0, edgeWidth * size),
       aspectRatio: Math.max(0.01, aspectRatio),
@@ -302,12 +311,13 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       // End-dependent inputs are unknowable while drawing. Once the final time exists, revise each
       // sample's responses by the ratio their raw evaluation changes, preserving the live width smoothing.
       const totalTime = Math.max(0, ((lastInput?.time ?? start) - start) / 1000);
+      const endCapActive = brush.feathering === undefined || totalTime > brush.feathering.endCapTime * 2;
       for (let index = 0; index < out.length; index += 1) {
         const sample = out[index]!;
         const meta = finalEvaluated[index];
         if (meta === undefined) continue;
         const secondsToEnd = Math.max(0, totalTime - sample.time / 1000);
-        const revised = widthAt(meta.input, meta.distance, meta.angle, meta.speed, secondsToEnd);
+        const revised = widthAt(meta.input, meta.distance, meta.angle, meta.speed, endCapActive ? secondsToEnd : 1);
         const widthRatio = revised.width / Math.max(1e-6, meta.result.width);
         const widthRatio2 = revised.width2 / Math.max(1e-6, meta.result.width2);
         out[index] = {

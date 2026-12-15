@@ -110,6 +110,13 @@ describe("stroke builder", () => {
     expect(builder.samples.map((s) => s.width)).toEqual(seen);
   });
 
+  it("applies marker cap feathering over time at both ends", () => {
+    const samples = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.5), INK_BRUSHES.marker, 24);
+    const steady = samples.find((sample) => sample.time >= 120)!;
+    expect(samples[0]!.alpha).toBeCloseTo(steady.alpha * 1.5, 5);
+    expect(samples.at(-1)!.alpha).toBeCloseTo(steady.alpha * 0.6, 5);
+  });
+
   it("previews the unsettled tail up to the pointer without settling it", () => {
     const builder = createStrokeBuilder(INK_BRUSHES.pen, 4);
     for (const input of line({ x: 0, y: 0 }, { x: 80, y: 0 }, 16, 0.5)) builder.add(input);
