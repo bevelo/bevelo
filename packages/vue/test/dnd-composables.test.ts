@@ -151,11 +151,13 @@ describe("dnd composables on Vue", () => {
     expect(board.row("a").getAttribute("aria-pressed")).toBe("true");
     expect((board.wrapper.element as HTMLElement).querySelector("#todo")!.hasAttribute("data-over")).toBe(true);
     document.dispatchEvent(pointer("pointerup", end.x, end.y));
+    // At pointer y=45 the preview spans 35..55; its leading edge has passed c's
+    // midpoint (50), so the drop lands after c.
     expect(board.drops).toEqual([
-      { operation: "move", zone: "todo", ids: ["a"], from: [{ parentId: "todo", before: "b" }], to: { parentId: "todo", before: "c" }, depth: 0 },
+      { operation: "move", zone: "todo", ids: ["a"], from: [{ parentId: "todo", before: "b" }], to: { parentId: "todo", before: null }, depth: 0 },
     ]);
     await board.settle();
-    expect(board.order("todo")).toEqual(["b", "a", "c"]);
+    expect(board.order("todo")).toEqual(["b", "c", "a"]);
     expect(board.phase()).toBe("idle");
     expect(board.row("b").style.transform).toBe("");
     expect(board.row("a").hasAttribute("data-dragging")).toBe(false);
