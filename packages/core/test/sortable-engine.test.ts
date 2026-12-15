@@ -176,13 +176,18 @@ describe("sortable list on createDnd", () => {
   });
 
   it("honors the host hysteresis before leaving the prior slot", async () => {
+    // Rows are 40 px and a is grabbed at its centre: the leading edge passes b's midpoint at a
+    // pointer of 40, and the hysteresis of 30 holds the swap off until the margin clears it.
     const view = mountList(["a", "b", "c"], { hysteresis: 30 });
     const [a] = view.rows;
     pointer(a!, "pointerdown", 20, 20);
     pointer(document, "pointermove", 20, 30);
-    pointer(document, "pointermove", 20, 80);
+    pointer(document, "pointermove", 20, 60);
     await frame();
     expect(view.instance.get().order).toEqual(["a", "b", "c"]);
+    pointer(document, "pointermove", 20, 75);
+    await frame();
+    expect(view.instance.get().order).toEqual(["b", "a", "c"]);
     pointer(document, "pointermove", 20, 115);
     await frame();
     expect(view.instance.get().order).toEqual(["b", "c", "a"]);
@@ -366,6 +371,21 @@ describe("sortable board on createDnd", () => {
     ];
     expect(view.onBoardChange).toHaveBeenCalledWith(next);
     expect(view.instance.api.value()).toEqual(next);
+    view.unbind();
+  });
+
+  it("grows the lane a card from elsewhere hovers and restores it when the drag ends", async () => {
+    const view = mountBoard();
+    const right = (): HTMLElement => view.root.querySelector<HTMLElement>('[data-container-id="right"]')!;
+    expect(right().style.paddingBottom).toBe("");
+    pointer(view.row("a"), "pointerdown", 20, 20);
+    pointer(document, "pointermove", 20, 30);
+    pointer(document, "pointermove", 300, 100);
+    await frame();
+    expect(right().style.paddingBottom).toBe("40px");
+    pointer(document, "pointerup", 300, 100);
+    await frame();
+    expect(right().style.paddingBottom).toBe("");
     view.unbind();
   });
 
