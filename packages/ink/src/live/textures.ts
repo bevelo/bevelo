@@ -247,7 +247,9 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const microHole = smooth(clamp01((0.36 - (fine[at]! * 0.42 + streak * 0.3 + hash01(seed, at, 8) * 0.28)) / 0.2));
       const stripGrain = 0.58 + (grain[at]! - 0.5) * 0.14 + (streak - 0.5) * 0.3 + (fine[at]! - 0.5) * 0.12 + hash01(seed, at, 3) * 0.18;
       const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 1.8) * Math.PI * 2))) / 0.12));
-      const wax = coverage * clamp01(stripGrain) * (1 - separation * 0.2) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
+      const boundary = 0.98 + (rimAt(angle) - 0.5) * 0.16;
+      const silhouette = smooth(clamp01((boundary - r) * 10));
+      const wax = coverage * silhouette * clamp01(stripGrain) * (1 - separation * 0.2) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
       return anchored(Math.pow(clamp01((wax - 0.1) / 0.85), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
     }
     if (kind === "washCore") {
