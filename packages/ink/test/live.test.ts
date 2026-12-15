@@ -180,6 +180,19 @@ describe("gpu", () => {
     expect(done?.samples.at(-1)?.alpha).toBeGreaterThan(0.01);
   });
 
+  it("keeps input clocks inside the live growth window", () => {
+    const { factory } = fakeFactory();
+    const live = createLiveStroke({ brush: "watercolor", color: "#000", opacity: 1, size: 40, seed: 1, scale: 1, createCanvas: factory });
+    live.add(...inputs(8));
+    live.draw(screen().ctx);
+    expect(live.animating).toBe(true);
+    const offset = typeof performance === "undefined" ? Date.now() : performance.now();
+    const pageClock = createLiveStroke({ brush: "watercolor", color: "#000", opacity: 1, size: 40, seed: 1, scale: 1, createCanvas: factory });
+    pageClock.add(...inputs(8).map((input) => ({ ...input, time: input.time + offset })));
+    pageClock.draw(screen().ctx);
+    expect(pageClock.animating).toBe(true);
+  });
+
   it("releases targets on renderer.dispose() and liveStroke.dispose(), guards lost contexts, and deletes VAOs", () => {
     const deletedVaos: unknown[] = [];
     const deletedTextures: unknown[] = [];
@@ -315,7 +328,7 @@ describe("gpu instances", () => {
     const { data, count } = createInstancePacker().segments(samples, 1, 4);
     expect(count).toBe(3);
     expect(Array.from(data.subarray(0, SEGMENT_STRIDE))).toEqual(
-      [samples[0]!.x, samples[0]!.y, samples[1]!.x, samples[1]!.y, samples[0]!.width / 2, samples[1]!.width / 2].map(Math.fround),
+      [samples[0]!.x, samples[0]!.y, samples[1]!.x, samples[1]!.y, samples[0]!.width / 2, samples[1]!.width / 2, samples[0]!.alpha, samples[1]!.alpha].map(Math.fround),
     );
   });
 
@@ -326,7 +339,14 @@ describe("gpu instances", () => {
     expect(dabs.data[STAMP_STRIDE * (dabs.count - 1) + 5]).toBeLessThanOrEqual(1);
     const cut = pack.erasures([{ id: "e", width: 8, path: [{ x: 0, y: 0 }, { x: 10, y: 0 }] }]);
     expect(cut.count).toBe(2);
-    expect(Array.from(cut.data.subarray(SEGMENT_STRIDE, 2 * SEGMENT_STRIDE))).toEqual([0, 0, 10, 0, 4, 4]);
+    expect(Array.from(cut.data.subarray(SEGMENT_STRIDE, 2 * SEGMENT_STRIDE))).toEqual([0, 0, 10, 0, 4, 4, 1, 1]);
+  });
+
+  it("keeps the start fade on a marker stroke that fits in one dab", () => {
+    const one = buildSamples(inputs(1), INK_BRUSHES.marker, 24);
+    const packed = createInstancePacker().stamps(one, 1, createStampWalker({ kind: "stamped", texture: "felt", spacing: 0.025, alpha: 1, scatter: 0, stretch: 0.375, spin: "travelPerpendicular", adjustEndCapAlpha: true }, 1), true);
+    expect(packed.count).toBe(1);
+    expect(packed.data[13]).toBe(1);
   });
 
   it("fits rasters to the largest side, grows outputs by powers of two, and frames nibs", () => {

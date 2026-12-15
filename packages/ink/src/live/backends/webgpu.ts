@@ -114,7 +114,7 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
 
   const module = device.createShaderModule({ code: SHADER });
   const stampBuffers = [{ arrayStride: STAMP_STRIDE * 4, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x4" }, { shaderLocation: 2, offset: 32, format: "float32x4" }, { shaderLocation: 3, offset: 48, format: "float32" }, { shaderLocation: 4, offset: 52, format: "float32" }] }];
-  const sweepBuffers = [{ arrayStride: 24, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x2" }] }];
+  const sweepBuffers = [{ arrayStride: 32, stepMode: "instance", attributes: [{ shaderLocation: 0, offset: 0, format: "float32x4" }, { shaderLocation: 1, offset: 16, format: "float32x2" }, { shaderLocation: 2, offset: 24, format: "float32x2" }] }];
   const add = { operation: "add", srcFactor: "one", dstFactor: "one-minus-src-alpha" };
   const union = { operation: "max", srcFactor: "one", dstFactor: "one" };
   const cut = { operation: "add", srcFactor: "zero", dstFactor: "one-minus-src-alpha" };

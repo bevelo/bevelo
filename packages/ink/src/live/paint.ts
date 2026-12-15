@@ -114,11 +114,29 @@ export function paintCoverage(
   resetLayerTransform(layer);
   ctx.globalCompositeOperation = "source-over";
   if (brush.paint.kind === "swept" || walker === undefined) {
-    const path = new Path2D();
-    sweepStroke(path, samples, outlineNib(brush), stroke.nibAngle, from, to);
+    const end = Math.min(to, samples.length);
+    const start = Math.max(0, from);
+    const uniform = end > start && samples.slice(start, end).every((sample) => Math.abs(sample.alpha - samples[start]!.alpha) < 1e-4);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#fff";
-    ctx.fill(path, "nonzero");
+    if (uniform || end - start <= 1) {
+      const alpha = end > start ? samples[start]!.alpha : 1;
+      const intensity = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+      const path = new Path2D();
+      sweepStroke(path, samples, outlineNib(brush), stroke.nibAngle, from, to);
+      ctx.globalCompositeOperation = "lighten";
+      ctx.fillStyle = `rgb(${intensity},${intensity},${intensity})`;
+      ctx.fill(path, "nonzero");
+    } else {
+      ctx.globalCompositeOperation = "lighten";
+      for (let index = start; index < end; index += 1) {
+        const alpha = index === start ? samples[index]!.alpha : (samples[index - 1]!.alpha + samples[index]!.alpha) / 2;
+        const intensity = Math.round(Math.min(1, Math.max(0, alpha)) * 255);
+        const path = new Path2D();
+        sweepStroke(path, samples, outlineNib(brush), stroke.nibAngle, index, index + 1);
+        ctx.fillStyle = `rgb(${intensity},${intensity},${intensity})`;
+        ctx.fill(path, "nonzero");
+      }
+    }
     return;
   }
   const paint = brush.paint;
@@ -128,7 +146,7 @@ export function paintCoverage(
   if (terminal) {
     for (const stamps of byLayer) {
       for (let index = stamps.length - 1; index >= 0; index -= 1) {
-        if (stamps[index]!.adjustEndCapAlpha) {
+        if (stamps[index]!.adjustEndCapAlpha && stamps[index]!.endpoint === 0) {
           stamps[index] = { ...stamps[index]!, endpoint: 2 };
           break;
         }

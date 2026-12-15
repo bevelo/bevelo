@@ -95,9 +95,10 @@ struct SweepOut {
   @location(0) world: vec2f,
   @location(1) @interpolate(flat) segment: vec4f,
   @location(2) @interpolate(flat) radii: vec2f,
+  @location(3) @interpolate(flat) alpha: vec2f,
 };
 
-@vertex fn sweepVertex(@builtin(vertex_index) vertex: u32, @location(0) segment: vec4f, @location(1) radii: vec2f) -> SweepOut {
+@vertex fn sweepVertex(@builtin(vertex_index) vertex: u32, @location(0) segment: vec4f, @location(1) radii: vec2f, @location(2) alpha: vec2f) -> SweepOut {
   let c = corner(vertex);
   let a = segment.xy;
   let b = segment.zw;
@@ -112,6 +113,7 @@ struct SweepOut {
   out.world = world;
   out.segment = segment;
   out.radii = radii;
+  out.alpha = alpha;
   return out;
 }
 
@@ -131,7 +133,7 @@ fn nibFrame(p: vec2f) -> vec2f {
   let h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-12), 0.0, 1.0);
   let distance = length(pa - ba * h) - mix(in.radii.x, in.radii.y, h);
   let edge = max(fwidth(distance), 1e-5);
-  return vec4f(clamp(0.5 - distance / edge, 0.0, 1.0));
+  return vec4f(clamp(0.5 - distance / edge, 0.0, 1.0) * mix(in.alpha.x, in.alpha.y, h));
 }
 
 @vertex fn finishVertex(@builtin(vertex_index) vertex: u32) -> @builtin(position) vec4f {

@@ -78,7 +78,7 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
     return vao;
   };
   const stampVao = makeVao([[1, 4, 0], [2, 4, 4], [3, 4, 8], [4, 1, 12], [5, 1, 13]], STAMP_STRIDE);
-  const sweepVao = makeVao([[1, 4, 0], [2, 2, 4]], 6);
+  const sweepVao = makeVao([[1, 4, 0], [2, 2, 4], [3, 2, 6]], 8);
   const finishVao = gl.createVertexArray();
   gl.bindVertexArray(finishVao);
   gl.bindBuffer(gl.ARRAY_BUFFER, quad);

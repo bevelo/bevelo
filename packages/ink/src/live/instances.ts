@@ -11,8 +11,8 @@ export interface InkInstances {
 
 /** Floats per dab: x, y, half length, half width, rotation, alpha, variant, threshold, mask offset, texture range, texture aspect and endpoint mode. */
 export const STAMP_STRIDE = 14;
-/** Floats per swept segment: both ends, then both radii. */
-export const SEGMENT_STRIDE = 6;
+/** Floats per swept segment: both ends, then both radii and both alphas. */
+export const SEGMENT_STRIDE = 8;
 
 /** Dab instances split by particle system so each can use its own texture and blend mode. */
 export interface InkStampPasses extends InkInstances {
@@ -73,7 +73,7 @@ export function createInstancePacker(): InkInstancePacker {
       }, terminal);
       if (terminal) {
         for (const layer of [0, 1] as const) {
-          if (last[layer].adjustable) data[layer]![last[layer].offset + 13] = 2;
+          if (last[layer].adjustable && data[layer]![last[layer].offset + 13] === 0) data[layer]![last[layer].offset + 13] = 2;
         }
       }
       const packLayer = (layer: 0 | 1): InkInstances => ({ data: data[layer], count: offsets[layer] / STAMP_STRIDE });
@@ -94,6 +94,8 @@ export function createInstancePacker(): InkInstancePacker {
         data[off + 3] = b.y;
         data[off + 4] = a.width / 2;
         data[off + 5] = b.width / 2;
+        data[off + 6] = a.alpha;
+        data[off + 7] = b.alpha;
         off += SEGMENT_STRIDE;
       }
       return { data, count };
@@ -115,6 +117,8 @@ export function createInstancePacker(): InkInstancePacker {
           data[off + 3] = point.y;
           data[off + 4] = r;
           data[off + 5] = r;
+          data[off + 6] = 1;
+          data[off + 7] = 1;
           off += SEGMENT_STRIDE;
         }
       }

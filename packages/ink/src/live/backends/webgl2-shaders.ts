@@ -92,12 +92,14 @@ export const SWEEP_VERTEX = `#version 300 es
 layout(location = 0) in vec2 a_corner;
 layout(location = 1) in vec4 a_segment;
 layout(location = 2) in vec2 a_radii;
+layout(location = 3) in vec2 a_alpha;
 uniform vec2 u_origin;
 uniform float u_scale;
 uniform vec2 u_size;
 out vec2 v_world;
 flat out vec4 v_segment;
 flat out vec2 v_radii;
+flat out vec2 v_alpha;
 void main() {
   vec2 a = a_segment.xy, b = a_segment.zw;
   vec2 d = b - a;
@@ -112,6 +114,7 @@ void main() {
   v_world = world;
   v_segment = a_segment;
   v_radii = a_radii;
+  v_alpha = a_alpha;
 }`;
 
 export const SWEEP_FRAGMENT = `#version 300 es
@@ -119,6 +122,7 @@ precision highp float;
 in vec2 v_world;
 flat in vec4 v_segment;
 flat in vec2 v_radii;
+flat in vec2 v_alpha;
 uniform float u_rotation;
 uniform float u_aspect;
 out vec4 outColor;
@@ -136,7 +140,7 @@ void main() {
   float distance = length(pa - ba * h) - mix(v_radii.x, v_radii.y, h);
   float edge = max(fwidth(distance), 1e-5);
   float coverage = clamp(0.5 - distance / edge, 0.0, 1.0);
-  outColor = vec4(coverage);
+  outColor = vec4(coverage * mix(v_alpha.x, v_alpha.y, h));
 }`;
 
 export const FINISH_VERTEX = `#version 300 es
