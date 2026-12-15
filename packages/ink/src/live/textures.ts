@@ -223,9 +223,9 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     }
     if (kind === "wax") {
       // A wax impression is a small angular patch of layered strokes, not a circular cloud.
-      // Uneven diagonal strips define the silhouette itself, so the patch can break the texture edge.
-      const along = u * 0.82 - v * 0.57;
-      const across = u * 0.57 + v * 0.82;
+      // Uneven stroke-aligned strips define the silhouette itself, so the patch can break the texture edge.
+      const along = u;
+      const across = v;
       let coverage = 0;
       for (let strip = 0; strip < 7; strip += 1) {
         const position = (strip / 6 - 0.5) * 0.62 + (hash01(seed, strip, 33) - 0.5) * 0.06;
@@ -235,7 +235,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
         const wobble = (bands((along * 0.62 + strip * 0.19 + 1) % 1, seed + strip * 7) - 0.5) * 0.09;
         const sideFade = smooth(clamp01((width - Math.abs(across - position - wobble)) / (width * 0.48)));
         const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.055));
-        const centreWeight = 1 - Math.min(1, Math.abs(strip - 3) / 3) * 0.45;
+        const centreWeight = 1 - Math.min(1, Math.abs(strip - 3) / 3) * 0.2;
         const strength = (0.72 + hash01(seed, strip, 37) * 0.28) * centreWeight;
         coverage = 1 - (1 - coverage) * (1 - sideFade * endFade * strength);
       }

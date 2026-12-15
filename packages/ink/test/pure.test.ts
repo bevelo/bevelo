@@ -339,7 +339,7 @@ describe("document edits", () => {
         { x: 10, y: 0, time: 8, width: 10, alpha: 1, angle: 0 },
       ],
     };
-    expect(strokesTouchedBy([wax], [{ x: 5, y: 6.5 }], 0.5)).toEqual(["wax"]);
+    expect(strokesTouchedBy([wax], [{ x: 4, y: 5.5 }], 0.5)).toEqual(["wax"]);
   });
 
   it("the object eraser follows the narrow end of a perpendicular marker dab", () => {
