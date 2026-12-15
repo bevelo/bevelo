@@ -12,6 +12,7 @@ import {
   zoneFlags,
 } from "../src/pure/state";
 import { boardZones, carrySelection, operations } from "../src/pure/plugins";
+import { entityZones } from "../src/pure/entity-zones";
 import type { DragConfig, DragInput, DragLayout, DragState, Operation } from "../src/pure/state";
 import { trackFromRects } from "@bevelo/runtime/geometry";
 import { ROW, layoutOf, listZone, rowCentre, treeZone } from "./drag-fixtures";
@@ -165,6 +166,21 @@ describe("pointer hits", () => {
       let state = reduce(idle, startOn(stacked, "D", { x: 50, y: 40 + grab }));
       for (let top = 39; top >= 1; top -= 1) state = reduce(state, move(50, top + grab));
       expect(dragging(state).hit).toMatchObject({ zoneId: "up", gap: 0 });
+    }
+  });
+
+  it("reaches the end of a list with no room below its rows, wherever the drag was grabbed", () => {
+    const tight = { ...listZone("tight", ["X", "Y"], 200), frame: { x: 200, y: 0, width: 100, height: 40 } };
+    const layout = layoutOf(listZone("from", ["A", "B"]), tight);
+    const byEntity = entityZones({ rank: () => 0 });
+    for (const plugin of [boardZones(), byEntity]) {
+      const reduce = dragReducer<"move">({ plugins: [plugin] });
+      for (const grab of [2, 10, 18]) {
+        let state = reduce(idle, startOn(layout, "A", { x: 50, y: grab }));
+        for (let top = 0; top <= 40; top += 1) state = reduce(state, move(250, top + grab));
+        expect(dragging(state).hit).toMatchObject({ zoneId: "tight", gap: 2 });
+        expect(dragging(reduce(state, move(250, 40 + 20 + 9 + grab))).hit).toBeNull();
+      }
     }
   });
 

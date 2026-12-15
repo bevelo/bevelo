@@ -731,8 +731,8 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
 }
 
 function spacingAfter(track: ItemTrack, slot: number): number {
-  const at = slot + 1 < track.count ? slot : slot - 1;
-  return at < 0 ? 0 : Math.max(0, track.startOf(at + 1) - track.startOf(at) - track.sizeOf(at));
+  const at = Math.min(slot, track.count - 2);
+  return at < 0 ? 0 : track.startOf(at + 1) - track.startOf(at) - track.sizeOf(at);
 }
 
 /** The room a slot takes in a one-lane track: its size and the space to its neighbour. */
@@ -740,8 +740,8 @@ const pitchOf = (track: ItemTrack, slot: number): number => track.sizeOf(slot) +
 
 /** The space an opened gap keeps to its neighbour. A list of one row has none to measure, so the source list's counts. */
 function openSpacing(layout: DragLayout, source: DragSource, track: ItemTrack): number {
-  const measured = track.count > 1 ? track : (zoneById(layout, source.zoneId)?.track ?? track);
-  return spacingAfter(measured, Math.max(0, measured.indexOf(source.primary)));
+  const from = track.count > 1 ? track : (zoneById(layout, source.zoneId)?.track ?? track);
+  return spacingAfter(from, Math.max(0, from.indexOf(source.primary)));
 }
 
 /**
@@ -806,7 +806,7 @@ export function placeholderOf(state: DragState): Placeholder | null {
     const visual = closes ? target.index : at;
     start = visual < count ? track.startOf(visual) : track.total;
   } else {
-    start = at < count ? track.startOf(at) : count > 0 ? track.startOf(count - 1) + track.sizeOf(count - 1) + openSpacing(layout, source, track) : 0;
+    start = at < count ? track.startOf(at) : count > 0 ? track.total + openSpacing(layout, source, track) : 0;
     if (closes) for (const slot of rows.carried) if (slot < at) start -= pitchOf(track, slot);
   }
   return { zoneId: zone.id, index: target.index, depth: target.depth, start, size: sizeAlong(source.size, zone.axis) };

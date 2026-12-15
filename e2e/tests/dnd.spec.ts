@@ -565,7 +565,7 @@ test.describe("dnd cross-surface entity priority", () => {
     const doing = page.locator('[data-zone="doing"]');
     const card = await doing.locator('[data-key="card-3"]').boundingBox();
     if (card === null) throw new Error("card-3 has no box");
-    await drag(page, page.locator('[data-key="card-1"] [data-handle]'), { x: card.x + card.width / 2, y: card.y + card.height - 3 });
+    await drag(page, page.locator('[data-key="card-1"] [data-handle]'), { x: card.x + card.width / 2, y: card.y + card.height * 1.5 });
     await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->board-column:doing");
     expect(await keysOf(page.locator('[data-zone="todo"]'))).toEqual(["card-2"]);
     expect(await keysOf(doing)).toEqual(["card-3", "card-1"]);
@@ -669,7 +669,7 @@ test.describe("dnd cross-surface virtual kanban", () => {
     const doing = page.locator('[data-zone="doing"]');
     const target = await doing.locator('[data-key="card-3"]').boundingBox();
     if (target === null) throw new Error("card-3 has no box");
-    await drag(page, page.locator('[data-key="card-v-0"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + target.height - 3 });
+    await drag(page, page.locator('[data-key="card-v-0"] [data-handle]'), { x: target.x + target.width / 2, y: target.y + target.height * 1.5 });
 
     await expect(page.locator("output[data-drop-result]")).toHaveText("board-card->board-column:doing");
     expect(await keysOf(doing)).toEqual(["card-3", "card-v-0"]);
@@ -935,7 +935,7 @@ test.describe("dnd grouped collection rows", () => {
 
   test("carries selected rows across source groups into one target group", async ({ page }) => {
     const target = await centerOf(page.locator('[data-key="task-5"]'));
-    await drag(page, page.locator('[data-key="task-2"] [data-handle]'), { x: target.x, y: target.y + 10 });
+    await drag(page, page.locator('[data-key="task-2"] [data-handle]'), { x: target.x, y: target.y + 40 });
     await expect(stateText(page)).toHaveText("todo:task-1|doing:task-4|done:task-5,task-2,task-3");
     await expectSettled(page, page.locator(".e2e-collection-groups"));
   });
