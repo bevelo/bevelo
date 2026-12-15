@@ -36,6 +36,7 @@ export class StrictSortableBoardElement extends elementBase() {
       "activation-delay-ms",
       "hysteresis",
       "container-flow",
+      "drop-outside",
     ];
   }
 
@@ -137,6 +138,11 @@ export class StrictSortableBoardElement extends elementBase() {
     return value === "horizontal" || value === "vertical" ? value : undefined;
   }
 
+  private dropOutsideOption(): "cancel" | "nearest" | undefined {
+    const value = this.getAttribute("drop-outside");
+    return value === "cancel" || value === "nearest" ? value : undefined;
+  }
+
   private numberAttribute(name: string, fallback: number): number {
     const raw = this.getAttribute(name);
     if (raw === null) return fallback;
@@ -181,6 +187,7 @@ export class StrictSortableBoardElement extends elementBase() {
       ...(this.getAttribute("hysteresis") === null ? {} : { hysteresis: this.numberAttribute("hysteresis", 8) }),
       ...(this.controlledPreview === undefined ? {} : { preview: this.controlledPreview }),
       ...(this.containerFlowOption() === undefined ? {} : { containerFlow: this.containerFlowOption() }),
+      ...(this.dropOutsideOption() === undefined ? {} : { dropOutside: this.dropOutsideOption() }),
       handleOnly: this.handleOnly,
       dragOverlay: this.getAttribute("drag-overlay") !== "false",
       disabled: this.disabled,

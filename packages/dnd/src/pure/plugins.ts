@@ -5,8 +5,8 @@
 // @experimental — may change in any minor release.
 
 import type { Point } from "@bevelo/runtime/geometry";
-import { expandRect, rectContains } from "@bevelo/runtime/geometry";
-import { areaOf, chooseZone, insideBy } from "./zone-collision";
+import { rectContains } from "@bevelo/runtime/geometry";
+import { areaOf, chooseZone, holdsZone, insideBy } from "./zone-collision";
 import { locate, placementOf, slotDelta, subtreeOf, zero, zoneById } from "./layout";
 import type {
   Carry,
@@ -67,7 +67,7 @@ export function boardZones(options: BoardZonesOptions = {}): DragPlugin {
         (zone) => zone !== prior && rectContains(zone.frame, point) && areaOf(zone) < areaOf(prior),
       );
       const penetrates = under !== undefined && insideBy(under, point, hysteresis);
-      if (!smallerContains && !penetrates && rectContains(expandRect(prior.frame, hysteresis), point)) return prior;
+      if (!smallerContains && !penetrates && holdsZone(prior, point, hysteresis, source)) return prior;
       return under;
     },
     across: (layout, zone, by) => layout.zones[layout.zones.indexOf(zone) + by],

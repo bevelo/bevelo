@@ -57,6 +57,8 @@ export interface SortableEngineSettings {
   readonly hysteresis?: number | undefined;
   /** Keyboard steps past a zone edge continue into the adjacent zone. */
   readonly mainAxisSequence?: boolean | undefined;
+  /** What a release outside every zone of a board does. Default "cancel". */
+  readonly dropOutside?: "cancel" | "nearest" | undefined;
 }
 
 export interface SortableEngineHost {
@@ -111,10 +113,34 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
   const zones = new Map<string, ZoneEntry>();
   const rows = new Map<string, Registered>();
   let previous: DragState<"move"> = { phase: "idle" };
+  let roomy: { el: HTMLElement; inline: string } | null = null;
+  /** Makes the list a row from elsewhere hovers one row taller, so its own rows stay inside it. */
+  const makeRoom = (state: DragState<"move">): void => {
+    let target: HTMLElement | null = null;
+    let height = 0;
+    if (state.phase === "dragging" && settings.board && state.target?.zoneId !== state.source.zoneId) {
+      target = zones.get(state.target?.zoneId ?? "")?.el ?? null;
+      height = state.source.size.height;
+    }
+    if (roomy?.el === target || (roomy === null && target === null)) return;
+    if (roomy !== null) roomy.el.style.paddingBottom = roomy.inline;
+    roomy = null;
+    if (target === null) return;
+    const { paddingBottom, rowGap } = getComputedStyle(target);
+    roomy = { el: target, inline: target.style.paddingBottom };
+    target.style.paddingBottom = `${(parseFloat(paddingBottom) || 0) + (parseFloat(rowGap) || 0) + height}px`;
+  };
 
   const pluginsOf = (current: SortableEngineSettings, virtual: boolean): DndPlugins => {
     const list: DndPlugins[number][] = [];
-    if (current.board) list.push(boardZones(current.mainAxisSequence === true ? { mainAxisOverflow: "sequence" } : undefined));
+    if (current.board) {
+      list.push(
+        boardZones({
+          outside: current.dropOutside === "nearest" ? "nearest" : "none",
+          mainAxisOverflow: current.mainAxisSequence === true ? "sequence" : "clamp",
+        }),
+      );
+    }
     if (virtual) list.push(virtualZones());
     if (current.plugins !== undefined) list.push(...current.plugins);
     if (current.selected !== undefined) list.push(selection(current.selected));
@@ -164,6 +190,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
     const next = dnd.state.get();
     const before = previous;
     previous = next;
+    makeRoom(next);
     const message = announcement(before, next, messages, (key) => settings.itemLabel?.(key) ?? key);
     host.change(next, message);
     const live = message === undefined ? undefined : host.announcer();
@@ -244,6 +271,7 @@ export function createSortableEngine(host: SortableEngineHost): SortableEngine {
       host.root.removeEventListener("pointerdown", fresh, true);
       host.root.removeEventListener("keydown", fresh, true);
       unsubscribe();
+      if (roomy !== null) roomy.el.style.paddingBottom = roomy.inline;
       dnd.dispose();
       for (const entry of zones.values()) entry.detach?.();
       zones.clear();

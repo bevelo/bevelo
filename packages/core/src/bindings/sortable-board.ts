@@ -174,6 +174,7 @@ export function bindSortableBoard(root: HTMLElement, ctx: SortableBoardBindingCo
       itemDisabled: options.disabledIds === undefined ? undefined : (id) => options.disabledIds?.includes(id) === true,
       hysteresis: options.hysteresis,
       mainAxisSequence: options.containerFlow === "vertical",
+      dropOutside: options.dropOutside,
       selected: options.multiSelect === true ? () => ctx.options().selectedIds ?? [] : undefined,
       preview: (options.preview as PreviewStrategy | undefined) ?? (options.dragOverlay === false ? inPlacePreview : clonePreview),
       settle: still ? undefined : motion ?? (duration > 0 ? animateSettle({ duration }) : undefined),

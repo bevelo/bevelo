@@ -72,7 +72,7 @@ function drag(row: HTMLElement, dx: number, dy: number): { x: number; y: number 
 describe("useDnd on Svelte", () => {
   it("reorders a list by pointer and settles once the app commits", () => {
     const { drops, order, row, zone } = board({ list: ["a", "b", "c"] });
-    const end = drag(row("a"), 0, 38);
+    const end = drag(row("a"), 0, 20);
     expect(row("a").getAttribute("data-lifted")).toBe("true");
     expect(row("a").getAttribute("aria-pressed")).toBe("true");
     expect(zone("list").getAttribute("data-over")).toBe("true");

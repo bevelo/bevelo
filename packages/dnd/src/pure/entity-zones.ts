@@ -4,10 +4,10 @@
 // @experimental — may change in any minor release.
 
 import type { Point } from "@bevelo/runtime/geometry";
-import { expandRect, rectContains } from "@bevelo/runtime/geometry";
+import { rectContains } from "@bevelo/runtime/geometry";
 import { zoneById } from "./layout";
 import type { DragLayout, DragPlugin, DragSource, EntityIdentity, Zone } from "./state";
-import { areaOf, distanceToFrame, insideBy } from "./zone-collision";
+import { areaOf, distanceToFrame, holdsZone, insideBy } from "./zone-collision";
 
 /** Ranks a target zone for the active source. Lower wins; null makes the zone ineligible. */
 export type EntityZoneRank = (source: DragSource | undefined, target: EntityIdentity | undefined, zone: Zone) => number | null;
@@ -92,7 +92,7 @@ export function entityZones(options: EntityZonesOptions): DragPlugin {
         return rank !== null && rank <= priorRank;
       });
       const penetrates = underRank !== null && underRank <= priorRank && under !== undefined && insideBy(under, point, hysteresis);
-      if (!better && !smallerContains && !penetrates && rectContains(expandRect(prior.frame, hysteresis), point)) return prior;
+      if (!better && !smallerContains && !penetrates && holdsZone(prior, point, hysteresis, source)) return prior;
       return under;
     },
     across(layout, zone, by, source) {

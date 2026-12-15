@@ -12,7 +12,9 @@ import {
   zoneFlags,
 } from "../src/pure/state";
 import { boardZones, carrySelection, operations } from "../src/pure/plugins";
+import { entityZones } from "../src/pure/entity-zones";
 import type { DragConfig, DragInput, DragLayout, DragState, Operation } from "../src/pure/state";
+import { trackFromRects } from "@bevelo/runtime/geometry";
 import { ROW, layoutOf, listZone, rowCentre, treeZone } from "./drag-fixtures";
 
 const list = layoutOf(listZone("list", ["A", "B", "C", "D"]));
@@ -112,11 +114,14 @@ describe("pointer hits", () => {
   const reduce = dragReducer(config);
   const lifted = reduce(idle, startOn(list, "B", rowCentre(1)));
 
-  it("needs the hysteresis distance past a midpoint before the gap changes", () => {
-    // C spans 40..60 with its midpoint at 50; the default hysteresis is 8 px.
-    const near = dragging(reduce(lifted, move(50, 55)));
+  it("swaps a neighbour once the preview's leading edge passes its midpoint, plus hysteresis", () => {
+    // C spans 40..60 with its midpoint at 50; B's preview leading edge rides 10 px below its
+    // centre, so the raw swap point is a centre of 40 and the hysteresis margin pushes it past 48.
+    const before = dragging(reduce(lifted, move(50, 39)));
+    expect(before.hit?.gap).toBe(1);
+    const near = dragging(reduce(before, move(50, 45)));
     expect(near.hit?.gap).toBe(1);
-    const past = dragging(reduce(near, move(50, 59)));
+    const past = dragging(reduce(near, move(50, 49)));
     expect(past.hit?.gap).toBe(2);
     expect(resultOf(past)).toMatchObject({ to: { parentId: "list", before: "D" }, from: [{ before: "C" }] });
   });
@@ -149,6 +154,47 @@ describe("pointer hits", () => {
     const centred = layoutOf(listZone("list", ["A", "B", "C", "D"]));
     const control = dragging(reduce(reduce(idle, startOn(centred, "B", { x: 50, y: 21 })), move(50, 50)));
     expect(control.hit?.gap).toBe(2);
+  });
+
+  it("makes the only row of an entered list give way wherever the drag was grabbed", () => {
+    const stacked = layoutOf(
+      { ...listZone("up", ["X"]), frame: { x: 0, y: 0, width: 100, height: 20 } },
+      { ...listZone("down", ["D"]), frame: { x: 0, y: 40, width: 100, height: 20 }, origin: { x: 0, y: 40 } },
+    );
+    const reduce = dragReducer<"move">({ hysteresis: 2, plugins: [boardZones()] });
+    for (const grab of [2, 10, 18]) {
+      let state = reduce(idle, startOn(stacked, "D", { x: 50, y: 40 + grab }));
+      for (let top = 39; top >= 1; top -= 1) state = reduce(state, move(50, top + grab));
+      expect(dragging(state).hit).toMatchObject({ zoneId: "up", gap: 0 });
+    }
+  });
+
+  it("reaches the end of a list with no room below its rows, wherever the drag was grabbed", () => {
+    const tight = { ...listZone("tight", ["X", "Y"], 200), frame: { x: 200, y: 0, width: 100, height: 40 } };
+    const layout = layoutOf(listZone("from", ["A", "B"]), tight);
+    const byEntity = entityZones({ rank: () => 0 });
+    for (const plugin of [boardZones(), byEntity]) {
+      const reduce = dragReducer<"move">({ plugins: [plugin] });
+      for (const grab of [2, 10, 18]) {
+        let state = reduce(idle, startOn(layout, "A", { x: 50, y: grab }));
+        for (let top = 0; top <= 40; top += 1) state = reduce(state, move(250, top + grab));
+        expect(dragging(state).hit).toMatchObject({ zoneId: "tight", gap: 2 });
+        expect(dragging(reduce(state, move(250, 40 + 20 + 9 + grab))).hit).toBeNull();
+      }
+    }
+  });
+
+  it("keeps the source list's spacing in a list of one row", () => {
+    const spaced = (keys: readonly string[]) =>
+      trackFromRects(keys, (key) => ({ x: 0, y: keys.indexOf(key) * 24, width: 100, height: 20 }), "y", 1);
+    const layout = layoutOf(
+      { ...listZone("one", ["X"]), track: spaced(["X"]) },
+      { ...listZone("many", ["A", "B"], 200), track: spaced(["A", "B"]) },
+    );
+    const reduce = dragReducer<"move">({ plugins: [boardZones()] });
+    const lifted = reduce(idle, startOn(layout, "A", { x: 250, y: 10 }));
+    expect(shiftOf(reduce(lifted, move(50, 10)), "X")).toEqual({ x: 0, y: 24 });
+    expect(placeholderOf(reduce(lifted, move(50, 40)))).toMatchObject({ index: 1, start: 24 });
   });
 
   it("hits nothing outside every zone, so the drop cancels", () => {
@@ -267,6 +313,27 @@ describe("derived preview", () => {
     expect(shiftOf(beforeD, "D")).toEqual({ x: 0, y: 0 });
     expect(shiftOf(beforeD, "B")).toEqual({ x: 0, y: 0 });
     expect(placeholderOf(beforeD)).toEqual({ zoneId: "list", index: 2, depth: 0, start: 2 * ROW, size: ROW });
+  });
+
+  it("counts the spacing between rows in the close, the open and the placeholder", () => {
+    // Rows of 20 px with 4 px of spacing between neighbours: A 0..20, B 24..44, C 48..68, D 72..92.
+    const gapped = layoutOf({
+      ...listZone("list", ["A", "B", "C", "D"]),
+      track: trackFromRects(
+        ["A", "B", "C", "D"],
+        (key) => ({ x: 0, y: "ABCD".indexOf(key) * 24, width: 100, height: 20 }),
+        "y",
+        1,
+      ),
+    });
+    const reduce = dragReducer<"move">({});
+    const lifted = reduce(idle, startOn(gapped, "B", { x: 50, y: 34 }));
+    const over = dragging(reduce(lifted, move(50, 60)));
+    expect(over.hit?.gap).toBe(2);
+    // C closes into B's pitch and the gap opens where C sat, so D never moves.
+    expect(shiftOf(over, "C")).toEqual({ x: 0, y: -24 });
+    expect(shiftOf(over, "D")).toEqual({ x: 0, y: 0 });
+    expect(placeholderOf(over)?.start).toBe(48);
   });
 
   it("a copy keeps the origin and only opens the gap", () => {

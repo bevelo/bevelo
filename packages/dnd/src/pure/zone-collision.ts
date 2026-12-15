@@ -1,8 +1,9 @@
 // Shared frame geometry for multi-zone collision plugins.
 
 import type { Point } from "@bevelo/runtime/geometry";
-import { rectContains } from "@bevelo/runtime/geometry";
-import type { DragLayout, Zone } from "./state";
+import { expandRect, rectContains } from "@bevelo/runtime/geometry";
+import { sizeAlong } from "./layout";
+import type { DragLayout, DragSource, Zone } from "./state";
 
 export const areaOf = (zone: Zone): number => Math.abs(zone.frame.width * zone.frame.height);
 
@@ -17,14 +18,7 @@ export function distanceToFrame(zone: Zone, point: Point): number {
   return Math.hypot(x, y);
 }
 
-export function insideBy(zone: Zone, point: Point, by: number): boolean {
-  const { frame } = zone;
-  const left = frame.x + Math.min(0, frame.width) + by;
-  const right = frame.x + Math.max(0, frame.width) - by;
-  const top = frame.y + Math.min(0, frame.height) + by;
-  const bottom = frame.y + Math.max(0, frame.height) - by;
-  return point.x >= left && point.x <= right && point.y >= top && point.y <= bottom;
-}
+export const insideBy = (zone: Zone, point: Point, by: number): boolean => rectContains(expandRect(zone.frame, -by), point);
 
 export function chooseZone(
   layout: DragLayout,
@@ -56,4 +50,14 @@ export function chooseZone(
     }
   }
   return containing ?? nearest;
+}
+
+/**
+ * Whether `point` still holds the zone the drag is over: its frame with a `hysteresis` margin,
+ * and past the end of a list the room its rows take once the gap for a row from elsewhere opens.
+ */
+export function holdsZone(zone: Zone, point: Point, hysteresis: number, source: DragSource | undefined): boolean {
+  const rect = expandRect(zone.frame, hysteresis);
+  const room = zone.kind === "list" && source && source.zoneId !== zone.id ? sizeAlong(source.size, zone.axis) : 0;
+  return rectContains(zone.axis === "y" ? { ...rect, height: rect.height + room } : { ...rect, width: rect.width + room }, point);
 }

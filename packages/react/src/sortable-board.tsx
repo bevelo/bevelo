@@ -43,6 +43,7 @@ const OPTION_NAMES = /* @__PURE__ */ new Set([
   "hitPoint",
   "preview",
   "containerFlow",
+  "dropOutside",
   "activationDistance",
   "settleDurationMs",
   "patienceMs",

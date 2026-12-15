@@ -73,7 +73,7 @@ The `item` snippet replaces a row's content without exposing the drag primitive.
 
 ## Boards
 
-`StrictSortableBoard` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. Use `hitPoint="pointer"` for compact stacked rows so insertion after the final row stays reachable. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit; `onBoardCommit` adds the ids that moved.
+`StrictSortableBoard` moves rows between containers. Set `containerFlow="vertical"` when containers are grouped sections stacked vertically: idle arrow focus reads all groups as one top-to-bottom sequence, and a keyboard drag can cross a group edge. A release outside every container puts the row back; set `dropOutside="nearest"` to drop it in the nearest container instead. Use `hitPoint="pointer"` for compact stacked rows so insertion after the final row stays reachable. Write the board as markup in `children`: a container is marked `data-container-id`, a row `data-id`, a handle `data-part="handle"`, and an empty container's placeholder `data-empty-for`. The component writes each part's ARIA and state attributes onto that markup; `containers` is bindable and `onBoardChange` reports each commit; `onBoardCommit` adds the ids that moved.
 
 ```svelte
 <StrictSortableBoard bind:containers label="Board">
