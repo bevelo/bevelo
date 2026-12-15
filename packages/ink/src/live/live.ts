@@ -69,9 +69,9 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   let animating = false;
   let targetDisposed = false;
   let lastContact: InkInput | undefined;
-  let timeOrigin: number | undefined;
+  let clockOrigin: number | undefined;
   const ingest = (input: InkInput): void => {
-    timeOrigin ??= input.time;
+    clockOrigin ??= clock();
     if ((input.pressure ?? 0) > 0) lastContact = input;
     builder.add(input);
   };
@@ -138,11 +138,11 @@ export function createLiveStroke(options: InkLiveStrokeOptions): InkLiveStroke {
   const clock = (): number => typeof performance === "undefined" ? Date.now() : performance.now();
   const animationState = (samples: readonly InkSample[]) => {
     const animation = brush.animation;
-    if (animation === undefined || timeOrigin === undefined) {
+    if (animation === undefined || clockOrigin === undefined) {
       return { settledEnd: samples.length, animate: (sample: InkSample) => sample, active: () => false };
     }
     const duration = Math.max(1e-6, animation.duration * 1000);
-    const now = clock() - timeOrigin;
+    const now = clock() - clockOrigin;
     let settledEnd = samples.length;
     while (settledEnd > 0 && samples[settledEnd - 1]!.time > now - duration) settledEnd -= 1;
     const animate = (sample: InkSample) => {
