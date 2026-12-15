@@ -29,6 +29,7 @@ import {
   zoneById,
 } from "./layout";
 import { rowsFor, rowsOf } from "./rows";
+import type { Rows } from "./rows";
 import { listGapTarget, slotHit } from "./target";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
@@ -455,7 +456,8 @@ function begin<Op extends Operation>(
   const carriedSet = new Set(carried);
   const { zone, index } = home;
   const topLeft = slotPosition(zone, index);
-  const lane = crossSpan(zone)[1] / lanesOf(zone);
+  const rect = zone.track.rectOf?.(index);
+  const lane = rect === undefined ? crossSpan(zone)[1] / lanesOf(zone) : sizeAlong(rect, zone.axis === "x" ? "y" : "x");
   const main = zone.track.sizeOf(index);
   const depth = zone.kind === "tree" ? zone.depthOf(primary) : 0;
   const source: DragSource = {
@@ -584,7 +586,9 @@ function keyboardPointer<Op extends Operation>(config: DragConfig<Op>, state: Dr
     main = zone.track.startOf(target.index);
   }
   const { axis, origin } = zone;
-  return along(axis, mainOf(origin, axis) + main + mainOf(source.grab, axis), crossOf(origin, axis) + crossOf(source.grab, axis) + crossShift);
+  const slot = Math.max(0, Math.min(target.index, zone.track.count - 1));
+  const cross = zone.track.count === 0 ? crossOf(origin, axis) : crossOf(slotPosition(zone, slot), axis);
+  return along(axis, mainOf(origin, axis) + main + mainOf(source.grab, axis), cross + crossOf(source.grab, axis) + crossShift);
 }
 
 /** Applies a hit and depth intent: the gap there, then the operation and the chosen target. */
@@ -628,6 +632,26 @@ function resolve<Op extends Operation>(
   return unless(state, { ...state, hit, depth, operation: operation as Op | null, target: keep(state.target, chosen) });
 }
 
+/**
+ * The gap a pointer drag makes in its own one-lane list: a neighbour gives way once the
+ * preview's leading edge passes its midpoint, so half a row of travel swaps two equal rows.
+ */
+function ownListGap(track: ItemTrack, rows: Rows, home: number, centre: number, half: number): number {
+  const ahead = slotHit(track, rows, centre + half, 0, false).gap;
+  if (ahead > home) return ahead;
+  return Math.min(home, slotHit(track, rows, centre - half, 0, false).gap);
+}
+
+/**
+ * The gap in a one-lane list the drag entered from elsewhere: the slot under the point, so the
+ * space opens where the preview is. Past the last row's midpoint is the end.
+ */
+function enteredListGap(track: ItemTrack, rows: Rows, main: number): number {
+  const { gap, item } = slotHit(track, rows, main, 0);
+  if (item === null || item.index === track.count - 1 || rows.hasCarried(item.index)) return gap;
+  return main >= track.startOf(item.index + 1) ? rows.rankOf(item.index + 1) : rows.rankOf(item.index);
+}
+
 function hitTestRaw(
   layout: DragLayout,
   point: Point,
@@ -648,13 +672,21 @@ function hitTestRaw(
   const cross = crossOf(projection, axis) - crossStart;
   const invSpan = span > 0 ? 1 / span : 0;
   const raw = slotHit(track, rows, main, cross * invSpan);
-  let gap = raw.gap;
+  const own = zone.kind === "list" && track.lanes === 1 && source !== undefined && source.zoneId === zone.id && track.indexOf(source.primary) >= 0;
+  const home = own ? rows.rankOf(track.indexOf(source.primary)) : 0;
+  const half = own ? sizeAlong(source.size, axis) / 2 : 0;
+  const centre = mainOf(point, axis) - mainOf(zone.origin, axis);
+  const entered = !own && zone.kind === "list" && track.lanes === 1 && source !== undefined && source.zoneId !== zone.id;
+  const gapAt = (byMain: number, byCross: number): number =>
+    own
+      ? ownListGap(track, rows, home, centre + byMain, half)
+      : entered
+        ? enteredListGap(track, rows, main + byMain)
+        : slotHit(track, rows, main + byMain, (cross + byCross) * invSpan, false).gap;
+  let gap = own || entered ? gapAt(0, 0) : raw.gap;
   if (previous?.zoneId === zone.id && previous.gap !== gap && hysteresis > 0) {
-    const g0 = slotHit(track, rows, main - hysteresis, cross * invSpan, false).gap;
-    const g1 = slotHit(track, rows, main + hysteresis, cross * invSpan, false).gap;
-    const g2 = slotHit(track, rows, main, (cross - hysteresis) * invSpan, false).gap;
-    const g3 = slotHit(track, rows, main, (cross + hysteresis) * invSpan, false).gap;
-    if (previous.gap >= Math.min(g0, g1, g2, g3) && previous.gap <= Math.max(g0, g1, g2, g3)) gap = previous.gap;
+    const near = [gapAt(-hysteresis, 0), gapAt(hysteresis, 0), gapAt(0, -hysteresis), gapAt(0, hysteresis)];
+    if (previous.gap >= Math.min(...near) && previous.gap <= Math.max(...near)) gap = previous.gap;
   }
   return keep(previous, { zoneId: zone.id, gap, item: raw.item });
 }
@@ -715,6 +747,14 @@ export function resultOf<Op extends Operation>(state: DragState<Op>): DropResult
       } as DropResult<Op>);
 }
 
+function spacingAfter(track: ItemTrack, slot: number): number {
+  const at = slot + 1 < track.count ? slot : slot - 1;
+  return at < 0 ? 0 : Math.max(0, track.startOf(at + 1) - track.startOf(at) - track.sizeOf(at));
+}
+
+/** The room a slot takes in a one-lane track: its size and the space to its neighbour. */
+const pitchOf = (track: ItemTrack, slot: number): number => track.sizeOf(slot) + spacingAfter(track, slot);
+
 /**
  * Translate for `key` now. Siblings at or after the gap open by the source size; a move
  * closes the carried slots. An item target paints its own shift. Zero outside dragging.
@@ -740,11 +780,12 @@ export function shiftOf(state: DragState, key: string): Point {
     const visual = (closes ? rank : index) + (opens ? 1 : 0);
     return visual === index || visual >= track.count ? zero : slotDelta(zone, index, zone, visual);
   }
-  let shift = opens ? sizeAlong(source.size, axis) : 0;
+  const primary = track.indexOf(source.primary);
+  let shift = opens ? sizeAlong(source.size, axis) + spacingAfter(track, primary < 0 ? 0 : primary) : 0;
   if (closes) {
     for (let i = 0; i < rows.carried.length; i += 1) {
       const slot = rows.carried[i]!;
-      if (slot < index) shift -= track.sizeOf(slot);
+      if (slot < index) shift -= pitchOf(track, slot);
       else break;
     }
   }
@@ -777,8 +818,8 @@ export function placeholderOf(state: DragState): Placeholder | null {
     const visual = closes ? target.index : at;
     start = visual < count ? track.startOf(visual) : track.total;
   } else {
-    start = at < count ? track.startOf(at) : count > 0 ? track.startOf(count - 1) + track.sizeOf(count - 1) : 0;
-    if (closes) for (const slot of rows.carried) if (slot < at) start -= track.sizeOf(slot);
+    start = at < count ? track.startOf(at) : count > 0 ? track.startOf(count - 1) + pitchOf(track, count - 1) : 0;
+    if (closes) for (const slot of rows.carried) if (slot < at) start -= pitchOf(track, slot);
   }
   return { zoneId: zone.id, index: target.index, depth: target.depth, start, size: sizeAlong(source.size, zone.axis) };
 }
