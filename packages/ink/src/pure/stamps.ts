@@ -138,7 +138,7 @@ function layerWalker(layer: InkStampLayer, seed: number, state: WalkState, layer
     // A nonzero host-selected nib angle remains an explicit override.
     const azimuth = sample.azimuth ?? (nibAngle === 0 ? angle : nibAngle);
     const userRotation = azimuth;
-    const rotation = layer.spin === "user" ? userRotation : layer.spin === "fixed" ? layer.angle ?? 0 : layer.spin === "random" ? hash01(seed, n, 3) * TAU : layer.spin === "travelRandom" ? angle + (hash01(seed, n, 4) - 0.5) * 0.1 : layer.spin === "travelPerpendicular" ? angle + Math.PI / 2 : angle;
+    const rotation = layer.spin === "user" ? userRotation : layer.spin === "fixed" ? layer.angle ?? 0 : layer.spin === "random" ? hash01(seed, n, 3) * TAU : layer.spin === "travelRandom" ? angle + (layer.angle ?? 0) + (hash01(seed, n, 4) - 0.5) * 0.1 : layer.spin === "travelPerpendicular" ? angle + Math.PI / 2 : angle;
     const variants = Math.max(1, layer.variants ?? STAMP_VARIANTS);
     const aspect = sample.aspectRatio ?? 1;
     const edgeRandom = Math.min(1, hash01(seed, n, 9) * 0.5);
