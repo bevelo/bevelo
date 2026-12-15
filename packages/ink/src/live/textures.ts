@@ -326,12 +326,19 @@ export function paperKey(grain: InkGrain | undefined): string {
 
 
 function quantileAnchors(values: Float32Array, count: number): number[] {
-  const sorted = values.slice().sort();
+  const bins = 4096;
+  let min = Infinity, max = -Infinity;
+  for (const value of values) { min = Math.min(min, value); max = Math.max(max, value); }
+  if (!(max > min)) return Array.from({ length: count }, () => min);
+  const histogram = new Uint32Array(bins);
+  const scale = (bins - 1) / (max - min);
+  for (const value of values) histogram[Math.min(bins - 1, Math.floor((value - min) * scale))]!++;
   return Array.from({ length: count }, (_, index) => {
-    const position = index * (sorted.length - 1) / Math.max(1, count - 1);
-    const low = Math.floor(position), high = Math.min(sorted.length - 1, low + 1);
-    const fraction = position - low;
-    return sorted[low]! * (1 - fraction) + sorted[high]! * fraction;
+    const target = index * (values.length - 1) / Math.max(1, count - 1);
+    let seen = 0, bin = 0;
+    while (bin < bins - 1 && seen + histogram[bin]! <= target) { seen += histogram[bin]!; bin += 1; }
+    const within = histogram[bin]! <= 1 ? 0 : (target - seen) / histogram[bin]!;
+    return min + (bin + Math.min(1, Math.max(0, within))) / scale;
   });
 }
 
