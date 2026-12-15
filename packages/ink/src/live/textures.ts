@@ -129,10 +129,16 @@ const DAB_SIZE: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax:
 const DAB_VARIANTS: Readonly<Record<InkStampTexture, number>> = { graphite: 16, wax: 1, wash: 1, washCore: 1, felt: STAMP_VARIANTS, reed: 6, penRibbon: 5, pencilRibbon: 6, crayonRibbon: 6, basicRibbon: 1, basicRoundedRibbon: 3, basicSquareRibbon: 3, chalkRibbon: 8, dryRibbon: 1, featheredRibbon: 1 };
 
 
-// Piecewise tone anchors measured from the reference particle distribution; they shape the
-// generated noise without embedding that texture.
-const WAX_INPUT = [0, 0, 0, 0, 0, 0.01569, 0.03137, 0.0549, 0.10588, 0.17255, 0.24314, 0.31373, 0.36863, 0.42353, 0.48627, 0.56863, 0.91765] as const;
+// Marginal luminance quantiles measured from the reference wax particle. The spatial field is
+// generated procedurally, then rank-mapped onto these quantiles without embedding that texture.
 const WAX_OUTPUT = [0, 0, 0, 0, 0, 0, 0, 0, 0.003922, 0.03922, 0.1412, 0.2706, 0.3961, 0.5176, 0.6314, 0.7294, 0.9529] as const;
+
+function quantileAnchor(quantiles: readonly number[], fraction: number): number {
+  const at = clamp01(fraction) * (quantiles.length - 1);
+  const index = Math.min(quantiles.length - 2, Math.floor(at));
+  const mix = at - index;
+  return quantiles[index]! + (quantiles[index + 1]! - quantiles[index]!) * mix;
+}
 
 function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: number, y: number) => number {
   const seed = 100 + variant * 17 + { graphite: 0, wax: 1000, wash: 2000, washCore: 2500, felt: 3000, reed: 4000, penRibbon: 5000, pencilRibbon: 6000, crayonRibbon: 8000, basicRibbon: 9000, basicRoundedRibbon: 10000, basicSquareRibbon: 11000, chalkRibbon: 12000, dryRibbon: 13000, featheredRibbon: 14000 }[kind];
@@ -151,6 +157,50 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const washPhase7 = hash01(seed, 74, 8) * Math.PI * 2;
   const washPhase11 = hash01(seed, 75, 8) * Math.PI * 2;
   const washLobes = (angle: number) => 1 + 0.08 * Math.cos(angle * 2 + washPhase2) + 0.05 * Math.cos(angle * 3 + washPhase3) + 0.035 * Math.cos(angle * 5 + washPhase5) + 0.025 * Math.cos(angle * 7 + washPhase7) + 0.018 * Math.cos(angle * 11 + washPhase11);
+  let waxField: Float32Array | undefined;
+  if (kind === "wax") {
+    // The reference impression is an irregular cropped patch of wax grain, not a set of explicit
+    // strokes drawn into the stamp. Its horizontal appearance in a stroke comes from repeatedly
+    // overlapping that grain along the travel direction. Build a multiscale field with the
+    // measured correlation lengths and diagonal orientation, force the corners outside its ragged
+    // counting rank transform so its exact tonal histogram matches the extracted reference without
+    // copying or sorting the full bitmap.
+    const count = size * size;
+    const bits = 12;
+    const bins = 1 << bits;
+    const keys = new Uint16Array(count);
+    const counts = new Uint32Array(bins);
+    for (let y = 0; y < size; y += 1) {
+      const v = (y + 0.5) / size - 0.5;
+      for (let x = 0; x < size; x += 1) {
+        const u = (x + 0.5) / size - 0.5;
+        const at = y * size + x;
+        const r = Math.hypot(u, v) * 2;
+        const angle = Math.atan2(v, u);
+        const boundary = 0.98 + (rimAt(angle) - 0.5) * 0.16;
+        const outside = smooth(clamp01((r - boundary + 0.08) / 0.16));
+        const streak = waxStreak[at]!;
+        const grainField = streak * 0.55 + broad[at]! * 0.2 + grain[at]! * 0.17 + fine[at]! * 0.08;
+        const value = grainField - outside * 2;
+        const key = Math.max(0, Math.min(bins - 1, Math.floor((value + 1) * 0.5 * (bins - 1))));
+        keys[at] = key;
+        counts[key] = counts[key]! + 1;
+      }
+    }
+    const offsets = new Uint32Array(bins + 1);
+    for (let index = 0; index < bins; index += 1) offsets[index + 1] = offsets[index]! + counts[index]!;
+    const ordered = new Uint32Array(count);
+    const cursor = new Uint32Array(offsets.slice(0, bins));
+    for (let index = 0; index < count; index += 1) {
+      const key = keys[index]!;
+      ordered[cursor[key]!] = index;
+      cursor[key] = cursor[key]! + 1;
+    }
+    waxField = new Float32Array(count);
+    for (let rank = 0; rank < count; rank += 1) {
+      waxField[ordered[rank]!] = quantileAnchor(WAX_OUTPUT, (rank + 0.5) / count);
+    }
+  }
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;
     const r = Math.hypot(u, v) * 2;
@@ -222,35 +272,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       return clamp01((graphite < 0.54 ? graphite * 0.69 : 0.373 + (graphite - 0.54) * 0.58 / 0.46) * 1.32);
     }
     if (kind === "wax") {
-      // A wax impression is a small angular patch of layered strokes, not a circular cloud.
-      // Uneven stroke-aligned strips define the silhouette itself, so the patch can break the texture edge.
-      const along = u;
-      const across = v;
-      let coverage = 0;
-      for (let strip = 0; strip < 7; strip += 1) {
-        const position = (strip / 6 - 0.5) * 0.62 + (hash01(seed, strip, 33) - 0.5) * 0.06;
-        const width = 0.14 + hash01(seed, strip, 34) * 0.1;
-        const centre = (hash01(seed, strip, 35) - 0.5) * 0.36;
-        const length = 0.78 + hash01(seed, strip, 36) * 0.46;
-        const wobble = (bands((along * 0.62 + strip * 0.19 + 1) % 1, seed + strip * 7) - 0.5) * 0.09;
-        const sideFade = smooth(clamp01((width - Math.abs(across - position - wobble)) / (width * 0.48)));
-        const endFade = smooth(clamp01((length * 0.5 - Math.abs(along - centre)) / 0.055));
-        const centreWeight = 1 - Math.min(1, Math.abs(strip - 3) / 3) * 0.2;
-        const strength = (0.72 + hash01(seed, strip, 37) * 0.28) * centreWeight;
-        coverage = 1 - (1 - coverage) * (1 - sideFade * endFade * strength);
-      }
-      // The reference impression is a cropped patch of broader wax strokes rather than a centred
-      // clump, so pigment can reach and cross the texture boundary. Irregular broad holes supply
-      // most of the dark structure.
-      const broadHole = smooth(clamp01((0.55 - (broad[at]! * 0.55 + fibredCloud[at]! * 0.25 + grain[at]! * 0.2)) / 0.18));
-      const streak = sampleNoiseWrapped(waxStreak, size, (along + 0.8) * size / 1.6, (across + 0.8) * size / 1.6);
-      const microHole = smooth(clamp01((0.36 - (fine[at]! * 0.42 + streak * 0.3 + hash01(seed, at, 8) * 0.28)) / 0.2));
-      const stripGrain = 0.58 + (grain[at]! - 0.5) * 0.14 + (streak - 0.5) * 0.3 + (fine[at]! - 0.5) * 0.12 + hash01(seed, at, 3) * 0.18;
-      const separation = smooth(clamp01((0.25 - (0.5 + 0.5 * Math.cos((across * 4.4 + (broad[at]! - 0.5) * 1.8) * Math.PI * 2))) / 0.12));
-      const boundary = 0.98 + (rimAt(angle) - 0.5) * 0.16;
-      const silhouette = smooth(clamp01((boundary - r) * 20));
-      const wax = coverage * silhouette * clamp01(stripGrain) * (1 - separation * 0.42) * (1 - broadHole * 0.78) * (1 - microHole * 0.72);
-      return anchored(Math.pow(clamp01((wax - 0.1) / 0.85), 1.1) * 0.953, WAX_INPUT, WAX_OUTPUT);
+      return waxField![at]!;
     }
     if (kind === "washCore") {
       // Watercolour's secondary particle is an almost perfectly dense pool: solid through the

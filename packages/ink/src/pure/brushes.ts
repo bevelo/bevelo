@@ -273,10 +273,10 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 3.2,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 2.7,
     paint: {
-      kind: "stamped", texture: "wax", spacing: 0.019,
-      alpha: 0.55, scatter: 0, stretch: 0.83, variants: 1, particleBlend: "add", spin: "travelRandom",
+      kind: "stamped", texture: "wax", spacing: 0.042,
+      alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travel",
       mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 250, movement: 1 },
     },
     dynamics: {
