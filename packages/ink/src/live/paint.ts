@@ -37,6 +37,13 @@ export function prepareCoverage(layer: InkLayer): void {
 
 
 const maskPixels = new WeakMap<InkCanvas, ImageData>();
+const scratchByFactory = new WeakMap<InkCanvasFactory, { readonly canvas: InkCanvas; readonly ctx: InkContext }>();
+
+function nextScratchSide(need: number): number {
+  let side = 64;
+  while (side < need) side *= 2;
+  return side;
+}
 
 function pixelsOf(canvas: InkCanvas): ImageData | undefined {
   const known = maskPixels.get(canvas);
@@ -62,9 +69,9 @@ function sampleMask(image: ImageData, u: number, v: number): number {
   return top + (bottom - top) * ty;
 }
 
-function smooth01(value: number): number {
-  const x = Math.min(1, Math.max(0, value));
-  return x * x * (3 - 2 * x);
+function smoothstep(edge0: number, edge1: number, value: number): number {
+  const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
 }
 
 /**
@@ -124,7 +131,7 @@ export function paintCoverage(
     const blend = layerConfig.particleBlend === "add" ? "lighter" : layerConfig.particleBlend === "max" ? "lighten" : "source-over";
     ctx.globalCompositeOperation = blend;
     const { canvas, size } = dabAtlas(factory, layerConfig.texture);
-    let scratch: { readonly canvas: InkCanvas; readonly ctx: InkContext } | undefined;
+    let scratch = scratchByFactory.get(factory);
     const draw = (target: InkContext, stamp: InkStamp, ox: number, oy: number, alpha = Math.min(1, stamp.alpha)): void => {
       const cos = Math.cos(stamp.rotation) * scale, sin = Math.sin(stamp.rotation) * scale;
       target.setTransform(cos, sin, -sin, cos, (stamp.x - layer.x) * scale - ox, (stamp.y - layer.y) * scale - oy);
@@ -152,8 +159,12 @@ export function paintCoverage(
       const width = Math.min(layer.width - ox, Math.ceil(maxX) + 1 - ox), height = Math.min(layer.height - oy, Math.ceil(maxY) + 1 - oy);
       if (width <= 0 || height <= 0) continue;
       if (scratch === undefined || scratch.canvas.width < width || scratch.canvas.height < height) {
-        const scratchCanvas = factory(Math.max(width, scratch?.canvas.width ?? 0), Math.max(height, scratch?.canvas.height ?? 0));
+        const scratchCanvas = factory(
+          nextScratchSide(Math.max(width, scratch?.canvas.width ?? 0)),
+          nextScratchSide(Math.max(height, scratch?.canvas.height ?? 0)),
+        );
         scratch = { canvas: scratchCanvas, ctx: scratchCanvas.getContext("2d") as InkContext };
+        scratchByFactory.set(factory, scratch);
       }
       const scratchCtx = scratch.ctx;
       scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -180,9 +191,15 @@ export function paintCoverage(
               const worldX = layer.x + (ox + px + 0.5) / scale;
               const maskU = (stamp.x + (worldX - stamp.x) * layerConfig.mask.movement) / maskScale + stamp.maskX;
               const maskV = (stamp.y + (worldY - stamp.y) * layerConfig.mask.movement) / maskScale + stamp.maskY;
-              const masked = 1 + (sampleMask(maskImage, maskU, maskV) - 1) * layerConfig.mask.depth;
+              const maskSample = layerConfig.mask.movement > 0.5
+                ? Math.min(1, Math.max(0, (
+                  sampleMask(maskImage, maskU * 0.56 - maskV * 0.24 + 0.13, maskU * 0.24 + maskV * 0.56 + 0.29) * 0.45 +
+                  sampleMask(maskImage, maskU * 0.71 + maskV * 0.38 + 0.61, -maskU * 0.38 + maskV * 0.71 + 0.17) * 0.55 - 0.16
+                ) / 0.68))
+                : sampleMask(maskImage, maskU, maskV);
+              const masked = 1 + (maskSample - 1) * layerConfig.mask.depth;
               const value = particle * masked;
-              const thresholded = value * smooth01((value - stamp.threshold) * 100);
+              const thresholded = value * smoothstep(0, 1, (value - stamp.threshold) * 100);
               const coverage = Math.round(Math.min(1, thresholded * alpha) * 255);
               data[at] = coverage;
               data[at + 1] = coverage;
@@ -197,6 +214,8 @@ export function paintCoverage(
         // Red is additive coverage and green is max coverage. Canvas2D blends channels
         // independently, so keeping the planes separate makes cross-frame accumulation match a
         // single full replay before the channels are combined into alpha.
+        scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+        scratchCtx.globalAlpha = 1;
         scratchCtx.globalCompositeOperation = "multiply";
         scratchCtx.fillStyle = layerConfig.particleBlend === "max" ? "#0f0" : "#f00";
         scratchCtx.fillRect(0, 0, width, height);

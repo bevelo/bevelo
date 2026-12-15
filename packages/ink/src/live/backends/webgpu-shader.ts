@@ -74,7 +74,13 @@ fn aspectU(u: f32, aspect: f32) -> f32 {
   let particleUv = vec2f((tileU + in.variant) / view.variants, in.uv.y);
   let particle = textureSample(atlas, atlasSampler, particleUv).a;
   let maskUv = (in.center + (in.world - in.center) * view.mask.z) / max(view.mask.y, 1e-5) + in.maskOffset;
-  let mask = mix(1.0, textureSample(particleMask, maskSampler, maskUv).a, view.mask.x);
+  let uvA = vec2f(maskUv.x * 0.56 - maskUv.y * 0.24, maskUv.x * 0.24 + maskUv.y * 0.56) + vec2f(0.13, 0.29);
+  let uvB = vec2f(maskUv.x * 0.71 + maskUv.y * 0.38, -maskUv.x * 0.38 + maskUv.y * 0.71) + vec2f(0.61, 0.17);
+  let m1 = textureSample(particleMask, maskSampler, maskUv).a;
+  let ma = textureSample(particleMask, maskSampler, uvA).a;
+  let mb = textureSample(particleMask, maskSampler, uvB).a;
+  let antiTiled = clamp((ma * 0.45 + mb * 0.55 - 0.16) / 0.68, 0.0, 1.0);
+  let mask = mix(1.0, select(m1, antiTiled, view.mask.z > 0.5), view.mask.x);
   let value = particle * mask;
   let x = clamp((value - in.threshold) * 100.0, 0.0, 1.0);
   let thresholded = value * (x * x * (3.0 - 2.0 * x));
@@ -136,9 +142,10 @@ fn nibFrame(p: vec2f) -> vec2f {
 
 @fragment fn finishFragment(@builtin(position) position: vec4f) -> @location(0) vec4f {
   let world = view.origin + position.xy / view.scale;
-  let grain = textureSample(paper, paperSampler, world / view.grain).a;
+  let uv1 = world / view.grain;
   let coverageTexel = textureLoad(coverage, vec2i(position.xy), 0);
   let covered = max(coverageTexel.a, coverageTexel.r);
+  let grain = textureSample(paper, paperSampler, uv1).a;
   let a = covered * mix(1.0, grain, view.useGrain) * view.color.a;
   return vec4f(view.color.rgb * a, a);
 }

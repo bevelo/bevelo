@@ -88,6 +88,19 @@ describe("stroke builder", () => {
     expect(light.edgeWidth ?? 0).toBe(0);
   });
 
+  it("keeps stylus watercolor opacity on force alone while touch watercolor responds to velocity", () => {
+    expect(INK_BRUSHES.watercolor.widthScale).toBe(2);
+    const stylusLow = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20, 0.25).map((i) => ({ ...i, kind: "stylus" as const, tilt: Math.PI / 4 })), INK_BRUSHES.watercolor, 40);
+    const stylusHigh = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20, 1).map((i) => ({ ...i, kind: "stylus" as const, tilt: Math.PI / 4 })), INK_BRUSHES.watercolor, 40);
+    const slowTouch = buildSamples(line({ x: 0, y: 0 }, { x: 60, y: 0 }, 20).map((i, idx) => ({ ...i, time: idx * 25, kind: "touch" as const })), INK_BRUSHES.watercolor, 40);
+    const fastTouch = buildSamples(line({ x: 0, y: 0 }, { x: 60, y: 0 }, 20).map((i, idx) => ({ ...i, time: idx * 2, kind: "touch" as const })), INK_BRUSHES.watercolor, 40);
+    const mid = <T>(xs: readonly T[]) => xs[Math.floor(xs.length / 2)]!;
+    expect(mid(stylusLow).alpha).toBeGreaterThan(0);
+    expect(mid(stylusHigh).alpha).toBeLessThanOrEqual(0.25);
+    expect(mid(stylusHigh).alpha).toBeGreaterThan(mid(stylusLow).alpha);
+    expect(mid(slowTouch).alpha).toBeGreaterThan(mid(fastTouch).alpha);
+  });
+
   it("maps reed azimuth through one full turn at every width", () => {
     const response = INK_BRUSHES.calligraphy.dynamics.azimuth?.[0];
     if (response === undefined) throw new Error("reed azimuth response");
@@ -133,6 +146,20 @@ describe("stroke builder", () => {
     const upright = buildSamples(move.map((input) => ({ ...input, tilt: 0 })), INK_BRUSHES.crayon, 30);
     const mid = (samples: typeof missing) => samples[Math.floor(samples.length / 2)]!.width;
     expect(mid(missing)).toBeGreaterThan(mid(upright));
+  });
+
+  it("varies crayon deposit and width across stylus pressure, tilt and touch velocity", () => {
+    const light = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.15).map((i) => ({ ...i, kind: "stylus" as const, tilt: 0.2 })), INK_BRUSHES.crayon, 30);
+    const heavy = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.95).map((i) => ({ ...i, kind: "stylus" as const, tilt: 0.2 })), INK_BRUSHES.crayon, 30);
+    const flat = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6).map((i) => ({ ...i, kind: "stylus" as const, tilt: 1.3 })), INK_BRUSHES.crayon, 30);
+    const upright = buildSamples(line({ x: 0, y: 0 }, { x: 100, y: 0 }, 30, 0.6).map((i) => ({ ...i, kind: "stylus" as const, tilt: 0.05 })), INK_BRUSHES.crayon, 30);
+    const slowTouch = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20).map((i, idx) => ({ ...i, time: idx * 25, kind: "touch" as const })), INK_BRUSHES.crayon, 30);
+    const fastTouch = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20).map((i, idx) => ({ ...i, time: idx * 2, kind: "touch" as const })), INK_BRUSHES.crayon, 30);
+    const mid = <T>(xs: readonly T[]) => xs[Math.floor(xs.length / 2)]!;
+    expect(mid(heavy).alpha).toBeGreaterThan(mid(light).alpha);
+    expect(mid(flat).width).toBeGreaterThan(mid(upright).width);
+    expect(mid(flat).alpha).toBeLessThan(mid(upright).alpha);
+    expect(mid(slowTouch).alpha).toBeGreaterThan(mid(fastTouch).alpha);
   });
 
   it("maps normalized force-touch pressure onto the pencil force domain", () => {

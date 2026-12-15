@@ -69,7 +69,13 @@ void main() {
   vec2 particleUv = vec2((tileU + v_variant) / u_variants, v_uv.y);
   float particle = texture(u_atlas, particleUv).a;
   vec2 maskUv = (v_center + (v_world - v_center) * u_maskMovement) / max(u_maskScale, 1e-5) + v_maskOffset;
-  float mask = mix(1.0, texture(u_mask, maskUv).a, u_maskDepth);
+  vec2 uvA = vec2(maskUv.x * 0.56 - maskUv.y * 0.24, maskUv.x * 0.24 + maskUv.y * 0.56) + vec2(0.13, 0.29);
+  vec2 uvB = vec2(maskUv.x * 0.71 + maskUv.y * 0.38, -maskUv.x * 0.38 + maskUv.y * 0.71) + vec2(0.61, 0.17);
+  float m1 = texture(u_mask, maskUv).a;
+  float ma = texture(u_mask, uvA).a;
+  float mb = texture(u_mask, uvB).a;
+  float antiTiled = clamp((ma * 0.45 + mb * 0.55 - 0.16) / 0.68, 0.0, 1.0);
+  float mask = mix(1.0, mix(m1, antiTiled, step(0.5, u_maskMovement)), u_maskDepth);
   float value = particle * mask;
   float x = clamp((value - v_threshold) * 100.0, 0.0, 1.0);
   float thresholded = value * (x * x * (3.0 - 2.0 * x));
@@ -147,9 +153,10 @@ out vec4 outColor;
 void main() {
   vec2 frag = gl_FragCoord.xy;
   vec4 coverageTexel = texture(u_coverage, frag / u_capacity);
-  float coverage = max(coverageTexel.a, coverageTexel.r);
   vec2 world = u_origin + vec2(frag.x, u_size.y - frag.y) / u_scale;
-  float paper = texture(u_paper, world / u_grain).a;
+  vec2 uv1 = world / u_grain;
+  float coverage = max(coverageTexel.a, coverageTexel.r);
+  float paper = texture(u_paper, uv1).a;
   float a = coverage * mix(1.0, paper, u_useGrain) * u_color.a;
   outColor = vec4(u_color.rgb * a, a);
 }`;

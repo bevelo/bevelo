@@ -258,18 +258,27 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.94,
     paint: {
-      kind: "stamped", texture: "crayonRibbon", spacing: 0,
-      alpha: 1, scatter: 0, stretch: 1, tileLengthRatio: 6.968, variants: 6, smallWidthThreshold: 5, smallTileLengthRatio: 5, bodyVariantCount: 3, smallVariantCount: 3, spin: "travel",
+      kind: "stamped", texture: "wax", spacing: 0.042,
+      radiusSpacing: { base: 0.084 },
+      alpha: 0.162, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
+      mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 118, movement: 1 },
     },
     dynamics: {
       radius: [
-        bezier("force", [0.8934081196784973, 1.187938332557678], SMOOTH_POINTS),
-        bezier("altitude", [0.2987377345561981, 1], SMOOTH_POINTS),
-        bezier("direction", [0.6157082915306091, 1], CRAYON_DIRECTION),
+        bezier("force", [0.92, 1.08], SMOOTH_POINTS),
+        bezier("altitude", [0.92, 1.12], SMOOTH_POINTS),
+        bezier("direction", [0.92, 1], CRAYON_DIRECTION),
       ],
-      opacity: [bezier("force", [0.09887798130512238, 1], SMOOTH_POINTS, { combine: "add" })],
+      aspectRatio: [
+        bezier("altitude", [1, 0.8], SMOOTH_POINTS),
+      ],
+      opacity: [
+        bezier("force", [0.42, 1.02], SMOOTH_POINTS),
+        bezier("altitude", [1, 0.8], SMOOTH_POINTS),
+        piecewise("velocity", [200, 3500], [1, 0.85], [0.25, 0, 0.75, 1]),
+      ],
     },
     baseAlpha: 1, blend: "normal", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.3, inputSmoothing: { stylus: 0, touch: 0, velocity: 0.06 },
@@ -308,13 +317,13 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.55, inputSmoothing: { stylus: 10.44608688354492, touch: 11.57304382324219, velocity: 0.02418478392064571 },
   },
   watercolor: {
-    id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.15,
+    id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 2,
     paint: {
       kind: "stamped", texture: "wash", spacing: 0.185, radiusSpacing: { base: 0.37 },
-      alpha: 1, scatter: 0, stretch: 1, variants: 2, particleBlend: "add", spin: "random",
+      alpha: 1.14, scatter: 0, stretch: 1, variants: 4, particleBlend: "sourceOver", spin: "random",
       secondary: {
         texture: "washCore", spacing: 0.115, radiusSpacing: { base: 0.23 },
-        alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
+        alpha: 1.1, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
       },
     },
     dynamics: {
@@ -330,7 +339,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
       ],
       opacity: [
         bezier("force", [0, 0.2377279102802277], SMOOTH_POINTS, { combine: "add" }),
-        bezier("velocity", [0, 0.191444605588913], WATERCOLOUR_OPACITY_VELOCITY, { inputScale: VELOCITY_SCALE, combine: "add" }),
+        bezier("velocity", [0, 0.191444605588913], WATERCOLOUR_OPACITY_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"], combine: "add" }),
       ],
     },
     baseAlpha: 1, blend: "multiply", defaultOpacity: 0.9,

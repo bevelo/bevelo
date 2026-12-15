@@ -309,8 +309,9 @@ export async function createWebGpuBackend(options: InkGpuOptions = {}): Promise<
           ] });
           finishGroups.set(groupKey, group);
         }
+        const useGrain = depth > 0 ? 1 : 0;
         viewData.set([command.view.x, command.view.y, command.view.width, command.view.height, command.view.scale, 1, 0, 1,
-          (brush.grain?.scale ?? 1) * PAPER_TEXELS, depth > 0 ? 1 : 0, 0, 0, r, g, b, a], 0);
+          (brush.grain?.scale ?? 1) * PAPER_TEXELS, useGrain, 0, 0, r, g, b, a], 0);
         device.queue.writeBuffer(uniforms, 0, viewData);
         const encoder = device.createCommandEncoder();
         const render = encoder.beginRenderPass({ colorAttachments: [{ view: context!.getCurrentTexture().createView(), loadOp: "clear", storeOp: "store", clearValue: [0, 0, 0, 0] }] });

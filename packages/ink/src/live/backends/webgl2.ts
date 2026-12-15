@@ -274,8 +274,9 @@ export function createWebGl2Backend(options: InkGpuOptions = {}): InkGpu | undef
         gl.uniform2f(uniform(finishProgram, "u_size"), command.view.width, command.view.height);
         gl.uniform2f(uniform(finishProgram, "u_origin"), command.view.x, command.view.y);
         gl.uniform1f(uniform(finishProgram, "u_scale"), command.view.scale);
+        const useGrain = brush.grain !== undefined && brush.grain.depth > 0 ? 1 : 0;
         gl.uniform1f(uniform(finishProgram, "u_grain"), (brush.grain?.scale ?? 1) * PAPER_TEXELS);
-        gl.uniform1f(uniform(finishProgram, "u_useGrain"), brush.grain !== undefined && brush.grain.depth > 0 ? 1 : 0);
+        gl.uniform1f(uniform(finishProgram, "u_useGrain"), useGrain);
         gl.uniform4f(uniform(finishProgram, "u_color"), r, g, b, a);
         gl.bindVertexArray(finishVao);
         gl.drawArrays(gl.TRIANGLES, 0, 6);

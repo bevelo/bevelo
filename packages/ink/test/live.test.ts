@@ -9,7 +9,7 @@ import { colorParser } from "../src/live/raster/color";
 import { createCoverageState } from "../src/live/raster/coverage";
 import { maskParameters, normalisedWeight, planCover } from "../src/live/raster/plans";
 import { createInkRasterTarget } from "../src/live/raster/target";
-import { finishLayer, type InkLayer } from "../src/live/paint";
+import { finishLayer, paintCoverage, prepareCoverage, walkerFor, type InkLayer } from "../src/live/paint";
 import { dabAtlas, maskTexture, paperTexture } from "../src/live/textures";
 import type { InkCanvas } from "../src/live/surface";
 import { fakeContext, fakeFactory, installPath2D, type Recorded } from "./support/fake-canvas";
@@ -278,7 +278,7 @@ describe("gpu", () => {
 
     // Renderer disposes its target cleanly
     const renderer = createInkRenderer({ createCanvas: gpuFactory, gpu: gpu! });
-    renderer.draw(screen().ctx, [stroke("g1")]);
+    renderer.draw(screen().ctx, [stroke("g1"), stroke("g-crayon", "crayon", 40)]);
     expect(deletedTextures).toHaveLength(0);
     renderer.dispose();
     expect(deletedTextures.length).toBeGreaterThanOrEqual(2);
@@ -436,8 +436,119 @@ describe("paint finishing", () => {
       expect(atlas.canvas.width).toBe(atlas.size * atlas.variants);
     }
     expect(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 })).toBe(paperTexture(factory, { depth: 0.6, scale: 1, softness: 0.5 }));
+    expect(paperTexture(factory, INK_BRUSHES.crayon.grain)).toBe(paperTexture(factory, INK_BRUSHES.crayon.grain));
     expect(maskTexture(factory, "crayonMask", 0.5).width).toBe(256);
     expect(maskTexture(factory, "reedMask", 0.5).width).toBe(256);
     expect(log.filter((c) => c.op === "putImageData").length).toBeGreaterThan(8);
+  });
+
+  it("paints crayon strokes with additive travelRandom particles and cold-press crayonMask", () => {
+    const { factory } = fakeFactory();
+    const crayon = INK_BRUSHES.crayon;
+    expect(crayon.paint.kind).toBe("stamped");
+    if (crayon.paint.kind !== "stamped") return;
+    expect(crayon.paint.particleBlend).toBe("add");
+    expect(crayon.paint.spin).toBe("travelRandom");
+    expect(crayon.paint.mask?.texture).toBe("crayonMask");
+    expect(maskParameters(crayon.paint, crayon, 30)).toEqual([1, 118, 1, 1]);
+
+    // Back fake canvases with ImageData storage so `crayonMask` retains its procedural cotton field
+    // and `paintCoverage` exercises the real per-stamp mask + threshold path.
+    const backedFactory: typeof factory = (width, height) => {
+      const canvas = factory(width, height);
+      let stored = new Uint8ClampedArray(width * height * 4);
+      const rawCtx = canvas.getContext("2d") as InkContext & {
+        fillRect: (x: number, y: number, w: number, h: number) => void;
+        drawImage: (...args: unknown[]) => void;
+      };
+      const origFillRect = rawCtx.fillRect.bind(rawCtx);
+      const origDrawImage = rawCtx.drawImage.bind(rawCtx);
+      rawCtx.fillRect = (x: number, y: number, w: number, h: number) => {
+        origFillRect(x, y, w, h);
+        if (rawCtx.globalCompositeOperation === "source-over" && rawCtx.fillStyle === "#000") {
+          stored.fill(0);
+        }
+      };
+      rawCtx.drawImage = (...args: unknown[]) => {
+        origDrawImage(...args);
+        if (rawCtx.globalCompositeOperation === "source-over") {
+          for (let i = 0; i < stored.length; i += 4) {
+            stored[i] = 220; stored[i + 1] = 220; stored[i + 2] = 220; stored[i + 3] = 255;
+          }
+        }
+      };
+      rawCtx.getImageData = () => ({ width, height, data: new Uint8ClampedArray(stored), colorSpace: "srgb" });
+      rawCtx.putImageData = (img: ImageData) => { stored = new Uint8ClampedArray(img.data); };
+      return canvas;
+    };
+
+    const stampBytes = (pressure: number): number[] => {
+      const width = 48, height = 32;
+      const canvas = backedFactory(width, height);
+      const layer = { ctx: canvas.getContext("2d") as InkContext, x: 0, y: 0, scale: 1, width, height };
+      prepareCoverage(layer);
+      const reds: number[] = [];
+      const layerCtx = {
+        ...(layer.ctx as unknown as Record<string, unknown>),
+        drawImage: (src: InkCanvas, _sx: number, _sy: number, sw: number, sh: number) => {
+          const srcCtx = src.getContext("2d") as InkContext;
+          const img = srcCtx.getImageData(0, 0, sw, sh).data;
+          if (img[0]! > 0) reds.push(img[0]!);
+        },
+      } as unknown as InkContext;
+      const built = buildSamples([
+        { x: 10, y: 16, time: 0, kind: "stylus", pressure, tilt: 0 },
+        { x: 38, y: 16, time: 100, kind: "stylus", pressure, tilt: 0 },
+      ], crayon, 20);
+      const walker = walkerFor({ brush: "crayon", nibAngle: 0, seed: 7 });
+      paintCoverage({ ...layer, ctx: layerCtx }, backedFactory, { brush: "crayon", nibAngle: 0, size: 20 }, built, 0, built.length, walker, true);
+      return reds;
+    };
+
+    const light = stampBytes(0.25);
+    const heavy = stampBytes(1);
+    const sum = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0);
+    expect(light.length).toBeGreaterThan(5);
+    expect(sum(heavy)).toBeGreaterThan(sum(light));
+
+    const maskData = (maskTexture(backedFactory, "crayonMask", 1).getContext("2d") as InkContext).getImageData(0, 0, 256, 256).data;
+    let minA = 255, maxA = 0;
+    for (let i = 3; i < maskData.length; i += 4) {
+      minA = Math.min(minA, maskData[i]!);
+      maxA = Math.max(maxA, maskData[i]!);
+    }
+    expect(maxA).toBeGreaterThan(minA);
+  });
+
+  it("configures watercolor with sourceOver primary wash, max secondary core, and soft feathered radial dabs", () => {
+    const water = INK_BRUSHES.watercolor;
+    expect(water.paint.kind).toBe("stamped");
+    if (water.paint.kind !== "stamped") return;
+    expect(water.paint.particleBlend).toBe("sourceOver");
+    expect(water.paint.variants).toBe(4);
+    expect(water.paint.secondary?.particleBlend).toBe("max");
+
+    const { factory } = fakeFactory();
+    const backed: typeof factory = (width, height) => {
+      const canvas = factory(width, height);
+      let stored = new Uint8ClampedArray(width * height * 4);
+      const rawCtx = canvas.getContext("2d") as InkContext;
+      rawCtx.getImageData = () => ({ width, height, data: new Uint8ClampedArray(stored), colorSpace: "srgb" });
+      rawCtx.putImageData = (img: ImageData) => { stored = new Uint8ClampedArray(img.data); };
+      return canvas;
+    };
+
+    for (const kind of ["wash", "washCore"] as const) {
+      const atlas = dabAtlas(backed, kind);
+      const data = (atlas.canvas.getContext("2d") as InkContext).getImageData(0, 0, atlas.canvas.width, atlas.canvas.height).data;
+      const sampleAt = (px: number, py: number) => data[(py * atlas.canvas.width + px) * 4 + 3]! / 255;
+      const half = atlas.size / 2;
+      const center = sampleAt(half, half);
+      const rim = sampleAt(Math.round(half * 1.75), half);
+      const corner = sampleAt(0, 0);
+      expect(center).toBeGreaterThan(0.7);
+      expect(rim).toBeLessThan(center);
+      expect(corner).toBe(0);
+    }
   });
 });
