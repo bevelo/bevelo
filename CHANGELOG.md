@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Drag and drop
+
+- **Preview-true pointer placement.** A pointer drag in its own list swaps a neighbour once the preview's leading edge passes the neighbour's midpoint, so half a row of travel swaps two equal rows and a row no longer lands one slot short. A drag entering a list from elsewhere takes the slot its preview covers most, so every row gives way after half a row, the last or only one included. A zone with `hitPoint: "pointer"` still takes the slot under the pointer.
+- **Spacing between rows.** Sibling shifts, the placeholder and the closing of the origin count the spacing between rows. A list of one row uses the source list's. A slot's cross position comes from the track's measured geometry when it keeps it.
+- **Room in the hovered lane.** Board bindings grow the lane a row from elsewhere hovers, so its own rows stay inside it.
+- **Release outside a board.** Strict sortable boards accept `dropOutside: "nearest"`, which drops a row released outside every container in the nearest one. The default, `"cancel"`, still puts it back.
+
 ### Sortable
 
 - **Stable row identity.** Strict sortable item and handle parts accept a stable `itemId` in React, Vue, Solid and Svelte composition, and the high-level adapters pass row identity through the kernel. A controlled reorder can no longer transiently reassign one row's attributes to another row or move the roving tab stop away from the row that was just dragged.

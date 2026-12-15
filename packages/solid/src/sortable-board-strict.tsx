@@ -43,6 +43,7 @@ const OPTION_KEYS = [
   "hitPoint",
   "preview",
   "containerFlow",
+  "dropOutside",
   "activationDistance",
   "settleDurationMs",
   "patienceMs",

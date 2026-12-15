@@ -144,7 +144,7 @@ describe("dnd composables on Vue", () => {
   it("reorders a column by pointer and settles once the host commits", async () => {
     const board = mountBoard({ todo: ["a", "b", "c"] });
     await nextTick();
-    const end = board.drag("a", 0, 35);
+    const end = board.drag("a", 0, 20);
     await nextTick();
     expect(board.phase()).toBe("dragging");
     expect(board.row("a").hasAttribute("data-dragging")).toBe(true);

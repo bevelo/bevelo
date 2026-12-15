@@ -128,7 +128,7 @@ afterEach(() => {
 describe("Solid dnd in one list", () => {
   it("reorders by pointer and settles once Solid has rendered the new order", () => {
     const { dnd, row, order } = mount({ list: ["a", "b", "c"] });
-    const end = drag(row("a"), 0, 35);
+    const end = drag(row("a"), 0, 20);
     expect(row("a").hasAttribute("data-dragging")).toBe(true);
     expect(row("a").getAttribute("aria-pressed")).toBe("true");
     document.dispatchEvent(pointer("pointerup", end.x, end.y));

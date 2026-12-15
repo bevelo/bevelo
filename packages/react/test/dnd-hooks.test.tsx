@@ -26,14 +26,16 @@ function box(x: number, y: number, width: number, height: number): DOMRect {
 const original = Element.prototype.getBoundingClientRect;
 
 beforeAll(() => {
-  // A zone is a column at its data-left; an item is a row stacked by its DOM order.
+  // A zone is a column at its data-left; an item is a row stacked by its DOM order,
+  // painted where its transform puts it.
   Element.prototype.getBoundingClientRect = function (this: Element) {
     const zone = this.closest("[data-left]");
     const left = Number(zone?.getAttribute("data-left") ?? 0);
     if (this.hasAttribute("data-left")) return box(left, 0, WIDTH, 400);
     if (this.hasAttribute("data-card") && zone !== null) {
       const index = [...zone.children].indexOf(this);
-      return box(left, index * ROW, WIDTH, ROW);
+      const [x = 0, y = 0] = ((this as HTMLElement).style.transform.match(/-?[\d.]+(?=px)/g) ?? []).map(Number);
+      return box(left + x, index * ROW + y, WIDTH, ROW);
     }
     return box(0, 0, 0, 0);
   };
@@ -167,7 +169,7 @@ function Board(): JSX.Element {
 describe("useDnd in a list", () => {
   it("reorders by pointer through the app's state and settles", () => {
     mount(<List />);
-    release(drag("a", 0, 35));
+    release(drag("a", 0, 20));
     expect(order("list")).toEqual(["b", "a", "c"]);
     expect(card("a").style.visibility).toBe("");
     expect(card("b").style.transform).toBe("");
@@ -223,7 +225,7 @@ describe("useDnd in a list", () => {
   /** Drags `a` down one row at a time, so the gap moves on each step. */
   function sweep(): void {
     const end = drag("a", 0, 12);
-    for (const y of [32, 52, 72]) {
+    for (const y of [20, 40, 60]) {
       act(() => {
         document.dispatchEvent(pointer("pointermove", end.x, end.y - 12 + y));
       });
@@ -286,7 +288,7 @@ describe("StrictMode", () => {
     const onDrop = vi.fn();
     mount(<List onDrop={onDrop} />, true);
     expect(document.querySelectorAll("[data-dnd-live]")).toHaveLength(1);
-    release(drag("a", 0, 35));
+    release(drag("a", 0, 20));
     expect(onDrop).toHaveBeenCalledTimes(1);
     expect(order("list")).toEqual(["b", "a", "c"]);
     key(card("c"), " ");

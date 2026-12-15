@@ -59,6 +59,8 @@ export type PrimitiveSortableBoardOptions<Preview = unknown> = {
   preview?: Preview;
   /** How containers are arranged. Vertical containers read as one top-to-bottom sequence. */
   containerFlow?: "horizontal" | "vertical";
+  /** What a release outside every container does: put the row back, or drop it in the nearest container. Default: cancel. */
+  dropOutside?: "cancel" | "nearest";
   /** Whether displaced rows animate between slots. */
   animateGaps?: boolean;
   /** Duration of displaced-row gap motion. */
@@ -317,6 +319,7 @@ export const sortableBoardStrictPrimitive = /* @__PURE__ */ definePrimitive<
     hitPoint: "string",
     preview: "value",
     containerFlow: "string",
+    dropOutside: "string",
     handleOnly: "boolean",
     dragOverlay: "boolean",
     animateGaps: "boolean",

@@ -42,11 +42,10 @@ export function slotDelta(zone: Zone, index: number, toZone: Zone, to: number): 
 /** The slot's viewport position: main from the track, cross from its lane. */
 export function slotPosition(zone: Zone, index: number): Point {
   const { axis, origin, track } = zone;
-  return along(
-    axis,
-    mainOf(origin, axis) + track.startOf(index),
-    crossOf(origin, axis) + (index % lanesOf(zone)) * (crossSpan(zone)[1] / lanesOf(zone)),
-  );
+  const rect = index < track.count ? track.rectOf?.(index) : undefined;
+  const cross =
+    rect === undefined ? (index % lanesOf(zone)) * (crossSpan(zone)[1] / lanesOf(zone)) : crossOf(rect, axis);
+  return along(axis, mainOf(origin, axis) + track.startOf(index), crossOf(origin, axis) + cross);
 }
 
 export function zoneById(layout: DragLayout, id: string | undefined): Zone | undefined {
