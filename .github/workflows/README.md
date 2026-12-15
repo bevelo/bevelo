@@ -1,6 +1,6 @@
 # CI
 
-`ci.yml` runs the repository's gates on every push and pull request; `nightly.yml`
+`ci.yml` runs the repository's gates on every pull request and every push to main; `nightly.yml`
 reruns them once a day. There is no CI-only harness: each job is a command you can
 run at a terminal, and this file says what the workflow means when it goes red.
 
@@ -12,7 +12,8 @@ not hide a typecheck error.
 
 | job | command | what it proves |
 | --- | --- | --- |
-| `verify` | `pnpm verify` | The full gate chain a developer runs locally; see [CONTRIBUTING.md](../../CONTRIBUTING.md#the-verify-chain) for each gate. |
+| `gates` | `pnpm verify:source && pnpm verify:build` | Every gate of `pnpm verify` except the unit suites; see [CONTRIBUTING.md](../../CONTRIBUTING.md#the-verify-chain) for each gate. |
+| `tests` | `pnpm verify:tests` | Every package's unit suite under its coverage gate, plus the examples suite, which has no coverage gate. `pnpm verify` also runs the suites once without coverage, for an early failure. |
 | `e2e engines` | playground build, then Playwright `--project=playground --project=engines` | The playground smoke project and the interaction engines (drag and drop, virtualizer, presence, trigger sessions and the components on them) under real input in every adapter. |
 | `e2e conformance N/4` | playground build, then Playwright `--project=conformance --shard=N/4` | One quarter of the per-component conformance project. Four shards run in parallel because the unsharded project no longer fits in the job's 30-minute step budget. |
 | `e2e docs` | `pnpm build:apps`, then Playwright `--project=docs --project=docs-app` | The docs site's smoke and route/handler tests against built output. |
@@ -56,7 +57,7 @@ failed, so a red night still says how far it got.
 ## Reproducing it locally
 
 ```sh
-pnpm verify                           # the verify job
+pnpm verify                           # the gates and tests jobs
 pnpm --filter @bevelo/playground build
 E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=playground --project=engines
 E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=conformance --shard=1/4
