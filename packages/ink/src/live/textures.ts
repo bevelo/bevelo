@@ -4,6 +4,7 @@ import type { InkGrain, InkMaskTexture, InkStampTexture } from "../pure/brushes"
 import { context2d, type InkCanvas, type InkCanvasFactory } from "./surface";
 import { VECTOR_RIBBONS, type VectorRibbonSection } from "./vector-ribbons";
 import { CRAYON_MASK_256, WAX_PARTICLE_256 } from "./wax-texture-data";
+import { MARKER_PARTICLE_48_18, WASH_CORE_PARTICLE_198, WASH_PARTICLE_256 } from "./measured-particle-data";
 
 // Paper tooth, particle textures and vector ribbon atlases. They are generated
 // once per factory from fixed seeds, so every stroke on every machine gets the same grain.
@@ -58,24 +59,33 @@ function base64Bytes(encoded: string): Uint8ClampedArray {
   return out;
 }
 
-function luminanceTable256(encoded: string): Uint8ClampedArray {
-  return base64Bytes(encoded);
+interface LuminanceTable {
+  readonly data: Uint8ClampedArray;
+  readonly width: number;
+  readonly height: number;
 }
 
-function sampleLuminance256(field: Uint8ClampedArray, x: number, y: number): number {
-  const size = 256;
-  const clampedX = Math.min(size - 1.001, Math.max(0, x));
-  const clampedY = Math.min(size - 1.001, Math.max(0, y));
+function luminanceTable(encoded: string, width: number, height: number): LuminanceTable {
+  return { data: base64Bytes(encoded), width, height };
+}
+
+function sampleLuminance(table: LuminanceTable, x: number, y: number): number {
+  const { data, width, height } = table;
+  const clampedX = Math.min(width - 1.001, Math.max(0, x));
+  const clampedY = Math.min(height - 1.001, Math.max(0, y));
   const x0 = Math.floor(clampedX), y0 = Math.floor(clampedY);
   const tx = clampedX - x0, ty = clampedY - y0;
-  const row = y0 * size + x0;
-  const top = field[row]! + (field[row + 1]! - field[row]!) * tx;
-  const bottom = field[row + size]! + (field[row + size + 1]! - field[row + size]!) * tx;
+  const row = y0 * width + x0;
+  const top = data[row]! + (data[row + 1]! - data[row]!) * tx;
+  const bottom = data[row + width]! + (data[row + width + 1]! - data[row + width]!) * tx;
   return (top + (bottom - top) * ty) / 255;
 }
 
-const WAX_PARTICLE = luminanceTable256(WAX_PARTICLE_256);
-const CRAYON_MASK = luminanceTable256(CRAYON_MASK_256);
+const WAX_PARTICLE = luminanceTable(WAX_PARTICLE_256, 256, 256);
+const CRAYON_MASK = luminanceTable(CRAYON_MASK_256, 256, 256);
+const MARKER_PARTICLE = luminanceTable(MARKER_PARTICLE_48_18, 48, 18);
+const WASH_PARTICLE = luminanceTable(WASH_PARTICLE_256, 256, 256);
+const WASH_CORE_PARTICLE = luminanceTable(WASH_CORE_PARTICLE_198, 198, 198);
 
 function sampleNoiseWrapped(field: Float32Array, size: number, x: number, y: number): number {
   const wrappedX = ((x % size) + size) % size;
@@ -131,15 +141,6 @@ function paperField(softness: number): Float32Array {
   return field;
 }
 
-/** Periodic smooth noise around a unit circle. */
-function angularNoise(angle: number, knots: number, seed: number): number {
-  const at = (((angle / (Math.PI * 2)) % 1 + 1) % 1) * knots;
-  const index = Math.floor(at);
-  const mix = smooth(at - index);
-  const knot = (k: number) => hash01(seed, ((k % knots) + knots) % knots, 29);
-  return knot(index) + (knot(index + 1) - knot(index)) * mix;
-}
-
 /** Smooth noise along 0..1 with eleven knots, for bands that run the length of a stroke. */
 function bands(t: number, seed: number): number {
   const knots = 11;
@@ -162,35 +163,20 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const rim = tiledNoise(64, 8, seed);
   const detail = Math.max(1, size / 128);
   const grain = tiledNoise(size, Math.max(2, Math.round((kind === "graphite" ? 10 : 18) * detail)), seed + 1);
-  const broad = tiledNoise(size, Math.max(2, Math.round((kind === "wax" ? 9 : 7) * detail)), seed + 2);
   const fine = tiledNoise(size, Math.max(2, Math.round(48 * detail)), seed + 3);
   const fibredCloud = tiledNoiseXY(size, kind === "reed" ? 8 : 6, kind === "reed" ? 3 : 2, seed + 4);
   const fibreLines = tiledNoiseXY(size, kind === "reed" ? 16 : 4, kind === "reed" ? 4 : 12, seed + 5);
   const rimAt = (angle: number) => rim[Math.floor(((angle / (Math.PI * 2) + 1) % 1) * 63)]!;
-  const washPhase2 = hash01(seed, 71, 8) * Math.PI * 2;
-  const washPhase3 = hash01(seed, 72, 8) * Math.PI * 2;
-  const washPhase5 = hash01(seed, 73, 8) * Math.PI * 2;
-  const washPhase7 = hash01(seed, 74, 8) * Math.PI * 2;
-  const washPhase11 = hash01(seed, 75, 8) * Math.PI * 2;
-  const washLobes = (angle: number) => 1 + 0.08 * Math.cos(angle * 2 + washPhase2) + 0.05 * Math.cos(angle * 3 + washPhase3) + 0.035 * Math.cos(angle * 5 + washPhase5) + 0.025 * Math.cos(angle * 7 + washPhase7) + 0.018 * Math.cos(angle * 11 + washPhase11);
   const waxField = kind === "wax" ? (x: number, y: number): number => {
     const scale = 256 / size;
-    return Math.min(1, sampleLuminance256(WAX_PARTICLE, x * scale, y * scale) * 2.8);
+    return Math.min(1, sampleLuminance(WAX_PARTICLE, x * scale, y * scale) * 2.8);
   } : undefined;
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;
-    const r = Math.hypot(u, v) * 2;
     const angle = Math.atan2(v, u);
     const at = y * size + x;
     if (kind === "felt") {
-      // A horizontal capsule with fibrous lengthwise unevenness. Its interior stays below full
-      // white; the separate particle opacity supplies the marker's translucent deposit.
-      const radius = 0.35;
-      const aspect = 8 / 3;
-      const qx = Math.max(0, Math.abs(u * aspect) - (0.5 * aspect - radius));
-      const capsule = 1 - smooth(clamp01((Math.hypot(qx, v) / radius - 0.86) / 0.14));
-      const fibre = 0.68 + (fibreLines[at]! - 0.5) * 0.12 + (broad[at]! - 0.5) * 0.06 + (fine[at]! - 0.5) * 0.04;
-      return capsule * clamp01(fibre);
+      return sampleLuminance(MARKER_PARTICLE, (x + 0.5) * MARKER_PARTICLE.width / size, (y + 0.5) * MARKER_PARTICLE.height / size);
     }
     if (kind === "reed") {
       // Each reed variant is a broad, cloudy strip across the nib: mostly opaque through the
@@ -251,33 +237,12 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       return waxField!(x, y);
     }
     if (kind === "washCore") {
-      // Watercolour's secondary particle is an almost perfectly dense pool: solid through the
-      // centre, with only a small irregularity around its perimeter.
-      const boundary = 0.88 + (rimAt(angle) - 0.5) * 0.07 + (broad[at]! - 0.5) * 0.025;
-      return smooth(clamp01((boundary - r) * 10));
+      return sampleLuminance(WASH_CORE_PARTICLE, (x + 0.5) * WASH_CORE_PARTICLE.width / size, (y + 0.5) * WASH_CORE_PARTICLE.height / size);
     }
-    // Watercolour: a dense, uneven pool with a cauliflower rim. Its centre stays strong while the
-    // boundary breaks into lobes, so overlapping washes darken without becoming a hard-edged disc.
-    // The pool is not circular: a few large lobes and smaller hairs break the outline.
-    // Because every stamp is randomly rotated, those lobes keep overlaps from reading as scallops.
-    const squash = Math.hypot(u * 1.05, v * 0.95) / Math.max(1e-6, Math.hypot(u, v));
-    const hairs = 0.014 * Math.cos(angle * 17 + washPhase2 * 1.7) + 0.01 * Math.cos(angle * 23 + washPhase3 * 1.3);
-    const boundary = 0.86 * washLobes(angle) + hairs + (rimAt(angle) - 0.5) * 0.08 + (broad[at]! - 0.5) * 0.025 + (grain[at]! - 0.5) * 0.035 + (fine[at]! - 0.5) * 0.07;
-    const insideBase = smooth(clamp01((boundary - r * squash) * 14));
-    const curl = (angularNoise(angle, 9, seed + 23) - 0.5) * (r - 0.65) * 2.2 + (broad[at]! - 0.5) * 0.25;
-    const hairAngle = angle + curl;
-    const spokes = angularNoise(hairAngle, 173, seed + 21) * 0.68 + angularNoise(hairAngle, 61, seed + 22) * 0.32;
-    const hairNoise = fine[at]! * 0.55 + grain[at]! * 0.45;
-    const hairPresence = smooth(clamp01((spokes * 0.65 + hairNoise * 0.35 - 0.48) / 0.2));
-    const hairReach = boundary + 0.07 + (spokes - 0.5) * 0.08;
-    const hairCoverage = smooth(clamp01((hairReach - r * squash) * 12)) * hairPresence;
-    const inside = Math.max(insideBase, hairCoverage * 0.62);
-    const cloudShadow = smooth(clamp01((0.45 - (grain[at]! * 0.65 + broad[at]! * 0.35)) / 0.25)) * 0.06;
-    const pits = smooth(clamp01((0.28 - (fine[at]! * 0.68 + grain[at]! * 0.32)) / 0.2));
-    const core = 0.972 + 0.012 * broad[at]! + (fine[at]! - 0.5) * 0.025 - cloudShadow - pits * 0.2;
-    const rimProximity = smooth(clamp01((r - 0.58) / 0.22));
-    const fibres = 1 - 0.18 * rimProximity * smooth(clamp01((fine[at]! - 0.28) / 0.48));
-    return inside * clamp01(core) * fibres;
+    if (kind === "wash") {
+      return sampleLuminance(WASH_PARTICLE, (x + 0.5) * WASH_PARTICLE.width / size, (y + 0.5) * WASH_PARTICLE.height / size);
+    }
+    return 0;
   };
 }
 /** Per-factory texture cache, so a test's fake canvases never leak into real painting. */
@@ -445,7 +410,7 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
       const at = y * size + x;
       if (kind === "crayonMask") {
         const scale = 256 / size;
-        return (1 - level) + level * sampleLuminance256(CRAYON_MASK, x * scale, y * scale);
+        return (1 - level) + level * sampleLuminance(CRAYON_MASK, x * scale, y * scale);
       }
       return (1 - level) + level * anchored(reedRaw![at]!, reedInputs, REED_MASK_OUTPUT);
     });

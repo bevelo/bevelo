@@ -235,21 +235,21 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.3, inputSmoothing: { stylus: 0.12, touch: 0.16, velocity: 0.05 },
   },
   marker: {
-    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 2.1,
+    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 1.95,
     paint: {
       kind: "stamped", texture: "felt", spacing: 0.025,
       radiusSpacing: {
         base: 1.5,
         response: piecewise("velocity", [5, 30], [0.07, 0.03], [0, 0, 1, 1]),
       },
-      alpha: 1, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, particleBlend: "add", spin: "user",
+      alpha: 1, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, spin: "user",
     },
     dynamics: {
       radius: [piecewise("altitude", [0.9, 1.1], [1, 1.5], [0, 0, 1, 1], { baseline: 0 })],
       opacity: [piecewise("force", [0, 1], [0.3, 1], [0, 0, 1, 1], { inputKinds: ["stylus"], combine: "add" })],
       aspectRatio: [piecewise("altitude", [0.9, 1.1], [1, 2], [0, 0, 1, 1])],
     },
-    baseAlpha: 0.35, blendAlpha: 0.85, blend: "multiply", defaultOpacity: 1,
+    baseAlpha: 0.35, blendAlpha: 1, blend: "multiply", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
     feathering: { startCapTime: 0.1, startCapFade: -0.5, endCapTime: 0.05, endCapFade: 0.4 },
   },
@@ -327,7 +327,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   watercolor: {
     id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.7,
     paint: {
-      kind: "stamped", texture: "wash", spacing: 0.185, radiusSpacing: { base: 0.37 },
+      kind: "stamped", texture: "wash", spacing: 0.05, radiusSpacing: { base: 0.1 },
       alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "random",
       secondary: {
         texture: "washCore", spacing: 0.115, radiusSpacing: { base: 0.23 },

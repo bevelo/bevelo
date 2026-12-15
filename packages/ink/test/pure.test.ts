@@ -344,8 +344,8 @@ describe("document edits", () => {
 
   it("the object eraser follows the elongated end of a marker dab", () => {
     const markerStroke = stroke("marker-hit", line({ x: 0, y: 0 }, { x: 40, y: 0 }, 20, 1), "marker", 24);
-    expect(strokesTouchedBy([markerStroke], [{ x: 58, y: 0 }], 0.5)).toEqual(["marker-hit"]);
-    expect(strokesTouchedBy([markerStroke], [{ x: 60, y: 0 }], 0.5)).toEqual([]);
+    expect(strokesTouchedBy([markerStroke], [{ x: 57, y: 0 }], 0.5)).toEqual(["marker-hit"]);
+    expect(strokesTouchedBy([markerStroke], [{ x: 59, y: 0 }], 0.5)).toEqual([]);
   });
 
   it("moves strokes, their widths, nibs and erasures with a matrix", () => {
