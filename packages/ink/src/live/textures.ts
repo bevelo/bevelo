@@ -175,7 +175,7 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
   const washLobes = (angle: number) => 1 + 0.08 * Math.cos(angle * 2 + washPhase2) + 0.05 * Math.cos(angle * 3 + washPhase3) + 0.035 * Math.cos(angle * 5 + washPhase5) + 0.025 * Math.cos(angle * 7 + washPhase7) + 0.018 * Math.cos(angle * 11 + washPhase11);
   const waxField = kind === "wax" ? (x: number, y: number): number => {
     const scale = 256 / size;
-    return sampleLuminance256(WAX_PARTICLE, x * scale, y * scale);
+    return Math.min(1, sampleLuminance256(WAX_PARTICLE, x * scale, y * scale) * 2.8);
   } : undefined;
   return (x, y) => {
     const u = (x + 0.5) / size - 0.5, v = (y + 0.5) / size - 0.5;

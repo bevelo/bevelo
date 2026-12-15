@@ -168,7 +168,6 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
   const widthAt = (input: InkInput, distance: number, angle: number, speedValue: number, durationToEnd = 1): WidthResult => {
     const pressure = clamp01(input.pressure ?? NO_PRESSURE);
     const turn = ((angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    // Direction input is perpendicular to travel: a horizontal rightward stroke is pi/2.
     const narrowest = brush.sizes[0] ?? size;
     const widest = brush.sizes.at(-1) ?? size;
     const weight = widest === narrowest ? 0 : clamp01((size - narrowest) / (widest - narrowest)) * 2 - 1;
@@ -176,7 +175,7 @@ export function createStrokeBuilder(brush: InkBrush, size: number, options: InkS
       force: pressure,
       altitude: Math.min(Math.PI / 2, Math.max(0, input.tilt ?? 0)),
       velocity: speedValue * 1000,
-      direction: (turn + Math.PI / 2) % (Math.PI * 2) / (Math.PI * 2),
+      direction: turn / (Math.PI * 2),
       durationToStart: Math.max(0, (input.time - start) / 1000),
       durationToEnd,
       inkAzimuth: (((input.azimuth ?? 0) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2) / (Math.PI * 2),

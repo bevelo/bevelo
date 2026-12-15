@@ -22,6 +22,7 @@ out float v_threshold;
 out float v_variant;
 out float v_aspect;
 out float v_endpoint;
+out float v_endpointAcross;
 void main() {
   float c = cos(a_more.x), s = sin(a_more.x);
   vec2 local = a_corner * a_shape.zw;
@@ -39,6 +40,7 @@ void main() {
   v_variant = a_more.z;
   v_aspect = max(a_aspectRatio, 1e-5);
   v_endpoint = a_endpoint;
+  v_endpointAcross = a_shape.z > a_shape.w ? a_corner.x * 0.5 + 0.5 : a_corner.y * 0.5 + 0.5;
 }`;
 
 export const STAMP_FRAGMENT = `#version 300 es
@@ -54,6 +56,7 @@ in float v_threshold;
 in float v_variant;
 in float v_aspect;
 in float v_endpoint;
+in float v_endpointAcross;
 uniform sampler2D u_atlas;
 uniform sampler2D u_mask;
 uniform float u_variants;
@@ -83,8 +86,8 @@ void main() {
   float thresholded = value * (x * x * (3.0 - 2.0 * x));
   float shaped = mix(particle, thresholded, u_useMask);
   float alpha = v_alpha;
-  if (v_endpoint > 1.5) alpha *= mix(0.5, 2.5, v_local.y);
-  else if (v_endpoint > 0.5) alpha *= mix(2.5, 0.5, v_local.y);
+  if (v_endpoint > 1.5) alpha *= mix(0.5, 2.5, v_endpointAcross);
+  else if (v_endpoint > 0.5) alpha *= mix(2.5, 0.5, v_endpointAcross);
   outColor = vec4(shaped * alpha);
 }`;
 

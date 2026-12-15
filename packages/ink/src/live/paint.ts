@@ -167,12 +167,17 @@ export function paintCoverage(
       target.globalAlpha = alpha;
       if (stamp.endpoint !== 0) {
         const slices = 16;
+        const acrossX = stamp.length > stamp.width;
         for (let slice = 0; slice < slices; slice += 1) {
           const v0 = slice / slices, v1 = (slice + 1) / slices;
           const centre = (v0 + v1) / 2;
           const endScale = stamp.endpoint === 1 ? 2.5 - 2 * centre : 0.5 + 2 * centre;
           target.globalAlpha = alpha * endScale;
-          target.drawImage(canvas, verticalAtlas ? 0 : stamp.variant * size, (verticalAtlas ? stamp.variant * size : 0) + v0 * size, size, (v1 - v0) * size, -stamp.length / 2, -stamp.width / 2 + stamp.width * v0, stamp.length, stamp.width / slices + 0.08);
+          if (acrossX) {
+            target.drawImage(canvas, verticalAtlas ? v0 * size : (stamp.variant + v0) * size, verticalAtlas ? stamp.variant * size : 0, (v1 - v0) * size, size, -stamp.length / 2 + stamp.length * v0, -stamp.width / 2, stamp.length / slices + 0.08, stamp.width);
+          } else {
+            target.drawImage(canvas, verticalAtlas ? 0 : stamp.variant * size, (verticalAtlas ? stamp.variant * size : 0) + v0 * size, size, (v1 - v0) * size, -stamp.length / 2, -stamp.width / 2 + stamp.width * v0, stamp.length, stamp.width / slices + 0.08);
+          }
         }
         return;
       }

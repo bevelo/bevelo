@@ -235,21 +235,21 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.3, inputSmoothing: { stylus: 0.12, touch: 0.16, velocity: 0.05 },
   },
   marker: {
-    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 1.15,
+    id: "marker", label: "Marker", sizes: [10, 17, 24, 32, 40], defaultSize: 24, widthScale: 2.1,
     paint: {
       kind: "stamped", texture: "felt", spacing: 0.025,
       radiusSpacing: {
         base: 1.5,
         response: piecewise("velocity", [5, 30], [0.07, 0.03], [0, 0, 1, 1]),
       },
-      alpha: 1, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, spin: "travelPerpendicular",
+      alpha: 1, scatter: 0, stretch: 0.375, lengthScale: 0.75, variants: 1, adjustEndCapAlpha: true, particleBlend: "add", spin: "user",
     },
     dynamics: {
       radius: [piecewise("altitude", [0.9, 1.1], [1, 1.5], [0, 0, 1, 1], { baseline: 0 })],
       opacity: [piecewise("force", [0, 1], [0.3, 1], [0, 0, 1, 1], { inputKinds: ["stylus"], combine: "add" })],
       aspectRatio: [piecewise("altitude", [0.9, 1.1], [1, 2], [0, 0, 1, 1])],
     },
-    baseAlpha: 0.35, blendAlpha: 0.67, blend: "multiply", defaultOpacity: 1,
+    baseAlpha: 0.35, blendAlpha: 0.85, blend: "multiply", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.4,
     feathering: { startCapTime: 0.1, startCapFade: -0.5, endCapTime: 0.05, endCapFade: 0.4 },
   },
@@ -273,7 +273,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 2.7,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 2,
     paint: {
       kind: "stamped", texture: "wax", spacing: 0.042,
       alpha: 0.75, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom", angle: Math.PI / 4,
@@ -291,7 +291,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.3, inputSmoothing: { stylus: 0, touch: 0, velocity: 0.06 },
   },
   fountain: {
-    id: "fountain", label: "Fountain pen", sizes: [1.5, 2.5, 4, 8, 14], defaultSize: 4, widthScale: 2,
+    id: "fountain", label: "Fountain pen", sizes: [1.5, 2.5, 4, 8, 14], defaultSize: 4, widthScale: 2.3,
     paint: { kind: "swept", nib: { kind: "oval", aspect: 0.25, angle: "fixed", fixedAngle: 0 } },
     dynamics: {
       radius: [bezier("direction", [0.3, 1], FOUNTAIN_DIRECTION, { maxOutput: [0.15, 1] })],
@@ -325,7 +325,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     animation: { duration: 0.07336956262588501, sizeDelta: -0.09239131212234497 },
   },
   watercolor: {
-    id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.15,
+    id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 1.7,
     paint: {
       kind: "stamped", texture: "wash", spacing: 0.185, radiusSpacing: { base: 0.37 },
       alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "random",
@@ -350,7 +350,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
         bezier("velocity", [0, 0.191444605588913], WATERCOLOUR_OPACITY_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["stylus"], combine: "add" }),
       ],
     },
-    baseAlpha: 1, blend: "multiply", defaultOpacity: 0.9,
+    baseAlpha: 3.2, blend: "multiply", defaultOpacity: 1,
     taper: { start: 0, end: 0 }, smoothing: 0.25, inputSmoothing: { stylus: 0.12, touch: 0.16, velocity: 0.1072931289672852 },
     animation: { duration: 0.1591865420341492, sizeDelta: -0.8415147066116333 },
   },

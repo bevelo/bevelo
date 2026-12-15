@@ -34,6 +34,7 @@ struct StampOut {
   @location(8) aspect: f32,
   @location(9) uvRange: vec2f,
   @location(10) endpoint: f32,
+  @location(11) endpointAcross: f32,
 };
 
 @vertex fn stampVertex(@builtin(vertex_index) vertex: u32, @location(0) shape: vec4f, @location(1) more: vec4f, @location(2) maskUv: vec4f, @location(3) aspect: f32, @location(4) endpoint: f32) -> StampOut {
@@ -55,6 +56,7 @@ struct StampOut {
   out.variant = more.z;
   out.aspect = max(aspect, 1e-5);
   out.endpoint = endpoint;
+  out.endpointAcross = select(c.y * 0.5 + 0.5, c.x * 0.5 + 0.5, shape.z > shape.w);
   return out;
 }
 
@@ -85,8 +87,8 @@ fn aspectU(u: f32, aspect: f32) -> f32 {
   let thresholded = value * (x * x * (3.0 - 2.0 * x));
   let shaped = mix(particle, thresholded, view.mask.w);
   var alpha = in.alpha;
-  if (in.endpoint > 1.5) { alpha *= mix(0.5, 2.5, in.localUv.y); }
-  else if (in.endpoint > 0.5) { alpha *= mix(2.5, 0.5, in.localUv.y); }
+  if (in.endpoint > 1.5) { alpha *= mix(0.5, 2.5, in.endpointAcross); }
+  else if (in.endpoint > 0.5) { alpha *= mix(2.5, 0.5, in.endpointAcross); }
   return vec4f(shaped * alpha);
 }
 
