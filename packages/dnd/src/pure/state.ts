@@ -651,8 +651,8 @@ function hitTestRaw(
   const cross = crossOf(projection, axis) - crossStart;
   const invSpan = span > 0 ? 1 / span : 0;
   const raw = slotHit(track, rows, main, cross * invSpan);
-  const own = zone.kind === "list" && track.lanes === 1 && source?.zoneId === zone.id;
-  const entered = zone.kind === "list" && track.lanes === 1 && source !== undefined && !own;
+  const own = zone.kind === "list" && track.lanes === 1 && source?.zoneId === zone.id && track.indexOf(source!.primary) >= 0;
+  const entered = zone.kind === "list" && track.lanes === 1 && source !== undefined && source.zoneId !== zone.id;
   const gapAt = (byMain: number, byCross: number): number => {
     if (own) {
       const index = track.indexOf(source!.primary);
@@ -669,7 +669,7 @@ function hitTestRaw(
   };
   let gap = own || entered ? gapAt(0, 0) : raw.gap;
   if (previous?.zoneId === zone.id && previous.gap !== gap && hysteresis > 0) {
-    const near = own || entered ? [gapAt(-hysteresis, 0), gapAt(hysteresis, 0)] : [gapAt(-hysteresis, 0), gapAt(hysteresis, 0), gapAt(0, -hysteresis), gapAt(0, hysteresis)];
+    const near = [gapAt(-hysteresis, 0), gapAt(hysteresis, 0), gapAt(0, -hysteresis), gapAt(0, hysteresis)];
     if (previous.gap >= Math.min(...near) && previous.gap <= Math.max(...near)) gap = previous.gap;
   }
   return keep(previous, { zoneId: zone.id, gap, item: raw.item });
