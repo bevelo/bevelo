@@ -278,6 +278,7 @@ export function pathTouchesStroke(path: readonly Point[], radius: number, stroke
   const samples = stroke.samples.map((sample) => ({ ...sample, ...frame(sample) }));
   const caps = strokeCapSpans(stroke).map((cap) => ({ a: frame(cap.a), b: frame(cap.b), radius: cap.radius }));
   const framedPath = path.map(frame);
+  const stampedReach = brush.paint.kind === "stamped" ? brushReach(brush) : 0.5;
   const segmentsNear = (a: Point, b: Point, c: Point, d: Point, distance: number): boolean =>
     distanceToSegment(c, a, b) <= distance || distanceToSegment(d, a, b) <= distance ||
     distanceToSegment(a, c, d) <= distance || distanceToSegment(b, c, d) <= distance || segmentsCross(a, b, c, d);
@@ -286,7 +287,7 @@ export function pathTouchesStroke(path: readonly Point[], radius: number, stroke
     for (let index = 0; index < samples.length; index += 1) {
       const s = samples[index]!;
       const t = samples[Math.min(samples.length - 1, index + 1)]!;
-      const limit = radius + Math.max(s.width, t.width) / 2;
+      const limit = radius + Math.max(s.width, t.width) * stampedReach + Math.max(s.edgeWidth ?? 0, t.edgeWidth ?? 0);
       if (segmentsNear(a, b, s, t, limit)) return true;
     }
     for (const cap of caps) {

@@ -324,6 +324,17 @@ describe("document edits", () => {
     expect(strokesTouchedBy(strokes, [{ x: 10, y: -20 }, { x: 10, y: 120 }], 3)).toEqual(["a", "b"]);
   });
 
+  it("the object eraser includes the diagonal reach of full-bleed crayon dabs", () => {
+    const wax: InkStroke = {
+      id: "wax", brush: "crayon", color: "#000", opacity: 1, size: 10, nibAngle: 0, seed: 1,
+      samples: [
+        { x: 0, y: 0, time: 0, width: 10, alpha: 1, angle: 0 },
+        { x: 10, y: 0, time: 8, width: 10, alpha: 1, angle: 0 },
+      ],
+    };
+    expect(strokesTouchedBy([wax], [{ x: 5, y: 6.5 }], 0.5)).toEqual(["wax"]);
+  });
+
   it("moves strokes, their widths, nibs and erasures with a matrix", () => {
     const erased = erasePixels([a], { id: "e", path: [{ x: 25, y: 0 }], width: 4 });
     const [moved] = transformStrokes(erased, ["a"], { a: 2, b: 0, c: 0, d: 2, e: 10, f: 0 });
