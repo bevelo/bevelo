@@ -1,15 +1,16 @@
-# The repo's real gates on every push and pull request.
+# The repo's real gates on every pull request and every push to main.
 #
 # Independent jobs, because they answer different questions and fail for
 # different reasons. They run in parallel: none of the browser shards needs
 # another's output (each builds what it tests), so a red docs build does not
 # hide a red e2e run.
 #
-#   verify           pnpm verify       - typecheck, comment hygiene, every unit
-#                                        suite, dependency, purity, parity and
-#                                        export gates, size, CSS, SSR, a11y,
-#                                        all builds, packed types, browser
-#                                        gates, coverage
+#   gates            pnpm verify:source, verify:build
+#                                      - typecheck, comment hygiene, dependency,
+#                                        purity, parity and export gates, size,
+#                                        CSS, SSR, a11y, all builds, packed
+#                                        types, browser gates
+#   tests            pnpm verify:tests - every unit suite, with coverage
 #   e2e engines      Playwright        - playground smoke plus interaction engines
 #   e2e conformance  Playwright x4     - sharded component conformance
 #   e2e docs         Playwright        - docs routes and handlers
@@ -23,6 +24,7 @@ name: ci
 
 on:
   push:
+    branches: [main]
   pull_request:
 
 # A superseded run on the same ref is wasted runner minutes: cancel it. The
@@ -40,10 +42,10 @@ env:
   CI: "true"
 
 jobs:
-  verify:
-    name: verify
+  gates:
+    name: gates
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -66,11 +68,37 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # One step on purpose: pnpm verify is the same chain a developer runs, and
-      # a failure in the middle is visible in the log with the gate's own name.
-      - name: Verify
-        timeout-minutes: 35
-        run: pnpm verify
+      # pnpm verify without its two test steps, which the tests job runs. A failure
+      # in the middle is visible in the log with the gate's own name.
+      - name: Source and build gates
+        timeout-minutes: 25
+        run: pnpm verify:source && pnpm verify:build
+
+  tests:
+    name: tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: pnpm
+        uses: pnpm/action-setup@v6
+
+      - name: Node 24 with the pnpm store cache
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Coverage runs every package's whole suite, so a separate pnpm test would
+      # only repeat it. The examples have a suite but no coverage gate.
+      - name: Unit suites with coverage
+        timeout-minutes: 25
+        run: pnpm verify:tests
 
   e2e-engines:
     name: e2e engines

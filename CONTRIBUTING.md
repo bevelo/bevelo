@@ -30,7 +30,7 @@ site is `apps/docs`; its README explains how pages and generated data are built.
 
 ## The verify chain
 
-`pnpm verify` runs every gate CI runs in the `verify` job. Run it before you open a
+`pnpm verify` runs every gate CI runs in the `gates` and `tests` jobs. Run it before you open a
 pull request. Each gate is also a script you can run alone:
 
 | script | catches |
