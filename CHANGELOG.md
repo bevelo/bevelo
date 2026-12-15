@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.8
+
+`@bevelo/dnd`, `@bevelo/core`, `@bevelo/react`, `@bevelo/solid`, `@bevelo/vue` and `@bevelo/web`.
 
 ### Drag and drop
 
@@ -8,6 +10,8 @@
 - **Spacing between rows.** Sibling shifts, the placeholder and the closing of the origin count the spacing between rows. A list of one row uses the source list's. A slot's cross position comes from the track's measured geometry when it keeps it.
 - **Room in the hovered lane.** Board bindings grow the lane a row from elsewhere hovers, so its own rows stay inside it. A list also keeps a drag that entered it over the room its opened gap takes past its last row, so the end stays reachable in a list with no space below.
 - **Release outside a board.** Strict sortable boards accept `dropOutside: "nearest"`, which drops a row released outside every container in the nearest one. The default, `"cancel"`, still puts it back.
+
+## 0.1.7
 
 ### Sortable
 

@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/runtime",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "sideEffects": false,
   "type": "module",
   "description": "The live-DOM foundation: one frame loop, one measurement cache, one environment, one pointer pipeline.",

@@ -66,8 +66,17 @@
     {
       "name": "activeElement",
       "layer": "kernel",
-      "signature": "activeElement(doc?)",
-      "text": "The element the document has focus in, or null. Components ask this instead of reading `document.activeElement` themselves: this module is the one place that knows which document a tree belongs to, and a component reading the global would be wrong inside a shadow root or an iframe the platform was pointed at.",
+      "signature": "activeElement",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AdapterCleanup",
+      "layer": "kernel",
+      "signature": "AdapterCleanup",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -147,8 +156,26 @@
     {
       "name": "announce",
       "layer": "kernel",
-      "signature": "announce(text, options?)",
-      "text": "Announces text through a live region. The region is cleared immediately and written one task later. Writing both in the same task leaves the accessible name unchanged from the screen reader's point of view, so the second `\"Saved\"` is never read; clearing first is what makes repetition audible. A newer announcement replaces the pending one, so a burst of messages is not queued behind a stale one.",
+      "signature": "announce",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "AnnouncePriority",
+      "layer": "kernel",
+      "signature": "AnnouncePriority",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "Announcer",
+      "layer": "kernel",
+      "signature": "Announcer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -156,10 +183,10 @@
     {
       "name": "applyInertRegions",
       "layer": "kernel",
-      "signature": "applyInertRegions(doc, options?)",
-      "text": "Make the page unreachable behind a modal. Everything becomes inert except the kept elements, their ancestors and the page's live regions: along each kept element's path to the body, every sibling goes inert, across shadow roots. Inerting siblings rather than whole top-level regions is what keeps a live region inside the app announcing, and what leaves each sibling's `inert` a fact a page can read on the element itself. An element that already carries `inert` belongs to whoever set it and is left alone, so the release removes only what this call added. Nesting is the caller's: a second call adds nothing and its release would remove the first call's attributes, so a modal stack calls this once per top layer rather than once per layer.",
+      "signature": "applyInertRegions",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -183,10 +210,10 @@
     {
       "name": "applyResizeBatch",
       "layer": "kernel",
-      "signature": "applyResizeBatch(previous, entries, plan, options?)",
-      "text": "Read one delivery of measurements against the sizes already known. Four decisions, each a bug a component would otherwise ship: - The first delivery is a baseline. An observer reports what it sees the moment it starts observing; without this, every popover resizes on open and every panel plays an entrance animation nobody asked for. - A difference below the tolerance is not a resize. Fractional device pixels make a border box wobble by a third of a pixel between frames, and a component that acts on that wobbles with it. - A failed measurement never overwrites a good one. A NaN or negative size with no previous value leaves the key absent — absence means \"not measured yet\", which a component already handles, while a 0×0 anchor is silently placed wrong. - A key that is not in the plan is ignored rather than reported. The observer and the plan disagreeing is the caller's bug, and reporting it as a resize would make the component act on a box it never asked for.",
+      "signature": "applyResizeBatch",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -381,8 +408,8 @@
     {
       "name": "beginEnter",
       "layer": "kernel",
-      "signature": "beginEnter(element)",
-      "text": "Starts an element's entry: `data-starting-style` for one painted frame. The attribute has to be *seen* once — it is the style a transition starts from — so it is cleared after the frame that painted it. Returns a cleanup that clears it early, for an element removed mid-entry.",
+      "signature": "beginEnter",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -417,8 +444,8 @@
     {
       "name": "bindBackGesture",
       "layer": "kernel",
-      "signature": "bindBackGesture(doc, onBack)",
-      "text": "Answers the platform's back gesture for a held layer through a CloseWatcher. The watcher is created when the layer binds and destroyed when the cleanup runs. A cancelable close request (one the user activation allows) is answered and the watcher kept; a close that cannot be canceled has already closed the watcher, so a new one takes its place while the layer stays. Where the browser has no CloseWatcher this binds nothing.",
+      "signature": "bindBackGesture",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -471,8 +498,8 @@
     {
       "name": "bindDismissals",
       "layer": "kernel",
-      "signature": "bindDismissals(element, onDismiss, options?)",
-      "text": "Binds Escape and outside-press dismissal to one element. The element is the boundary: a press inside it (or inside a node portalled from it, or an `inside` element) is not an outside press. When the element is already a layer this adds a dismissal handler to it instead of stacking a second entry, so an overlay that used `pushLayer` for modal behaviour keeps one place in the stack. Escape is delivered only when this element is the top layer. An outside press goes to every layer it is outside of, top down, until a layer that contains it or one that shields the layers beneath, so a press outside a popover and the menu open from it closes both.",
+      "signature": "bindDismissals",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -480,8 +507,8 @@
     {
       "name": "bindFocusFlow",
       "layer": "kernel",
-      "signature": "bindFocusFlow(panel, trigger, options?)",
-      "text": "Moves Tab between a trigger and a panel portalled away from it, so the panel sits in the page's Tab order right after its trigger, wherever it renders. While bound: Tab from the trigger enters the panel's first stop, Shift+Tab from the panel's first stop (or the panel itself) goes back to the trigger, and Tab from its last stop goes to the first tabbable element after the trigger in document order. With nothing after the trigger, Tab is left to the browser, which moves focus out of the page. Call it while the panel is open and non-modal; the returned cleanup removes the listeners. A panel with nothing to tab to takes focus itself, unless `skipEmpty` is set: then Tab from the trigger is left to the browser. Each Tab reads the panel again, so content that arrives while it is open counts.",
+      "signature": "bindFocusFlow",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -543,17 +570,17 @@
     {
       "name": "bindKeyboardInset",
       "layer": "kernel",
-      "signature": "bindKeyboardInset(element, options?)",
-      "text": "The on-screen keyboard's height on one element, as a CSS custom property. `coveredBottom` is the decision — how much of the layout viewport the visual viewport no longer covers, which is the keyboard and not the URL bar (that collapse resizes the layout viewport too). This writes it to `property` (`--keyboard-inset` by default) in CSS pixels on bind and on every metrics change, so a fixed bottom bar can ride above the keyboard with `bottom: var(--keyboard-inset)`. The element's own value is restored on release. Same contract as {@link bindViewportMetrics}: the write on bind is a style, not a state update, so it cannot land during render; a document with no window gets a no-op.",
+      "signature": "bindKeyboardInset",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "bindLayerPresence",
       "layer": "kernel",
-      "signature": "bindLayerPresence(element, options)",
-      "text": "Binds a layer element's open/closed state to its entry and exit phases. The element is not written to here: the phase the component stores is what its view renders, so `data-starting-style`, `data-ending-style`, `inert` and the deferred `hidden` all survive a patch during the exit (a host re-render would otherwise hide the layer halfway through its own animation). A stylesheet that declares no motion for the closed layer gets a one-frame exit: the motion is read on the frame after the close, since only the closed element shows what the closed state animates. An environment that cannot say what its stylesheets declare (jsdom) gets the timeout, so the lifecycle stays testable.",
+      "signature": "bindLayerPresence",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -579,10 +606,10 @@
     {
       "name": "bindMediaQueries",
       "layer": "kernel",
-      "signature": "bindMediaQueries(view, onChange)",
-      "text": "Subscribe to the media preferences with one listener set for the window. Every query is opened once and every listener fans out to the same callback, so a component that reads the snapshot does not open a `MediaQueryList` of its own — the disagreement this module exists to remove. The deprecated `addListener` is used where `addEventListener` is missing (Safari before 14), detected once per list so add and remove always go through the same API. A resize is listened for as well, because the breakpoint changes on width and no query reports that. The callback receives the aspects that changed, not the whole snapshot alone: a phone rotating changes orientation and breakpoint and leaves the colour scheme alone, and a subscriber that only draws a hover hint wants to hear about \"hover\" and nothing else. No notification on subscribe, for the same reason as the viewport.",
+      "signature": "bindMediaQueries",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -678,10 +705,10 @@
     {
       "name": "bindObservation",
       "layer": "kernel",
-      "signature": "bindObservation(view, plan, resolve, onChange, options?)",
-      "text": "Start watching a plan: one resize observer, one intersection observer and one capture-phase scroll listener for the whole plan. One observer per kind rather than one per element, because the browser delivers a batch to a single callback: a page that observes twelve boxes gets one callback per frame instead of twelve, and the pure layer turns that batch into one answer. The scroll listener is on the document and in the capture phase because a scroll does not bubble, and a capture listener on the document is the only way to hear a container's scroll without adding one listener per container. `resolve` maps a plan key to the element it names. A key that resolves to nothing is skipped rather than throwing: a box that has not rendered yet is the ordinary first frame, and the caller binds again when it does. An environment without the observer constructors keeps the initial measurement and gets no updates — the adapter does not fake a resize loop.",
+      "signature": "bindObservation",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -705,8 +732,8 @@
     {
       "name": "bindPersistentLayer",
       "layer": "kernel",
-      "signature": "bindPersistentLayer(element)",
-      "text": "Marks an element as a persistent layer until the returned cleanup runs.",
+      "signature": "bindPersistentLayer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -912,10 +939,10 @@
     {
       "name": "bindViewportMetrics",
       "layer": "kernel",
-      "signature": "bindViewportMetrics(view, onChange)",
-      "text": "Follow the viewport: window resizes, and the visual viewport's own resize and scroll (the on-screen keyboard and the pinch-zoom are not window resizes). No call on subscribe, which is the rule the runtime's own environment follows: a synchronous notification from a subscribe call is how a React effect ends up updating state during render. The caller reads {@link readViewportMetrics} once for the value it renders. A notification is skipped when the new metrics are the same viewport at the half-pixel tolerance — a scrollbar appearing is a resize event and not a resize anybody can see.",
+      "signature": "bindViewportMetrics",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -923,6 +950,15 @@
       "layer": "kernel",
       "signature": "bindVirtualListViewport(element, ctx)",
       "text": "The viewport slot's binding: observes the scroller, reports plain facts and re-measures after every commit, because a count, row height or host style change can alter the window without a scroll event.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "BoxSize",
+      "layer": "kernel",
+      "signature": "BoxSize",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -955,21 +991,39 @@
       "members": []
     },
     {
+      "name": "Breakpoint",
+      "layer": "kernel",
+      "signature": "Breakpoint",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "BreakpointName",
+      "layer": "kernel",
+      "signature": "BreakpointName",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "breakpointOf",
       "layer": "kernel",
-      "signature": "breakpointOf(width, ladder?)",
-      "text": "The rung a width falls in. A width narrower than the ladder's first rung answers the first rung: a host whose scale starts at 768px still needs a name for a phone, and answering \"nothing\" would make every component handle a fourth state. A width that is not a number answers the base rung, because that is the layout that assumes nothing.",
+      "signature": "breakpointOf",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "BREAKPOINTS",
       "layer": "kernel",
       "signature": "BREAKPOINTS",
-      "text": "The default ladder, mobile-first. These are the widths the kit's own sheets use; they are exported rather than inlined because a component that asks for \"lg\" and a stylesheet that starts its `lg:` at another width is the drift this layer exists to stop. A host with its own scale passes it to {@link breakpointOf} instead of editing this one.",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1083,10 +1137,10 @@
     {
       "name": "canReadClipboard",
       "layer": "kernel",
-      "signature": "canReadClipboard(environment)",
-      "text": "Whether a read can be attempted at all. A read is refused unless the document is focused and the context is secure, and there is no synchronous route to fall back to — the old `execCommand(\"paste\")` was disabled by every engine years ago. So a component that offers \"paste\" must hide it when this answers false, instead of showing a button that can only fail.",
+      "signature": "canReadClipboard",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1137,8 +1191,8 @@
     {
       "name": "carouselCaptureRegion",
       "layer": "kernel",
-      "signature": "carouselCaptureRegion(input)",
-      "text": "Captures the gesture on the carousel region when the browser supports it.",
+      "signature": "carouselCaptureRegion",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -1173,8 +1227,8 @@
     {
       "name": "carouselReleaseRegion",
       "layer": "kernel",
-      "signature": "carouselReleaseRegion(input)",
-      "text": "Releases the carousel region's capture.",
+      "signature": "carouselReleaseRegion",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -1200,8 +1254,8 @@
     {
       "name": "carouselViewportExtent",
       "layer": "kernel",
-      "signature": "carouselViewportExtent(input, vertical)",
-      "text": "One slide's travel in pixels, measured by the adapter.",
+      "signature": "carouselViewportExtent",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -1279,12 +1333,21 @@
       "members": []
     },
     {
+      "name": "ChordShape",
+      "layer": "kernel",
+      "signature": "ChordShape",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "clamp",
       "layer": "kernel",
       "signature": "clamp(value, min, max)",
       "text": "",
       "type": false,
-      "experimental": false,
+      "experimental": true,
       "members": []
     },
     {
@@ -1369,21 +1432,75 @@
       "members": []
     },
     {
+      "name": "ClipboardEnvironment",
+      "layer": "kernel",
+      "signature": "ClipboardEnvironment",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "clipboardFailure",
       "layer": "kernel",
-      "signature": "clipboardFailure(error)",
-      "text": "The reason an error means. `undefined` is \"unsupported\", not \"unavailable\": a missing API answers by not being there, so an adapter that found nothing to call has no error to classify and passes `undefined`. The rejected alternative is an `instanceof DOMException` check, which is false for the error an iframe's clipboard rejects with — a cross-realm object — and true for a DOMException a page threw for another reason, which is why the name is read structurally.",
+      "signature": "clipboardFailure",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ClipboardFailure",
+      "layer": "kernel",
+      "signature": "ClipboardFailure",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ClipboardPort",
+      "layer": "kernel",
+      "signature": "ClipboardPort",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ClipboardRead",
+      "layer": "kernel",
+      "signature": "ClipboardRead",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "clipboardStrategy",
       "layer": "kernel",
-      "signature": "clipboardStrategy(environment)",
-      "text": "How a write should be attempted. The async API is preferred everywhere it can be used. The synchronous `execCommand` route is not a \"todo\": it is the correct answer for an insecure context and for an unfocused document, both of which refuse the async API outright, and it costs a visible selection change, which is why it is the fallback and not the default. A read has no fallback at all — see {@link canReadClipboard} — so a caller must not assume the two directions share a strategy.",
+      "signature": "clipboardStrategy",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ClipboardStrategy",
+      "layer": "kernel",
+      "signature": "ClipboardStrategy",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ClipboardWrite",
+      "layer": "kernel",
+      "signature": "ClipboardWrite",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -1480,6 +1597,15 @@
       "name": "colorPickerPrimitive",
       "layer": "kernel",
       "signature": "colorPickerPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ColorScheme",
+      "layer": "kernel",
+      "signature": "ColorScheme",
       "text": "",
       "type": false,
       "experimental": false,
@@ -1765,6 +1891,15 @@
       "members": []
     },
     {
+      "name": "ContrastPreference",
+      "layer": "kernel",
+      "signature": "ContrastPreference",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "contrastRatio",
       "layer": "foundation",
       "signature": "contrastRatio(colorA, colorB)",
@@ -1803,10 +1938,10 @@
     {
       "name": "coveredBottom",
       "layer": "kernel",
-      "signature": "coveredBottom(metrics)",
-      "text": "How much of the layout viewport's bottom the user cannot see, in CSS pixels. A keyboard inset is this number capped by a measured keyboard height. The cap is not here because the keyboard's height is not in the metrics: it is a difference between two measurements taken at different times (before and after focus), which is history, and a value cannot hold history honestly. A caller that measured a keyboard height caps this number itself.",
+      "signature": "coveredBottom",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -1938,10 +2073,10 @@
     {
       "name": "createClipboardPort",
       "layer": "kernel",
-      "signature": "createClipboardPort(view)",
-      "text": "The clipboard port for a window. Writes follow {@link clipboardStrategy }: the async API where it can be used, the synchronous route where it cannot, and `unsupported` where neither exists. A refused async write falls back to the synchronous route when the environment has one — being refused for an unfocused document is exactly the case the fallback is for — and the original reason is kept when the fallback fails too, because that reason is the one that tells the user what to change.",
+      "signature": "createClipboardPort",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -2190,8 +2325,8 @@
     {
       "name": "createRovingFocus",
       "layer": "kernel",
-      "signature": "createRovingFocus(container, options?)",
-      "text": "Creates a roving-focus engine over the items inside `container`. Exactly one item carries tabindex=0 at any time: the item that had focus last, else the chosen item, else the first enabled one. Disabled items are skipped by every movement. A container whose items are all disabled has no tab stop at all — the honest answer, rather than a stop that goes nowhere.",
+      "signature": "createRovingFocus",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2217,8 +2352,8 @@
     {
       "name": "createScrollAreaChannel",
       "layer": "kernel",
-      "signature": "createScrollAreaChannel(elements)",
-      "text": "Create the imperative channel a scroll-area primitive consumes. Every method reads the element lazily, so the channel may be created before the refs resolve and keeps working when a framework re-renders the same node.",
+      "signature": "createScrollAreaChannel",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2244,8 +2379,8 @@
     {
       "name": "createTimelinePositions",
       "layer": "kernel",
-      "signature": "createTimelinePositions(root, options?)",
-      "text": "Keeps the event marks inside `root` true to the page's own order.",
+      "signature": "createTimelinePositions",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2343,8 +2478,8 @@
     {
       "name": "createWaterfallChannel",
       "layer": "kernel",
-      "signature": "createWaterfallChannel(viewport)",
-      "text": "Create a lazy measurement channel for one waterfall scroll container.",
+      "signature": "createWaterfallChannel",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2352,8 +2487,8 @@
     {
       "name": "createWaterfallChartRoving",
       "layer": "kernel",
-      "signature": "createWaterfallChartRoving()",
-      "text": "Creates the DOM half of the waterfall chart's roving-focus contract.",
+      "signature": "createWaterfallChartRoving",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2379,10 +2514,28 @@
     {
       "name": "crossedVisibility",
       "layer": "kernel",
-      "signature": "crossedVisibility(visible, ratio, options?)",
-      "text": "Whether an intersection ratio crossed the line, from the state it was in. The two thresholds exist for one bug: an element sitting exactly on a fold reports ratios around the threshold every frame, and a component that starts work on \"entered\" and stops on \"left\" restarts it dozens of times per scroll. A gap between the thresholds makes the state sticky. The gap is normalised — an `exitAt` above `enterAt` would be a band that is both entered and left, so the exit is pulled down to the entry rather than trusted. A ratio that is not a number answers \"unchanged\": a measurement the page cannot make must not flip a component's state, and a NaN would do exactly that.",
+      "signature": "crossedVisibility",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "Crossing",
+      "layer": "kernel",
+      "signature": "Crossing",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "CrossingOptions",
+      "layer": "kernel",
+      "signature": "CrossingOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -2668,7 +2821,7 @@
       "name": "DEFAULT_OVERSCAN",
       "layer": "kernel",
       "signature": "DEFAULT_OVERSCAN",
-      "text": "How many extra items to render on each side of the viewport.",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2901,8 +3054,8 @@
     {
       "name": "directionOfElement",
       "layer": "kernel",
-      "signature": "directionOfElement(target)",
-      "text": "Resolve the reading direction for one element.",
+      "signature": "directionOfElement",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2910,8 +3063,8 @@
     {
       "name": "directionOfKeyEvent",
       "layer": "kernel",
-      "signature": "directionOfKeyEvent(input)",
-      "text": "Resolve the reading direction for one keyboard event's target.",
+      "signature": "directionOfKeyEvent",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2939,6 +3092,33 @@
       "layer": "popups",
       "signature": "DISMISS_DISTANCE",
       "text": "The travel, in px, that a release has to cover before it closes the sheet. It is the length of a thumb's deliberate push rather than a nudge: below it a sheet settles back, above it the sheet closes.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "DismissalOptions",
+      "layer": "kernel",
+      "signature": "DismissalOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "DismissHandler",
+      "layer": "kernel",
+      "signature": "DismissHandler",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "DismissReason",
+      "layer": "kernel",
+      "signature": "DismissReason",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -2975,6 +3155,15 @@
       "layer": "popups",
       "signature": "dragTravel(direction, delta)",
       "text": "How far a pointer moved toward the sheet's closing edge, in px. Positive is closing for every edge: down for a bottom sheet, up for a top sheet, right for a right sheet. The movement across the axis is ignored here and by the caller, which is what keeps a diagonal drag from being read as two gestures.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "DragTravel",
+      "layer": "kernel",
+      "signature": "DragTravel",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -3180,8 +3369,8 @@
     {
       "name": "existingLayerRoot",
       "layer": "kernel",
-      "signature": "existingLayerRoot(doc)",
-      "text": "The layer root when one already exists, without creating it. Read paths — part resolution, dismissal scans — must not materialize the portal container just to look inside it, so they ask this instead of `layerRoot`, which appends the element on first call.",
+      "signature": "existingLayerRoot",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -3216,8 +3405,8 @@
     {
       "name": "fieldKeepsCaretKey",
       "layer": "kernel",
-      "signature": "fieldKeepsCaretKey(event, el)",
-      "text": "Whether a key belongs to the caret of the text field it was pressed in. Home and End always move the caret. A horizontal arrow does while the caret can still travel the way it points, or while text is selected; at the end it points at, the key is free for whatever moves between the fields' neighbours. A field with no caret at all, like a checkbox, keeps no arrow.",
+      "signature": "fieldKeepsCaretKey",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -3468,8 +3657,8 @@
     {
       "name": "focusablePressTarget",
       "layer": "kernel",
-      "signature": "focusablePressTarget(node)",
-      "text": "The focusable element a press on `node` would reach, including a child of a control.",
+      "signature": "focusablePressTarget",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -3477,8 +3666,8 @@
     {
       "name": "focusables",
       "layer": "kernel",
-      "signature": "focusables(root)",
-      "text": "The tabbable elements inside a root, in document order, shadow trees included. Tabbable, not merely focusable: tabindex -1 is skipped (it is focusable programmatically, which is what an overlay root and its items use), hidden, inert, aria-hidden and disabled elements are skipped, a radio group is one stop, and a native control's browser-imposed tabindex is respected.",
+      "signature": "focusables",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -3486,8 +3675,26 @@
     {
       "name": "focusFirst",
       "layer": "kernel",
-      "signature": "focusFirst(root, options?)",
-      "text": "Focuses the first tabbable descendant, else the fallback, else the root when the root itself opted into focus with a tabindex. Returns what it focused, so a caller can report \"focus could not enter\" without reading activeElement. The root is a last resort rather than the first choice: a dialog root with tabindex -1 is where focus goes only when there is nothing inside it.",
+      "signature": "focusFirst",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FocusFirstOptions",
+      "layer": "kernel",
+      "signature": "FocusFirstOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FocusGuardState",
+      "layer": "kernel",
+      "signature": "FocusGuardState",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -3513,10 +3720,19 @@
     {
       "name": "focusPull",
       "layer": "kernel",
-      "signature": "focusPull(state)",
-      "text": "The decision, in the order the checks matter. `move` first, because the focus event caused by the guard's own move arrives before the call returns and answering it schedules a move from inside a move — the two-guard bounce. Then disconnection, because a guard whose root left the document has lost its own focus and must release rather than fight for it. Then visibility, then ownership, and only then the pull. The default for every field is the quiet answer: an unstated `innermost` is false, so a caller that has not worked out the ownership does not pull.",
+      "signature": "focusPull",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "FocusPull",
+      "layer": "kernel",
+      "signature": "FocusPull",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -4017,8 +4233,8 @@
     {
       "name": "hoverCapability",
       "layer": "kernel",
-      "signature": "hoverCapability(view?)",
-      "text": "Whether the current device offers a hover-capable pointer. This is a DOM fact, not primitive policy: adapters read it here and pass the answer into overlays as input. A missing or unanswerable window reports false, which keeps a hover-only affordance closed when nobody can prove hover exists.",
+      "signature": "hoverCapability",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4099,9 +4315,9 @@
       "name": "IDLE_AFTER",
       "layer": "kernel",
       "signature": "IDLE_AFTER",
-      "text": "How long a still pointer stays awake before it counts as idle. Three seconds: long enough that reading a panel does not dismiss it, short enough that the chrome is gone before the user's hand reaches the keyboard.",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4125,10 +4341,10 @@
     {
       "name": "idleThreshold",
       "layer": "kernel",
-      "signature": "idleThreshold(options?)",
-      "text": "The threshold {@link pointerIdle} will use for these options. Exported because an adapter that schedules a timer needs the same number the decision compares against; reading the option again with its own fallback is how a timer ends up waking a millisecond before the decision agrees that the pointer is idle. A threshold that cannot be used — zero, negative, NaN, infinite — is {@link IDLE_AFTER}, not a pointer that is idle on every read.",
+      "signature": "idleThreshold",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4170,8 +4386,8 @@
     {
       "name": "imageCropperAnchor",
       "layer": "kernel",
-      "signature": "imageCropperAnchor(input, box)",
-      "text": "The pointer's position from the viewport's centre, in pixels.",
+      "signature": "imageCropperAnchor",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4188,8 +4404,8 @@
     {
       "name": "imageCropperCaptureViewport",
       "layer": "kernel",
-      "signature": "imageCropperCaptureViewport(input)",
-      "text": "Captures the gesture on the viewport when the browser supports it.",
+      "signature": "imageCropperCaptureViewport",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4206,8 +4422,8 @@
     {
       "name": "imageCropperReleaseViewport",
       "layer": "kernel",
-      "signature": "imageCropperReleaseViewport(input)",
-      "text": "Releases the viewport's capture.",
+      "signature": "imageCropperReleaseViewport",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4215,8 +4431,8 @@
     {
       "name": "imageCropperViewportPoint",
       "layer": "kernel",
-      "signature": "imageCropperViewportPoint(input)",
-      "text": "The pointer's position inside the viewport, from its top left corner.",
+      "signature": "imageCropperViewportPoint",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4224,8 +4440,8 @@
     {
       "name": "imageCropperViewportSize",
       "layer": "kernel",
-      "signature": "imageCropperViewportSize(input)",
-      "text": "The viewport's layout box, the one fact only layout knows.",
+      "signature": "imageCropperViewportSize",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4260,10 +4476,10 @@
     {
       "name": "inertKeys",
       "layer": "kernel",
-      "signature": "inertKeys(regions)",
-      "text": "The regions that must become inert while a modal is open. A region this lock did not inert is never restored by it: an element that was already inert belongs to whatever inerted it, and removing the attribute on release would make a page interactive that another overlay deliberately locked. Duplicate keys answer once — a host that reports the same region twice (a portalled node's owner and its parent) must not get two answers for one element.",
+      "signature": "inertKeys",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4271,6 +4487,15 @@
       "layer": "popups",
       "signature": "inertMarkers(entries)",
       "text": "The layers a reader must not reach: everything under the topmost modal. Markers, not entries, because a host applies this to elements. Duplicates are dropped: a host that pushed the same marker twice (a popup reopened before its close settled) must still get one answer per element.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "InertRegionsOptions",
+      "layer": "kernel",
+      "signature": "InertRegionsOptions",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4332,8 +4557,8 @@
     {
       "name": "inPersistentLayer",
       "layer": "kernel",
-      "signature": "inPersistentLayer(node)",
-      "text": "Whether a node sits inside a persistent layer.",
+      "signature": "inPersistentLayer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4386,8 +4611,8 @@
     {
       "name": "inputMovementStaysWithin",
       "layer": "kernel",
-      "signature": "inputMovementStaysWithin(input, selector)",
-      "text": "Whether a pointer/focus movement remains inside the target's nearest region.",
+      "signature": "inputMovementStaysWithin",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4404,17 +4629,26 @@
     {
       "name": "inputProfile",
       "layer": "kernel",
-      "signature": "inputProfile(snapshot)",
-      "text": "Read the input profile. The table has one row that is not obvious: a fine pointer that cannot hover is a stylus, not a mouse — a mouse always hovers, and a pen hovering over a tablet is a different interaction. A coarse primary pointer on a device that can hover is a tablet with a trackpad, which is the one case where both the touch target and the hover hint are right.",
+      "signature": "inputProfile",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "InputProfile",
+      "layer": "kernel",
+      "signature": "InputProfile",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "inputTargetWithin",
       "layer": "kernel",
-      "signature": "inputTargetWithin(input, selector)",
-      "text": "Whether one input's target is or sits inside an element matching selector.",
+      "signature": "inputTargetWithin",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4433,6 +4667,15 @@
       "layer": "direct-manipulation",
       "signature": "insetRect(area, size)",
       "text": "The box a point may occupy if its own size has to stay inside an area — the container inset by the element's size, which is what a drag's bounds are. A size larger than the area leaves an empty range (width and height 0) at the area's origin rather than a negative one: an element that cannot fit must not be given a range that runs backwards.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "Insets",
+      "layer": "kernel",
+      "signature": "Insets",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4602,8 +4845,8 @@
     {
       "name": "isFocused",
       "layer": "kernel",
-      "signature": "isFocused(element)",
-      "text": "Whether an element is the focused one, or carries focus itself. `matches(\":focus\")` covers the case `activeElement` cannot: inside a shadow tree `activeElement` is the shadow host, so the node that actually has focus is only visible to the selector.",
+      "signature": "isFocused",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4773,8 +5016,8 @@
     {
       "name": "isTopLayer",
       "layer": "kernel",
-      "signature": "isTopLayer(element)",
-      "text": "Whether this element is the top layer of its document.",
+      "signature": "isTopLayer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -4782,10 +5025,10 @@
     {
       "name": "isTouchDevice",
       "layer": "kernel",
-      "signature": "isTouchDevice(probe)",
-      "text": "Whether the device has a touchscreen, which is not the same question as whether it is being used by touch: a touchscreen laptop answers true here and \"mouse\" to the media layer. Both answers are needed — this one decides whether to offer touch affordances at all, and the media snapshot decides which affordance is the primary one. `maxTouchPoints` is preferred over the UA: it is what the browser knows about the hardware rather than what it decided to say about itself, and an iPad in desktop mode reports a Mac UA with 5 points.",
+      "signature": "isTouchDevice",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4863,10 +5106,10 @@
     {
       "name": "isZoomed",
       "layer": "kernel",
-      "signature": "isZoomed(metrics, tolerance?)",
-      "text": "Whether the page is zoomed away from 1, in either direction. A pinch-out (scale below 1) is as much a zoom as a pinch-in, and the reason to ask is the same: a fixed overlay sized from the layout viewport is wrong by the factor. The tolerance absorbs the sub-percent jitter a trackpad pinch leaves behind, which would otherwise make every measurement look new.",
+      "signature": "isZoomed",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -4951,21 +5194,39 @@
       "members": []
     },
     {
+      "name": "KeyboardPlatform",
+      "layer": "kernel",
+      "signature": "KeyboardPlatform",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "Keycap",
+      "layer": "kernel",
+      "signature": "Keycap",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "keycapOrder",
       "layer": "kernel",
-      "signature": "keycapOrder(platform)",
-      "text": "The order the caps are drawn in, left to right.",
+      "signature": "keycapOrder",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "keycaps",
       "layer": "kernel",
-      "signature": "keycaps(chord, platform)",
-      "text": "The caps for a chord: its modifiers in the platform's order, then the key. A chord with no main key answers its modifiers alone — a lone \"shift\" is what a chord written as a modifier renders as, and returning a cap for an empty key would draw a blank box. A chord that names nothing at all answers no caps, which is what a caller that failed to parse should get rather than a placeholder.",
+      "signature": "keycaps",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5059,10 +5320,55 @@
       "members": []
     },
     {
+      "name": "Layer",
+      "layer": "kernel",
+      "signature": "Layer",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "LayerOptions",
+      "layer": "kernel",
+      "signature": "LayerOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "LayerPhase",
+      "layer": "kernel",
+      "signature": "LayerPhase",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "LayerPresence",
+      "layer": "kernel",
+      "signature": "LayerPresence",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "LayerPresenceOptions",
+      "layer": "kernel",
+      "signature": "LayerPresenceOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "layerRoot",
       "layer": "kernel",
-      "signature": "layerRoot(doc?)",
-      "text": "The element portalled parts are appended to: one lazily created `<div data-ui-layer-root>` per document, as the last child of body. A shared root rather than a per-overlay parent, because stacking order is document order in the layer root and a per-overlay parent would need z-index bookkeeping to reproduce it. The root is re-appended when the host emptied body: that is a host choice we should follow, not a detached page.",
+      "signature": "layerRoot",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5070,8 +5376,8 @@
     {
       "name": "layers",
       "layer": "kernel",
-      "signature": "layers(doc?)",
-      "text": "The stacked elements, bottom to top (optionally scoped to `doc`).",
+      "signature": "layers",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5187,17 +5493,17 @@
     {
       "name": "lockPageScroll",
       "layer": "kernel",
-      "signature": "lockPageScroll(doc)",
-      "text": "Lock the page's scroll without moving it sideways. The scrollbar's width is measured from the document's client width; a document that reports none (a hidden tab, jsdom, a display:none iframe) is treated as an overlay scrollbar and gets no padding — a page whose client width cannot be read must not be shifted by a made-up fifteen pixels. Counted per document, like the platform's own lock: nested modals share one lock and only the last release restores the styles.",
+      "signature": "lockPageScroll",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "lockScroll",
       "layer": "kernel",
-      "signature": "lockScroll(doc?)",
-      "text": "Locks page scroll while preserving the scrollbar's width. The arithmetic is the platform foundation's `scrollLockEdits`, applied by its adapter: the scrollbar's width is compensated on the side the scrollbar is actually on (left in a right-to-left page), added to whatever padding body already had, and never invented when the document cannot report a client width. The gutter is not rounded, so a fractional scrollbar leaves no sub-pixel gap. Counted per document, so nested overlays share one lock and only the last release restores the styles.",
+      "signature": "lockScroll",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5305,27 +5611,54 @@
       "name": "MEDIA_QUERIES",
       "layer": "kernel",
       "signature": "MEDIA_QUERIES",
-      "text": "The query strings, in one place, so the adapter and a stylesheet cannot drift. `prefers-color-scheme: light` is deliberately absent: the absence of `dark` is light, and a browser that matches neither is a browser with no preference, which CSS resolves the same way.",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "MediaAspect",
+      "layer": "kernel",
+      "signature": "MediaAspect",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "mediaChanges",
       "layer": "kernel",
-      "signature": "mediaChanges(before, after, ladder?)",
-      "text": "Which aspects differ between two snapshots, in a fixed order. A subscriber that re-renders everything on every change is the reason this exists: a phone rotating changes orientation and breakpoint at once but leaves the colour scheme alone, and a component that only draws a hover hint wants to hear about \"hover\" and nothing else. The breakpoint aspect compares names, not widths, so a one-pixel resize inside a rung is not a change.",
+      "signature": "mediaChanges",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "MediaFacts",
+      "layer": "kernel",
+      "signature": "MediaFacts",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "mediaSnapshot",
       "layer": "kernel",
-      "signature": "mediaSnapshot(facts)",
-      "text": "The snapshot the answers describe. Orientation comes from the width and height rather than from a query, even though `(orientation: portrait)` exists: the two would have to agree in the same frame anyway, a square viewport is portrait by the specification, and a number the adapter already read cannot be a frame behind the query beside it. The query is used only when the sizes are unknown, which is the server's case. The fallbacks for an unanswerable environment are conservative on purpose: no pointer known means no pointer, which makes a component show keyboard affordances — always correct, if occasionally not optimal — instead of a hover state a finger can never trigger.",
+      "signature": "mediaSnapshot",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "MediaSnapshot",
+      "layer": "kernel",
+      "signature": "MediaSnapshot",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -5567,6 +5900,15 @@
       "layer": "focus",
       "signature": "modalityAfter(previous, event)",
       "text": "The modality after an event. `programmatic` keeps the previous one: a dialog that focuses its first field after Escape must not pretend the pointer did it, and a menu that focuses a row after a click must not pretend a keyboard did. Script focus inherits the user's last real input, which is the behaviour browsers implement for `:focus-visible` and the reason a click-through still draws no ring.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ModifierKind",
+      "layer": "kernel",
+      "signature": "ModifierKind",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5833,12 +6175,39 @@
       "members": []
     },
     {
+      "name": "ObservationOptions",
+      "layer": "kernel",
+      "signature": "ObservationOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "observationPlan",
       "layer": "kernel",
-      "signature": "observationPlan(requests)",
-      "text": "Turn the boxes a component cares about into the watches it needs. A trigger and its content are both watched for resize and intersection: the content's size can exceed the room the trigger has, and either one leaving the screen means the panel has to move or close. A scroll container is watched for resize and scroll and deliberately not for intersection — an observer on the container measures the container's own visibility, which the panel inside it already learns from its own entry, and a container that scrolls its content out of view is exactly the case IntersectionObserver reports as still intersecting.",
+      "signature": "observationPlan",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ObservationPlan",
+      "layer": "kernel",
+      "signature": "ObservationPlan",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ObservationReport",
+      "layer": "kernel",
+      "signature": "ObservationReport",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -5846,6 +6215,24 @@
       "layer": "kernel",
       "signature": "observe(listener, options?)",
       "text": "The change feed: hears every committed change to the described UI inside `within` — kit components and host markup alike, because both are described by the same walk `snapshot` uses. Commit detection has two sources: `notifyAgentCommit` from bound primitive instances for kit DOM, and a `MutationObserver` plus input/change/focus events for host markup (property-level writes like an input's `value` never reach a MutationObserver). Everything batches into one microtask scan, so a gesture that moves through twenty frames reports once — at commit. The first scan is a silent baseline: subscribing is not a change. `meta.source` is `\"programmatic\"` for changes `act` caused and the last trusted modality otherwise; untrusted synthetic events cannot pose as a person because the tracker only hears `isTrusted` input.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ObserveRequest",
+      "layer": "kernel",
+      "signature": "ObserveRequest",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ObserveRole",
+      "layer": "kernel",
+      "signature": "ObserveRole",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5871,10 +6258,10 @@
     {
       "name": "onScreen",
       "layer": "kernel",
-      "signature": "onScreen(metrics, rect)",
-      "text": "How much of a layout-space rectangle the user can see. `fraction` is the visible area over the whole area; a rectangle with no area (a caret, a zero-width anchor) counts as fully visible when it is inside, because the alternative — 0/0 — makes the one component that positions a caret impossible to write. A rectangle that ended up with a NaN size is not visible: a measurement that failed must not read as an element on screen.",
+      "signature": "onScreen",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -5909,6 +6296,15 @@
       "layer": "kernel",
       "signature": "optionDomId(instanceId, index)",
       "text": "The id of the option at a position in the host's array.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "Orientation",
+      "layer": "kernel",
+      "signature": "Orientation",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -5968,10 +6364,46 @@
       "members": []
     },
     {
+      "name": "OutsidePressConsumption",
+      "layer": "kernel",
+      "signature": "OutsidePressConsumption",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "outsidePressFocusRestore",
       "layer": "popups",
       "signature": "outsidePressFocusRestore(press)",
       "text": "Whether focus returns after an outside press. Focus stays on a focusable element the press reached. A mouse or pen press waits until it is over, because the browser's own focus change after `pointerdown` would undo an immediate restore. A tap dismisses on `click`, after that change, so it returns at once.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PadPhase",
+      "layer": "kernel",
+      "signature": "PadPhase",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PadPoint",
+      "layer": "kernel",
+      "signature": "PadPoint",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PageRegion",
+      "layer": "kernel",
+      "signature": "PageRegion",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6121,6 +6553,15 @@
       "members": []
     },
     {
+      "name": "PhysicalSide",
+      "layer": "kernel",
+      "signature": "PhysicalSide",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "pickerIndex",
       "layer": "lists",
       "signature": "pickerIndex(input)",
@@ -6231,8 +6672,8 @@
     {
       "name": "placeFieldCaret",
       "layer": "kernel",
-      "signature": "placeFieldCaret(el, atEnd)",
-      "text": "Puts a text field's caret at the end a move pointed at, so pressing the same key again travels on instead of walking back through the text.",
+      "signature": "placeFieldCaret",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6258,10 +6699,19 @@
     {
       "name": "platformOf",
       "layer": "kernel",
-      "signature": "platformOf(probe)",
-      "text": "Whether a Mac, iPhone or iPad is running the page, which decides between ⌘ and Ctrl in a hint and between the two cap orders. \"other\" is the answer for a server, a worker and every failed probe: a hint that prints Ctrl on a Mac is wrong but readable, while a glyph the platform does not have is not.",
+      "signature": "platformOf",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PlatformProbe",
+      "layer": "kernel",
+      "signature": "PlatformProbe",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -6294,10 +6744,10 @@
     {
       "name": "pointerActivity",
       "layer": "kernel",
-      "signature": "pointerActivity(state, signal, now)",
-      "text": "The state after one event. Three rules: - An event type the tracker does not own leaves everything alone. `pointerenter` and `pointerleave` are not activity, and a component that passes every event it receives must not have its hint kept alive by the one that means \"gone\". - The clock is only written when it can be read. A broken clock still updates the press and the device: losing those makes a drag look abandoned, while losing the timestamp only makes the next idle check answer from the last good reading. - A press keeps the tracker awake through {@link pointerIdle}, not here: this function reports the state, and the decision about idleness belongs to the question.",
+      "signature": "pointerActivity",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6312,19 +6762,73 @@
     {
       "name": "pointerIdle",
       "layer": "kernel",
-      "signature": "pointerIdle(state, now, options?)",
-      "text": "The idle question, answered from the state and a clock reading. `waited` is clamped at zero: a clock that went backwards (a fake clock in a test, a monotonic clock reset by a sleep) must not produce a negative wait, which would read as \"idle for -4 seconds\" and, in the caller's comparison, as idle forever. A press suppresses idle while the press lasts — the number a slider shows while the thumb is held is the case, and a value that disappears mid-drag is worse than a hint that stays a moment too long. The threshold is inclusive: \"idle after 3000 ms\" means 3000 ms is enough. A threshold that cannot be used (zero, negative, NaN, infinite) falls back to {@link IDLE_AFTER} rather than making the pointer idle on every read.",
+      "signature": "pointerIdle",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PointerKind",
+      "layer": "kernel",
+      "signature": "PointerKind",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PointerPrecision",
+      "layer": "kernel",
+      "signature": "PointerPrecision",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PointerSignal",
+      "layer": "kernel",
+      "signature": "PointerSignal",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "pointerState",
       "layer": "kernel",
-      "signature": "pointerState(now?)",
-      "text": "The state a tracker starts in. A caller passes the clock it will keep using — `pointerState(performance.now())` — because starting at 0 and comparing against a clock that starts at 500000 makes the first idle check see an hour of stillness.",
+      "signature": "pointerState",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PointerState",
+      "layer": "kernel",
+      "signature": "PointerState",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PointerTracker",
+      "layer": "kernel",
+      "signature": "PointerTracker",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "PointerTrackerOptions",
+      "layer": "kernel",
+      "signature": "PointerTrackerOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -6366,8 +6870,8 @@
     {
       "name": "portalOwnerOf",
       "layer": "kernel",
-      "signature": "portalOwnerOf(node)",
-      "text": "The element a portalled node was rendered from, if it is one. Part resolution and dismissal both need \"which component does this node belong to\" for elements that no longer sit in their owner's subtree; the DOM cannot answer it once the node lives under the layer root, so the answer lives here.",
+      "signature": "portalOwnerOf",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6402,8 +6906,8 @@
     {
       "name": "prefersReducedMotion",
       "layer": "kernel",
-      "signature": "prefersReducedMotion(doc?)",
-      "text": "The reduced-motion answer for a document. The answer is the platform foundation's media snapshot, read through its own adapter: this module does not open a media query itself, because a component that asks `matchMedia` is a component that can disagree with the one next to it about the same frame. A document with no window, or a window that cannot be asked, is not a document that says \"no motion\" — it is a document that cannot answer, and the snapshot's fallback (no preference expressed) is what it reports.",
+      "signature": "prefersReducedMotion",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6411,8 +6915,8 @@
     {
       "name": "prepareAnnouncements",
       "layer": "kernel",
-      "signature": "prepareAnnouncements(doc?)",
-      "text": "Creates both live regions ahead of the first announcement, so a screen reader already follows them when it comes.",
+      "signature": "prepareAnnouncements",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6421,7 +6925,7 @@
       "name": "PRESENCE_TIMEOUT",
       "layer": "kernel",
       "signature": "PRESENCE_TIMEOUT",
-      "text": "How long a close may be deferred when the environment cannot report its animations (jsdom) or an animation never finishes. 200 ms is a short close, so a leaking attribute cannot outlive a frame the user can see by more than that.",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6474,8 +6978,8 @@
     {
       "name": "promoteTopLayer",
       "layer": "kernel",
-      "signature": "promoteTopLayer(element)",
-      "text": "Promotes a connected overlay element into the browser's Top Layer via `popover=\"manual\"` + `showPopover()` when supported, returning a cleanup that hides and restores the element's prior `popover` attribute.",
+      "signature": "promoteTopLayer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6492,7 +6996,7 @@
     {
       "name": "pushLayer",
       "layer": "kernel",
-      "signature": "pushLayer(element, options?)",
+      "signature": "pushLayer",
       "text": "",
       "type": false,
       "experimental": false,
@@ -6627,8 +7131,8 @@
     {
       "name": "ratingStarFractionForPress",
       "layer": "kernel",
-      "signature": "ratingStarFractionForPress(input, index)",
-      "text": "Horizontal press position inside a star, as a 0..1 fraction. Undefined means there is no trustworthy measurement (no star, no layout, or a different star than the part asked about), so core uses its whole-star fallback instead of inventing a half.",
+      "signature": "ratingStarFractionForPress",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6645,8 +7149,8 @@
     {
       "name": "ratingStarIndexForInput",
       "layer": "kernel",
-      "signature": "ratingStarIndexForInput(input)",
-      "text": "The star index an opaque input happened on, or undefined when it did not.",
+      "signature": "ratingStarIndexForInput",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6726,28 +7230,28 @@
     {
       "name": "readMediaSnapshot",
       "layer": "kernel",
-      "signature": "readMediaSnapshot(view)",
-      "text": "Read the media snapshot for a window. A window without `matchMedia` answers `undefined` for every query rather than `false`: a browser that cannot be asked is not a browser that says \"no\", and the pure builder's fallbacks are chosen for exactly that case. The width and height are read here because they are the breakpoint's input and the orientation's source of truth.",
+      "signature": "readMediaSnapshot",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "readPlatform",
       "layer": "kernel",
-      "signature": "readPlatform(view)",
-      "text": "Which platform this window is on, for a shortcut display. The fields are read here and classified in `environment.ts`; a caller that renders a hint for another platform passes `platformOf` a probe of its own instead of calling this.",
+      "signature": "readPlatform",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "readViewportMetrics",
       "layer": "kernel",
-      "signature": "readViewportMetrics(view)",
-      "text": "Read the metrics the page is drawn in, as the pure value describes them. A window without a visual viewport reports only the layout one and {@link viewportMetrics } derives the rest: that is the correct split, because the browser that lacks the API is the browser that cannot zoom.",
+      "signature": "readViewportMetrics",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -6798,8 +7302,17 @@
     {
       "name": "refreshResizableCursor",
       "layer": "kernel",
-      "signature": "refreshResizableCursor(doc)",
-      "text": "The cursor may have changed, as it does when a handle reaches a limit.",
+      "signature": "refreshResizableCursor",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "RegionRole",
+      "layer": "kernel",
+      "signature": "RegionRole",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6834,8 +7347,8 @@
     {
       "name": "registerPortal",
       "layer": "kernel",
-      "signature": "registerPortal(node, owner)",
-      "text": "Records the natural parent of a portalled node. The renderer calls this; a component never should. Once a description is appended to the layer root the DOM cannot answer \"which component owns this\", so dismissal keeps the answer here. `null` forgets the node, which is what removal does.",
+      "signature": "registerPortal",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6843,8 +7356,8 @@
     {
       "name": "registerResizableHandle",
       "layer": "kernel",
-      "signature": "registerResizableHandle(target)",
-      "text": "Makes a handle findable by the presses and hovers near it. Returns the cleanup.",
+      "signature": "registerResizableHandle",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6888,8 +7401,8 @@
     {
       "name": "releaseResizableHandle",
       "layer": "kernel",
-      "signature": "releaseResizableHandle(target)",
-      "text": "Ends a handle's drag in the page's eyes: its cursor and the drag styles go.",
+      "signature": "releaseResizableHandle",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -6897,8 +7410,8 @@
     {
       "name": "rememberFocus",
       "layer": "kernel",
-      "signature": "rememberFocus(doc?, opener?)",
-      "text": "Remembers the opener, or the element that had focus when none is named, and returns the release that gives focus back. Two shapes of release, because there are two kinds of caller. Called with no argument it is the blind restore it has always been: focus the remembered element if it is still in the document, which is what `restoreFocus` and a menu command want. Called with the closing popup it is the hand-back, and the destination becomes `decideFocusRestore`'s decision — see `handBackFocus`. The blind restore is a no-op when the remembered element left the document: focus must not be forced onto a detached node (browsers silently ignore it, which would make the failure invisible).",
+      "signature": "rememberFocus",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7005,8 +7518,35 @@
     {
       "name": "resizableCursor",
       "layer": "kernel",
-      "signature": "resizableCursor(value, direction, rtl)",
-      "text": "The cursor for a handle: its axis, or at a limit the one way it can still go.",
+      "signature": "resizableCursor",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizableDomDirection",
+      "layer": "kernel",
+      "signature": "ResizableDomDirection",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizableDragSample",
+      "layer": "kernel",
+      "signature": "ResizableDragSample",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizableHandleTarget",
+      "layer": "kernel",
+      "signature": "ResizableHandleTarget",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7023,8 +7563,8 @@
     {
       "name": "resizableSpace",
       "layer": "kernel",
-      "signature": "resizableSpace(root, direction)",
-      "text": "The pixels a group's panels share: what the panels measure, whatever the handles take.",
+      "signature": "resizableSpace",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7051,7 +7591,25 @@
       "name": "RESIZE_TOLERANCE",
       "layer": "kernel",
       "signature": "RESIZE_TOLERANCE",
-      "text": "The sub-pixel difference below which two sizes are the same size. Half a CSS pixel: a 1.5 device-pixel ratio rounds a border box to a fraction, and a component that wrote the measured width back to its element would otherwise resize itself again every frame.",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizeBatch",
+      "layer": "kernel",
+      "signature": "ResizeBatch",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizeEntryLike",
+      "layer": "kernel",
+      "signature": "ResizeEntryLike",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7070,6 +7628,15 @@
       "layer": "direct-manipulation",
       "signature": "resizeRect(start, handle, delta, limits?)",
       "text": "The box a grip makes when it moves by a delta, within the limits. Nothing here is rounded: a drag applies this on every pointer move, and rounding each frame would accumulate. A caller that needs whole pixels rounds the final box once, when it writes the state. A broken delta, a broken start box or a name that is not a grip answers the start box unchanged: a resize must fail closed, because the alternative is a box at NaN that no layout can render and no undo step can restore.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ResizeState",
+      "layer": "kernel",
+      "signature": "ResizeState",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7176,8 +7743,8 @@
     {
       "name": "restoreFocus",
       "layer": "kernel",
-      "signature": "restoreFocus(doc?)",
-      "text": "Focuses whatever the last `rememberFocus` recorded for `doc`, if it is still connected.",
+      "signature": "restoreFocus",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7259,6 +7826,33 @@
       "layer": "foundation",
       "signature": "roundNumber(value, places)",
       "text": "Rounds to a fixed number of decimal places, so repeated 0.1 steps never render 0.30000000000000004. Places are clamped to 0..20 because a larger count would ask the power of ten for a precision it cannot hold.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "RovingFocus",
+      "layer": "kernel",
+      "signature": "RovingFocus",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "RovingFocusOptions",
+      "layer": "kernel",
+      "signature": "RovingFocusOptions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "RovingOrientation",
+      "layer": "kernel",
+      "signature": "RovingOrientation",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7374,10 +7968,10 @@
     {
       "name": "sameViewport",
       "layer": "kernel",
-      "signature": "sameViewport(a, b)",
-      "text": "Whether two reads describe the same viewport, so an adapter can stay quiet. A resize listener fires for a scrollbar appearing, for a URL bar collapsing and for a sub-pixel layout change nobody can see; notifying on those makes every subscriber re-place itself for nothing. Lengths compare with a half-pixel tolerance, the scale and the pixel ratio with a per-mille one.",
+      "signature": "sameViewport",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -7456,7 +8050,7 @@
       "name": "SCROLL_TOLERANCE",
       "layer": "kernel",
       "signature": "SCROLL_TOLERANCE",
-      "text": "The default tolerance in pixels for a scroll edge. One, not zero: fractional device pixels leave `scrollTop + clientHeight` a fraction short of `scrollHeight` at the end, and a \"scroll to load more\" that never fires is indistinguishable from a broken one.",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7466,6 +8060,24 @@
       "layer": "kernel",
       "signature": "scrollAreaControllerMethods(api, extent)",
       "text": "The controller methods over a scroll area's api and its measured state; `scrollToEnd` stays the primitive's own.",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ScrollAreaDomAxis",
+      "layer": "kernel",
+      "signature": "ScrollAreaDomAxis",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ScrollAreaDomElements",
+      "layer": "kernel",
+      "signature": "ScrollAreaDomElements",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7498,21 +8110,57 @@
       "members": []
     },
     {
+      "name": "ScrollBox",
+      "layer": "kernel",
+      "signature": "ScrollBox",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
       "name": "scrollEdges",
       "layer": "kernel",
-      "signature": "scrollEdges(box, tolerance?)",
-      "text": "Read a scroll box's edges. \"At the bottom\" is true when the content fits, not only when the scroll offset reached the end: a list shorter than its frame is at its bottom with nothing to scroll, and the component that hides its own shadow/border unless the content overflows must say so. A negative `scrollTop` is Safari's rubber band overshooting, which is the top of the list, not a position above it.",
+      "signature": "scrollEdges",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ScrollEdges",
+      "layer": "kernel",
+      "signature": "ScrollEdges",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "scrollLockEdits",
       "layer": "kernel",
-      "signature": "scrollLockEdits(input)",
-      "text": "The edits that keep the page from jumping when its scrollbar goes away. Two refusals are deliberate. A negative or non-finite scrollbar width is a measurement bug — `innerWidth` read before layout in a hidden tab, a client width of 0 — and compensating for it would shift the page by a made-up amount, so it is treated as 0. And a width is not capped: a 60px gutter means the measurement is wrong, and a silently clamped one is a page that jumps a little instead of a page that reports a bug. The padding is added to the existing one rather than replacing it: a body with 16px already has 16px of its layout to lose, and `padding-right: 15px` would shrink the page's text to the scrollbar's width.",
+      "signature": "scrollLockEdits",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ScrollLockEdits",
+      "layer": "kernel",
+      "signature": "ScrollLockEdits",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ScrollLockInput",
+      "layer": "kernel",
+      "signature": "ScrollLockInput",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -7716,8 +8364,8 @@
     {
       "name": "setAnnouncer",
       "layer": "kernel",
-      "signature": "setAnnouncer(next)",
-      "text": "Routes announcements to a function instead of the live regions, for tests. `undefined` puts the real regions back.",
+      "signature": "setAnnouncer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7734,8 +8382,8 @@
     {
       "name": "setInertOuter",
       "layer": "kernel",
-      "signature": "setInertOuter(inert, except?, doc?)",
-      "text": "Makes everything outside the given elements inert, or restores it. Live regions stay usable, and so does anything portalled from a kept element. Scoped per `Document` and stacked: nested modals push onto the document's modal stack, updating the exempt regions to the topmost modal and restoring the previous modal's exemptions (or the full page when empty) on release.",
+      "signature": "setInertOuter",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -7743,8 +8391,17 @@
     {
       "name": "setLayerRoot",
       "layer": "kernel",
-      "signature": "setLayerRoot(root)",
-      "text": "Points the portal root at a host-supplied element (a shadow root's container, a test container). `undefined` restores the default body-level root.",
+      "signature": "setLayerRoot",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "SettleOptions",
+      "layer": "kernel",
+      "signature": "SettleOptions",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8058,8 +8715,8 @@
     {
       "name": "startDragSession",
       "layer": "kernel",
-      "signature": "startDragSession(input, emit)",
-      "text": "Starts a drag from one opaque pointer input. Returns the session's ender when the press was claimed, undefined when it was not (no pointer facts, a non-primary press, or a press of another button). The session emits zero travel on the press, the travel so far on every move, and the final travel on the release. The ender is idempotent; the caller keeps it for unmounts that arrive mid-drag.",
+      "signature": "startDragSession",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8094,8 +8751,8 @@
     {
       "name": "startPadSession",
       "layer": "kernel",
-      "signature": "startPadSession(input, padSelector, emit)",
-      "text": "Starts a pad drag from one opaque pointer input. Returns the session's ender when the press was claimed, undefined when it was not (no pointer facts, no pad under the target, a non-primary press, or the pad is already dragged). The session emits the position on the press, on every move and on the release, each with the phase it is in, and ends itself on the gesture button's release or a cancel. The ender is idempotent; the caller keeps it for unmounts that arrive mid-drag.",
+      "signature": "startPadSession",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8211,8 +8868,8 @@
     {
       "name": "supportsTopLayer",
       "layer": "kernel",
-      "signature": "supportsTopLayer()",
-      "text": "Whether this runtime supports the native HTML Popover Top Layer (`popover=\"manual\"`).",
+      "signature": "supportsTopLayer",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8337,8 +8994,8 @@
     {
       "name": "tablePressBelongsToRow",
       "layer": "kernel",
-      "signature": "tablePressBelongsToRow(input)",
-      "text": "Whether a table press belongs to the row rather than a control inside it.",
+      "signature": "tablePressBelongsToRow",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8355,8 +9012,8 @@
     {
       "name": "tabOrder",
       "layer": "kernel",
-      "signature": "tabOrder(root)",
-      "text": "The tabbable elements inside a root in the order Tab visits them.",
+      "signature": "tabOrder",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8428,6 +9085,24 @@
       "name": "timeInputPrimitive",
       "layer": "kernel",
       "signature": "timeInputPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TimelinePositions",
+      "layer": "kernel",
+      "signature": "TimelinePositions",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "TimelinePositionsOptions",
+      "layer": "kernel",
+      "signature": "TimelinePositionsOptions",
       "text": "",
       "type": false,
       "experimental": false,
@@ -8742,8 +9417,8 @@
     {
       "name": "trackFocusHeld",
       "layer": "kernel",
-      "signature": "trackFocusHeld(panel, initiallyHeld?)",
-      "text": "Tracks whether focus is inside one panel, kept from focus events rather than read on demand: a framework may remove the panel before the close asks, and the document cannot answer where focus was then. A node that loses focus with no related target may be the panel's own close removing, hiding or making it inert, or the user leaving it for nothing. Which one is known only once the close has run (a browser can fire the blur of a removal while the node is still connected), so `held` decides then: the close took focus when that node can no longer hold it and focus has gone nowhere since.",
+      "signature": "trackFocusHeld",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8769,17 +9444,17 @@
     {
       "name": "trackPointer",
       "layer": "kernel",
-      "signature": "trackPointer(view, options?)",
-      "text": "Track the pointer for a window. The timer is scheduled from the clock the caller gave, not from the event: the next idle flip is \"threshold minus the time already waited\", so a pointer that moved 2900 ms into a 3000 ms window flips 100 ms later. The answer itself is always {@link pointerIdle }'s, so the timer is an optimisation and never the source of truth — an early or late timer changes when the callback runs, never what it says.",
+      "signature": "trackPointer",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
       "name": "trackResizableDrag",
       "layer": "kernel",
-      "signature": "trackResizableDrag(el, event, handlers)",
-      "text": "Tracks one drag from the press that started it: every move is reported as a point, and the end says whether Escape cancelled it. The returned ender is idempotent, for a handle that leaves the page mid-drag.",
+      "signature": "trackResizableDrag",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8805,8 +9480,8 @@
     {
       "name": "trapFocus",
       "layer": "kernel",
-      "signature": "trapFocus(root)",
-      "text": "Keeps Tab inside a root and pulls back focus that escaped it. The listeners are on the document, capture phase, because focus can leave the root without a keydown inside it (a programmatic focus, or a pointer landing on a page area that is not inert). Tab wraps at the ends of Tab order, not document order: a positive tabindex comes first, a shadow root orders its own stops, and a radio group is one stop. Between the ends the browser moves focus, except across a positive tabindex, which the trap steps onto and off itself because the browser would leave for the page's own positive stops. Focus in a layer portalled from the root (a menu opened inside it) is inside the root: the trap neither pulls it back nor takes that layer's Tab. Each layer owns its trap, and the traps of a document share one rule: the innermost connected trap is the only one that may move focus or claim Tab. That is what keeps two modal overlays from calling each other's focus handler in a loop; a single modal behaves exactly as before, because it is the only trap and therefore the innermost one.",
+      "signature": "trapFocus",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -8904,8 +9579,8 @@
     {
       "name": "treeGridPressBelongsToRow",
       "layer": "kernel",
-      "signature": "treeGridPressBelongsToRow(input)",
-      "text": "Whether a tree-grid press belongs to the row rather than its twisty.",
+      "signature": "treeGridPressBelongsToRow",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -9174,10 +9849,28 @@
     {
       "name": "viewportMetrics",
       "layer": "kernel",
-      "signature": "viewportMetrics(sample)",
-      "text": "The metrics a sample describes. A window without a visual viewport still has one in theory — the layout viewport divided by the zoom — so a sample that reports a scale of 2 and no visual size answers a visual viewport half the layout one. That is exactly what a zoomed page looks like, and it is the rule that keeps the two sizes from disagreeing when only one of them was read.",
+      "signature": "viewportMetrics",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ViewportMetrics",
+      "layer": "kernel",
+      "signature": "ViewportMetrics",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "ViewportSample",
+      "layer": "kernel",
+      "signature": "ViewportSample",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
@@ -9192,28 +9885,55 @@
     {
       "name": "visibilityPolicy",
       "layer": "kernel",
-      "signature": "visibilityPolicy(signals, options?)",
-      "text": "The policy for a state. The one option is off-screen polling: a component that must keep a counter moving while it is scrolled past (an unread count, a ticker) asks for it by name, because the default — no work while nobody is looking — is what keeps a long page from running a hundred intervals.",
+      "signature": "visibilityPolicy",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "VisibilityPolicy",
+      "layer": "kernel",
+      "signature": "VisibilityPolicy",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "VisibilitySignals",
+      "layer": "kernel",
+      "signature": "VisibilitySignals",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "visibilityState",
       "layer": "kernel",
-      "signature": "visibilityState(signals)",
-      "text": "The state the signals describe. Frozen outranks hidden, and both outrank off screen. The order matters because the signals are not exclusive: a frozen page is also often hidden, and a hidden page's elements report `isIntersecting: false` — the one state that explains why nothing can be done is the strongest one, not the last one read.",
+      "signature": "visibilityState",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "VisibilityState",
+      "layer": "kernel",
+      "signature": "VisibilityState",
+      "text": "",
+      "type": false,
+      "experimental": false,
       "members": []
     },
     {
       "name": "visibleRect",
       "layer": "kernel",
-      "signature": "visibleRect(metrics)",
-      "text": "The part of the layout viewport the user can see, in layout coordinates. This is the rectangle an overlay must fit inside: not the layout viewport, which extends under the on-screen keyboard, and not the window size, which is the same number as the layout viewport only while nothing is zoomed.",
+      "signature": "visibleRect",
+      "text": "",
       "type": false,
-      "experimental": true,
+      "experimental": false,
       "members": []
     },
     {
@@ -9238,6 +9958,15 @@
       "name": "waterfallChartPrimitive",
       "layer": "kernel",
       "signature": "waterfallChartPrimitive(options?)",
+      "text": "",
+      "type": false,
+      "experimental": false,
+      "members": []
+    },
+    {
+      "name": "WaterfallChartRoving",
+      "layer": "kernel",
+      "signature": "WaterfallChartRoving",
       "text": "",
       "type": false,
       "experimental": false,
@@ -9507,8 +10236,8 @@
     {
       "name": "whenSettled",
       "layer": "kernel",
-      "signature": "whenSettled(element, done, options?)",
-      "text": "Runs `done` once the element's running animations have finished, after the exit has been painted. The wait is armed after a paint on purpose: read inside the same task as the attribute change, `getAnimations()` does not see the transition that change started, and a settle scheduled from it would cut the animation short. The fallbacks, in order: reduced motion settles on the next frame; an environment without `getAnimations` (jsdom) settles on the timeout, so a test can advance it rather than hang; an element with no animations at all settles on the next frame rather than waiting out a timer nobody needs. The returned cleanup cancels all of them, which is what an interrupted exit calls.",
+      "signature": "whenSettled",
+      "text": "",
       "type": false,
       "experimental": false,
       "members": []
@@ -9898,15 +10627,6 @@
           "text": "The pointer that owns the gesture; other pointers are ignored."
         }
       ]
-    },
-    {
-      "name": "AdapterCleanup",
-      "layer": "kernel",
-      "signature": "type AdapterCleanup",
-      "text": "A cleanup: the one shape every helper below returns.",
-      "type": true,
-      "experimental": false,
-      "members": []
     },
     {
       "name": "AgentAction",
@@ -10870,24 +11590,6 @@
       ]
     },
     {
-      "name": "AnnouncePriority",
-      "layer": "kernel",
-      "signature": "type AnnouncePriority",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "Announcer",
-      "layer": "kernel",
-      "signature": "type Announcer",
-      "text": "What an announcement looks like to an interceptor (tests, a logger host).",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "Area",
       "layer": "kernel",
       "signature": "type Area<_T>",
@@ -11403,7 +12105,7 @@
         },
         {
           "name": "announce",
-          "type": "(text: string, options?: { priority?: AnnouncePriority | undefined; } | undefined) => void",
+          "type": "(text: string, options?: { priority?: any; } | undefined) => void",
           "text": "Announces text through the platform live regions."
         },
         {
@@ -11847,26 +12549,6 @@
       ]
     },
     {
-      "name": "BoxSize",
-      "layer": "kernel",
-      "signature": "type BoxSize",
-      "text": "A measured border box.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "width",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "height",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "BreadcrumbEntry",
       "layer": "kernel",
       "signature": "type BreadcrumbEntry",
@@ -11899,35 +12581,6 @@
           "text": "Where the item goes. An item without one is plain text."
         }
       ]
-    },
-    {
-      "name": "Breakpoint",
-      "layer": "kernel",
-      "signature": "type Breakpoint",
-      "text": "One rung: a name and the width at which it starts, mobile-first.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "name",
-          "type": "BreakpointName",
-          "text": ""
-        },
-        {
-          "name": "minWidth",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "BreakpointName",
-      "layer": "kernel",
-      "signature": "type BreakpointName",
-      "text": "The rungs the default ladder names.",
-      "type": true,
-      "experimental": false,
-      "members": []
     },
     {
       "name": "ButtonContext",
@@ -12275,7 +12928,7 @@
         },
         {
           "name": "primary?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The first selected day: the month an uncontrolled calendar opens on."
         }
       ]
@@ -13918,138 +14571,12 @@
       "members": []
     },
     {
-      "name": "ChordShape",
-      "layer": "kernel",
-      "signature": "type ChordShape",
-      "text": "A chord, already parsed. Structural on purpose: `ParsedChord` from `@bevelo/shortcuts` fits as it is, so a caller passes what it parsed instead of the string it parsed it from.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "mod?",
-          "type": "boolean",
-          "text": "\"mod\" was written; it means meta on a Mac and ctrl elsewhere."
-        },
-        {
-          "name": "ctrl?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "alt?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "shift?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "meta?",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "key",
-          "type": "string",
-          "text": "Canonical, lower-case key name: \"k\", \"escape\", \"arrowup\", \" \"."
-        }
-      ]
-    },
-    {
       "name": "Cleanup",
       "layer": "kernel",
       "signature": "type Cleanup",
       "text": "",
       "type": true,
       "experimental": false,
-      "members": []
-    },
-    {
-      "name": "ClipboardEnvironment",
-      "layer": "kernel",
-      "signature": "type ClipboardEnvironment",
-      "text": "What the page can do, as four flags a caller can read from the environment.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "api",
-          "type": "boolean",
-          "text": "`navigator.clipboard` and its methods exist."
-        },
-        {
-          "name": "secure",
-          "type": "boolean",
-          "text": "The page is a secure context (https, localhost)."
-        },
-        {
-          "name": "focused",
-          "type": "boolean",
-          "text": "The document has focus; both directions are refused without it in Safari and Firefox."
-        },
-        {
-          "name": "fallback",
-          "type": "boolean",
-          "text": "`document.execCommand(\"copy\")` exists and the page can select a node — the only route an insecure context has."
-        }
-      ]
-    },
-    {
-      "name": "ClipboardFailure",
-      "layer": "kernel",
-      "signature": "type ClipboardFailure",
-      "text": "Why a clipboard operation did not happen.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "ClipboardPort",
-      "layer": "kernel",
-      "signature": "type ClipboardPort",
-      "text": "The whole clipboard surface a component needs. Both methods answer rather than reject. A rejected promise would be caught at every call site and mapped to the same \"failed\" message; an adapter that cannot implement a method answers `{ ok: false, reason: \"unsupported\" }` instead of leaving it out, so a caller never has to ask whether the feature exists.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "writeText",
-          "type": "(text: string) => Promise<ClipboardWrite>",
-          "text": ""
-        },
-        {
-          "name": "readText",
-          "type": "() => Promise<ClipboardRead>",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "ClipboardRead",
-      "layer": "kernel",
-      "signature": "type ClipboardRead",
-      "text": "What a read did. A successful read of an empty clipboard is `ok` with an empty string: \"nothing was selected when the user pressed copy\" is not a failure.",
-      "type": true,
-      "experimental": true,
-      "members": []
-    },
-    {
-      "name": "ClipboardStrategy",
-      "layer": "kernel",
-      "signature": "type ClipboardStrategy",
-      "text": "Which mechanism a copy should use.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "ClipboardWrite",
-      "layer": "kernel",
-      "signature": "type ClipboardWrite",
-      "text": "What a write did.",
-      "type": true,
-      "experimental": true,
       "members": []
     },
     {
@@ -14227,15 +14754,6 @@
       "layer": "kernel",
       "signature": "type ColorPickerStates",
       "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "ColorScheme",
-      "layer": "kernel",
-      "signature": "type ColorScheme",
-      "text": "The colour scheme in effect. `no-preference` resolves to light, which is what CSS does with it, so it is not a third value here.",
       "type": true,
       "experimental": false,
       "members": []
@@ -15818,15 +16336,6 @@
       ]
     },
     {
-      "name": "ContrastPreference",
-      "layer": "kernel",
-      "signature": "type ContrastPreference",
-      "text": "What `prefers-contrast` reports. `less` exists because Windows' \"high contrast\" theme is `more` while a \"wash out the page\" utility reports `less`.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "ControlBinding",
       "layer": "kernel",
       "signature": "type ControlBinding",
@@ -16151,35 +16660,6 @@
       ]
     },
     {
-      "name": "Crossing",
-      "layer": "kernel",
-      "signature": "type Crossing",
-      "text": "What a threshold crossing means.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "CrossingOptions",
-      "layer": "kernel",
-      "signature": "type CrossingOptions",
-      "text": "How much of an element must be on screen before it counts as visible, and how little before it stops.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "enterAt?",
-          "type": "number",
-          "text": "Ratio above which the element counts as entered. Default 0: any pixel."
-        },
-        {
-          "name": "exitAt?",
-          "type": "number",
-          "text": "Ratio at or below which it counts as left. Default 0: no pixel."
-        }
-      ]
-    },
-    {
       "name": "DatedItem",
       "layer": "date",
       "signature": "type DatedItem",
@@ -16223,7 +16703,7 @@
         },
         {
           "name": "value",
-          "type": "CivilDate | undefined",
+          "type": "any",
           "text": ""
         },
         {
@@ -16291,7 +16771,7 @@
         },
         {
           "name": "value",
-          "type": "CivilDate | undefined",
+          "type": "any",
           "text": ""
         },
         {
@@ -16515,23 +16995,7 @@
       "text": "A local calendar date: the day a calendar cell, a selection and a range are made of. No time, no zone, no instant, so \"the next day\" cannot be an 86,400 second addition and cannot land in the wrong month.",
       "type": true,
       "experimental": false,
-      "members": [
-        {
-          "name": "year",
-          "type": "number",
-          "text": "Astronomical year numbering: 0 is 1 BC, -1 is 2 BC."
-        },
-        {
-          "name": "month",
-          "type": "number",
-          "text": "Month, 1 through 12."
-        },
-        {
-          "name": "day",
-          "type": "number",
-          "text": "Day of month, 1 through the month's length."
-        }
-      ]
+      "members": []
     },
     {
       "name": "DayPolicy",
@@ -16568,7 +17032,7 @@
         },
         {
           "name": "today?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The anchor day for `past` and `future`; usually the host's today."
         },
         {
@@ -16628,12 +17092,12 @@
       "members": [
         {
           "name": "min?",
-          "type": "CivilDate",
+          "type": "any",
           "text": ""
         },
         {
           "name": "max?",
-          "type": "CivilDate",
+          "type": "any",
           "text": ""
         }
       ]
@@ -17133,51 +17597,6 @@
       "members": []
     },
     {
-      "name": "DismissalOptions",
-      "layer": "kernel",
-      "signature": "type DismissalOptions",
-      "text": "How a layer bound with {@link bindDismissals} hears its dismissals.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "outsidePress?",
-          "type": "\"click\" | \"pointerdown\"",
-          "text": "When an outside press dismisses: at `\"pointerdown\"`, or at `\"click\"`, once a primary-button press that started outside is also released outside, so a text selection dragged out of a field or a press that ends inside keeps the layer open. A dialog over a backdrop wants `\"click\"`."
-        },
-        {
-          "name": "shield?",
-          "type": "boolean",
-          "text": "Stops an outside press at this layer, so the layers beneath it stay open, like a modal dialog whose backdrop was pressed."
-        },
-        {
-          "name": "consume?",
-          "type": "OutsidePressConsumption",
-          "text": "How much of an outside press this layer accepted is kept from the page. `\"all\"`: it moves no focus and its click is swallowed, so it only closes the layer, as a modal layer wants. `\"pointerdown\"`: it moves no focus, but its click still lands. `\"none\"`: the press both closes the layer and does what the user aimed at, as a non-modal popover wants."
-        },
-        {
-          "name": "inside?",
-          "type": "() => readonly (Element | null | undefined)[]",
-          "text": "Elements that count as inside the layer besides its element, like its trigger: a press or focus there is neither an outside press nor focus leaving."
-        },
-        {
-          "name": "takesEscape?",
-          "type": "() => boolean",
-          "text": "Whether Escape is this layer's right now, asked while it is the top layer. When not, the key is left to the page. A non-modal dialog answers whether focus is inside it."
-        },
-        {
-          "name": "onFocusOut?",
-          "type": "(event: Event) => void",
-          "text": "Called when focus leaves the layer: it moves to an element outside the layer, its `inside` elements and the layers portalled from it, or Tab moves it out of the page. With `windowBlur`, also when the window loses focus. Omitted, focus leaving closes nothing."
-        },
-        {
-          "name": "windowBlur?",
-          "type": "\"always\" | \"iframe\" | \"never\"",
-          "text": "What the window losing focus means, delivered through `onFocusOut`: `\"iframe\"` only when focus went into an iframe outside the layer (a click into an embed never reaches the page), `\"always\"` for any window blur, so switching windows closes it too."
-        }
-      ]
-    },
-    {
       "name": "DismissalRequest",
       "layer": "popups",
       "signature": "type DismissalRequest",
@@ -17237,28 +17656,10 @@
       ]
     },
     {
-      "name": "DismissHandler",
-      "layer": "kernel",
-      "signature": "type DismissHandler",
-      "text": "What a dismissal callback may answer. `false` declines the dismissal: an outside press then continues to whatever the user aimed at, and Escape is left unprevented so a host-level shortcut can still see it. Anything else means \"handled\".",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "DismissKind",
       "layer": "popups",
       "signature": "type DismissKind",
       "text": "The gestures a layer can be dismissed by.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "DismissReason",
-      "layer": "kernel",
-      "signature": "type DismissReason",
-      "text": "",
       "type": true,
       "experimental": false,
       "members": []
@@ -17339,26 +17740,6 @@
           "name": "aspect?",
           "type": "number",
           "text": "Locks the movement to the direction whose width over height is this ratio — drawing a shape at 16/9, dragging an element along its own diagonal. 0 keeps the movement vertical (a zero-width slope), a negative or broken ratio is ignored."
-        }
-      ]
-    },
-    {
-      "name": "DragTravel",
-      "layer": "kernel",
-      "signature": "type DragTravel",
-      "text": "How far a drag has travelled from its press, in CSS pixels.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "dx",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "dy",
-          "type": "number",
-          "text": ""
         }
       ]
     },
@@ -18607,56 +18988,6 @@
       "members": []
     },
     {
-      "name": "FocusFirstOptions",
-      "layer": "kernel",
-      "signature": "type FocusFirstOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "fallback?",
-          "type": "HTMLElement",
-          "text": "Focused when the root contains nothing tabbable (a fallback button, or the overlay's own trigger when focus cannot go inside)."
-        }
-      ]
-    },
-    {
-      "name": "FocusGuardState",
-      "layer": "kernel",
-      "signature": "type FocusGuardState",
-      "text": "What a guard knows when a focus event tells it focus left its region.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "moving?",
-          "type": "boolean",
-          "text": "This guard is the one that moved focus: `focus()` dispatches `focusin` synchronously, so every guard sees a second event mid-move."
-        },
-        {
-          "name": "connected?",
-          "type": "boolean",
-          "text": "The guard's root is still in the document."
-        },
-        {
-          "name": "visible?",
-          "type": "boolean",
-          "text": "The document is visible; a hidden document sends `focus()` to the body."
-        },
-        {
-          "name": "innermost?",
-          "type": "boolean",
-          "text": "This guard is the innermost one for its document. Two guards that both pull take turns until the stack overflows."
-        },
-        {
-          "name": "focusInside?",
-          "type": "boolean",
-          "text": "The focused element is inside the guard, which is the ordinary case."
-        }
-      ]
-    },
-    {
       "name": "FocusLayer",
       "layer": "kernel",
       "signature": "type FocusLayer",
@@ -18726,15 +19057,6 @@
       "members": []
     },
     {
-      "name": "FocusPull",
-      "layer": "kernel",
-      "signature": "type FocusPull",
-      "text": "What a guard may do about focus it just saw leave.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "FocusResolveOptions",
       "layer": "kernel",
       "signature": "type FocusResolveOptions",
@@ -18744,12 +19066,12 @@
       "members": [
         {
           "name": "focus",
-          "type": "CivilDate | undefined",
+          "type": "any",
           "text": "The day the user last moved to, if they have moved at all."
         },
         {
           "name": "selected",
-          "type": "CivilDate | undefined",
+          "type": "any",
           "text": "The host's selection."
         },
         {
@@ -20677,26 +20999,6 @@
       ]
     },
     {
-      "name": "InertRegionsOptions",
-      "layer": "kernel",
-      "signature": "type InertRegionsOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "except?",
-          "type": "readonly Element[]",
-          "text": "Elements that stay interactive, with their ancestors: the modal's own root, wherever it renders."
-        },
-        {
-          "name": "keeps?",
-          "type": "(element: Element) => boolean",
-          "text": "Keeps an element the walk would make inert, like a node portalled from inside a kept one, which the DOM alone cannot tell belongs to it."
-        }
-      ]
-    },
-    {
       "name": "InitialFocusResolver",
       "layer": "kernel",
       "signature": "type InitialFocusResolver",
@@ -21265,31 +21567,6 @@
       ]
     },
     {
-      "name": "InputProfile",
-      "layer": "kernel",
-      "signature": "type InputProfile",
-      "text": "What kind of input the snapshot describes, and whether hovering is on offer.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "kind",
-          "type": "InputKind",
-          "text": ""
-        },
-        {
-          "name": "hovers",
-          "type": "boolean",
-          "text": "Whether an affordance may appear on hover. Any hover, not the primary pointer's: a tablet with a trackpad must still show its hover hints."
-        },
-        {
-          "name": "coarse",
-          "type": "boolean",
-          "text": "Whether the primary pointer is coarse, which is the question a hit target's size asks."
-        }
-      ]
-    },
-    {
       "name": "InputType",
       "layer": "kernel",
       "signature": "type InputType",
@@ -21297,36 +21574,6 @@
       "type": true,
       "experimental": false,
       "members": []
-    },
-    {
-      "name": "Insets",
-      "layer": "kernel",
-      "signature": "type Insets",
-      "text": "Distances from four edges, in CSS pixels: a safe area, an overflow, a gutter.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "top",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "right",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "bottom",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "left",
-          "type": "number",
-          "text": ""
-        }
-      ]
     },
     {
       "name": "ItemGroup",
@@ -21417,40 +21664,6 @@
         {
           "name": "panel",
           "type": "() => HTMLElement | null",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "KeyboardPlatform",
-      "layer": "kernel",
-      "signature": "type KeyboardPlatform",
-      "text": "The two answers a keyboard hint needs: Apple's glyphs, or words.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "Keycap",
-      "layer": "kernel",
-      "signature": "type Keycap",
-      "text": "One cap to render, as data. `name` is there for the stylesheet and the test; `label` is what the user reads.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "kind",
-          "type": "\"modifier\" | \"key\"",
-          "text": ""
-        },
-        {
-          "name": "name",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "label",
-          "type": "string",
           "text": ""
         }
       ]
@@ -21631,31 +21844,6 @@
       ]
     },
     {
-      "name": "Layer",
-      "layer": "kernel",
-      "signature": "type Layer",
-      "text": "A handle on one entry of the layer stack.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "id",
-          "type": "number",
-          "text": "Stable, increasing; useful for ordering work without comparing elements."
-        },
-        {
-          "name": "dismiss",
-          "type": "(reason: DismissReason) => void",
-          "text": "Dismisses this layer directly, wherever it sits in the stack. Callers use it when the component, not the user, decided to close. The event handed to dismissals is synthetic because no gesture caused it."
-        },
-        {
-          "name": "release",
-          "type": "() => void",
-          "text": "Removes the layer and restores whatever opening it changed. Idempotent."
-        }
-      ]
-    },
-    {
       "name": "LayerEntry",
       "layer": "popups",
       "signature": "type LayerEntry",
@@ -21735,35 +21923,6 @@
       "members": []
     },
     {
-      "name": "LayerOptions",
-      "layer": "kernel",
-      "signature": "type LayerOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "modal?",
-          "type": "boolean",
-          "text": "While a modal layer is open the rest of the page is inert and page scroll is locked; releasing the layer restores both. A non-modal layer only sits on the stack (a popover, a tooltip) and leaves the page interactive."
-        },
-        {
-          "name": "onDismiss?",
-          "type": "(reason: DismissReason) => boolean | void",
-          "text": "Asked when this layer is the top one and Escape arrives, or when `layer.dismiss` is called. It is not asked for outside presses: those are delivered through `bindDismissals`, which knows the subtree to test."
-        }
-      ]
-    },
-    {
-      "name": "LayerPhase",
-      "layer": "kernel",
-      "signature": "type LayerPhase",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "LayerPolicy",
       "layer": "popups",
       "signature": "type LayerPolicy",
@@ -21795,61 +21954,6 @@
           "name": "scroll?",
           "type": "boolean",
           "text": "Whether the page scrolling under it may dismiss it. Defaults to false: a popover repositions while the page moves, and a context menu is the case that closes, so the exception opts in."
-        }
-      ]
-    },
-    {
-      "name": "LayerPresence",
-      "layer": "kernel",
-      "signature": "type LayerPresence",
-      "text": "What a layer's presence helper exposes.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "update",
-          "type": "() => void",
-          "text": "Reconciles the phase with the layer's current open state. It does nothing when the open state is the one it last acted on, so a caller may run it as often as it likes. Call it when the open state changes, before the renderer commits it: the phase then reaches the same render as the open value, and the closing render already carries the exit instead of `hidden`. A renderer that commits first hides the layer, and any style read before the next commit (a focus move, a top-layer change, this helper's own motion check) records it as `display: none`, which a CSS transition cannot start from. Call it after every patch too, from the layer element's `ref`, for a host that has no hook on the state change."
-        },
-        {
-          "name": "stop",
-          "type": "() => void",
-          "text": "Stops pending timers and clears the attributes this helper set."
-        }
-      ]
-    },
-    {
-      "name": "LayerPresenceOptions",
-      "layer": "kernel",
-      "signature": "type LayerPresenceOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "isOpen",
-          "type": "() => boolean",
-          "text": "Reads whether the layer should be showing; called from {@link LayerPresence.update}."
-        },
-        {
-          "name": "phase",
-          "type": "(next: LayerPhase) => void",
-          "text": "Receives every phase change; the component stores it in a signal its view renders the attributes and `hidden` from."
-        },
-        {
-          "name": "timeout?",
-          "type": "number",
-          "text": "Longest a close may wait, in ms. Defaults to {@link PRESENCE_TIMEOUT}."
-        },
-        {
-          "name": "reducedMotion?",
-          "type": "() => boolean",
-          "text": "The host's reduced-motion answer; omitted, the document's media query decides."
-        },
-        {
-          "name": "settle?",
-          "type": "(done: () => void) => (() => void) | undefined",
-          "text": "Takes over the exit when the host animates it. Called once the phase is `exiting`; the host calls `done` when its own motion has finished and returns a cancel, or `undefined` when it has no motion to wait for and the default exit applies. The stylesheet's declared motion is then not read."
         }
       ]
     },
@@ -22665,105 +22769,6 @@
       "members": []
     },
     {
-      "name": "MediaAspect",
-      "layer": "kernel",
-      "signature": "type MediaAspect",
-      "text": "What about a snapshot changed, so a subscriber can react to one thing.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "MediaFacts",
-      "layer": "kernel",
-      "signature": "type MediaFacts",
-      "text": "What the adapter can answer. `matches` answers `undefined` for a query the environment cannot answer at all, which is different from `false`: a host that guessed at the difference would be reporting a preference the user never expressed.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "width?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "height?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "touchPoints?",
-          "type": "number",
-          "text": "`navigator.maxTouchPoints`, used only when the pointer queries cannot be asked — on a browser old enough to lack `matchMedia` this is the only hint that the device is a touch device."
-        },
-        {
-          "name": "matches",
-          "type": "(query: string) => boolean | undefined",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "MediaSnapshot",
-      "layer": "kernel",
-      "signature": "type MediaSnapshot",
-      "text": "One read of every preference a component's appearance depends on.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "reducedMotion",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "colorScheme",
-          "type": "ColorScheme",
-          "text": ""
-        },
-        {
-          "name": "contrast",
-          "type": "ContrastPreference",
-          "text": ""
-        },
-        {
-          "name": "pointer",
-          "type": "PointerPrecision",
-          "text": "The primary pointer."
-        },
-        {
-          "name": "anyPointer",
-          "type": "PointerPrecision",
-          "text": "Whether any pointer the device has is precise, which is the question a hover affordance asks: a tablet with a trackpad can hover."
-        },
-        {
-          "name": "hover",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "anyHover",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "orientation",
-          "type": "Orientation",
-          "text": ""
-        },
-        {
-          "name": "width",
-          "type": "number",
-          "text": "The layout viewport in CSS pixels, for {@link breakpointOf}."
-        },
-        {
-          "name": "height",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "MemoryBackendOptions",
       "layer": "storage",
       "signature": "type MemoryBackendOptions",
@@ -23367,7 +23372,7 @@
         },
         {
           "name": "dismiss",
-          "type": "(reason: DismissReason | \"back\", event: Event) => boolean | void",
+          "type": "(reason: any, event: Event) => boolean | void",
           "text": "Answers false to defer the dismissal: Escape stays unprevented and the press reaches the page. `back` is the platform's back gesture."
         }
       ]
@@ -23423,15 +23428,6 @@
       ]
     },
     {
-      "name": "ModifierKind",
-      "layer": "kernel",
-      "signature": "type ModifierKind",
-      "text": "A modifier, as the chord parser named it. \"mod\" is not one of these: it is resolved to meta or ctrl before the order is applied.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "MonthCell",
       "layer": "date",
       "signature": "type MonthCell",
@@ -23441,7 +23437,7 @@
       "members": [
         {
           "name": "day",
-          "type": "CivilDate | null",
+          "type": "any",
           "text": "The slot's day, or null for a slot outside the month rendered blank."
         },
         {
@@ -24003,65 +23999,6 @@
       ]
     },
     {
-      "name": "ObservationOptions",
-      "layer": "kernel",
-      "signature": "type ObservationOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "tolerance?",
-          "type": "number",
-          "text": "The sub-pixel difference below which two sizes are the same; defaults to the pure module's tolerance."
-        },
-        {
-          "name": "thresholds?",
-          "type": "readonly number[]",
-          "text": "The ratios an intersection observer fires at; defaults to [0], the \"any part visible\" crossing a panel cares about."
-        }
-      ]
-    },
-    {
-      "name": "ObservationPlan",
-      "layer": "kernel",
-      "signature": "type ObservationPlan",
-      "text": "The three watches, already resolved from roles and de-duplicated. Resize and intersection are separate lists because they are separate observers with separate callbacks: a resize delivery is a batch of sizes, an intersection delivery is a threshold crossing, and merging them forces every caller to sort out which kind of entry it got.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "resize",
-          "type": "readonly string[]",
-          "text": "Keys whose border box is measured."
-        },
-        {
-          "name": "scroll",
-          "type": "readonly string[]",
-          "text": "Keys whose scroll position matters."
-        },
-        {
-          "name": "intersection",
-          "type": "readonly string[]",
-          "text": "Keys whose on-screen presence matters."
-        },
-        {
-          "name": "box",
-          "type": "\"border-box\"",
-          "text": "The box a resize observer measures. Border box, because a popover is anchored and sized on its border box; a content-box measurement is short by the padding on one side and every offset computed from it is off by that much."
-        }
-      ]
-    },
-    {
-      "name": "ObservationReport",
-      "layer": "kernel",
-      "signature": "type ObservationReport",
-      "text": "What one delivery from an observer means, already decided.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "ObserveMeta",
       "layer": "kernel",
       "signature": "type ObserveMeta",
@@ -24075,35 +24012,6 @@
           "text": ""
         }
       ]
-    },
-    {
-      "name": "ObserveRequest",
-      "layer": "kernel",
-      "signature": "type ObserveRequest",
-      "text": "One box a component needs watched. The key is the component's own name for the box — a slot key, an element id — never an element, so the plan stays a value.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "key",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "role",
-          "type": "ObserveRole",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "ObserveRole",
-      "layer": "kernel",
-      "signature": "type ObserveRole",
-      "text": "What an observer watches for: whether the box is still on screen, and whether it changed size.",
-      "type": true,
-      "experimental": false,
-      "members": []
     },
     {
       "name": "ObserveSource",
@@ -24144,7 +24052,7 @@
       "members": [
         {
           "name": "limit?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The last day the search may consider, inclusive; usually the grid's edge."
         },
         {
@@ -24208,15 +24116,6 @@
       "layer": "kernel",
       "signature": "type OptionSpec",
       "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "Orientation",
-      "layer": "kernel",
-      "signature": "type Orientation",
-      "text": "Which way round the viewport is.",
       "type": true,
       "experimental": false,
       "members": []
@@ -24450,15 +24349,6 @@
       "layer": "kernel",
       "signature": "type OtpType",
       "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "OutsidePressConsumption",
-      "layer": "kernel",
-      "signature": "type OutsidePressConsumption",
-      "text": "How much of an outside press a layer keeps from the page. See {@link DismissalOptions.consume}.",
       "type": true,
       "experimental": false,
       "members": []
@@ -24742,60 +24632,6 @@
       ]
     },
     {
-      "name": "PadPhase",
-      "layer": "kernel",
-      "signature": "type PadPhase",
-      "text": "Where a gesture is: the press that started it, one of its moves, the release that ended it, or a cancel. A caller that only tracks positions ignores it; one that commits a value at the end of a gesture needs it.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PadPoint",
-      "layer": "kernel",
-      "signature": "type PadPoint",
-      "text": "A position inside a pad, each axis a fraction of the pad's box.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "x",
-          "type": "number",
-          "text": "0 at the left edge, 1 at the right."
-        },
-        {
-          "name": "y",
-          "type": "number",
-          "text": "0 at the top edge, 1 at the bottom."
-        }
-      ]
-    },
-    {
-      "name": "PageRegion",
-      "layer": "kernel",
-      "signature": "type PageRegion",
-      "text": "One region of the page as data. `key` is the caller's name for the element — an id, an attribute, an index — so the decision never holds an element.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "key",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "role",
-          "type": "RegionRole",
-          "text": ""
-        },
-        {
-          "name": "alreadyInert?",
-          "type": "boolean",
-          "text": "The region already carries `inert`, so it is not this lock's to remove."
-        }
-      ]
-    },
-    {
       "name": "PaginationChangeDetails",
       "layer": "kernel",
       "signature": "type PaginationChangeDetails",
@@ -24854,7 +24690,7 @@
         },
         {
           "name": "side",
-          "type": "\"end\" | \"start\"",
+          "type": "\"start\" | \"end\"",
           "text": "Which side of the current page the gap is on."
         }
       ]
@@ -25277,15 +25113,6 @@
       ]
     },
     {
-      "name": "PhysicalSide",
-      "layer": "kernel",
-      "signature": "type PhysicalSide",
-      "text": "A side a scrollbar can sit on after logical sides are resolved.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "PickerGeometry",
       "layer": "lists",
       "signature": "type PickerGeometry",
@@ -25669,36 +25496,6 @@
       ]
     },
     {
-      "name": "PlatformProbe",
-      "layer": "kernel",
-      "signature": "type PlatformProbe",
-      "text": "What a navigator reports, as plain fields. Every field is optional because every field is missing somewhere: a server has no navigator at all, Safari has no `userAgentData`, and a privacy browser reports an empty `platform` rather than lie about it.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "userAgent?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "platform?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "userAgentDataPlatform?",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "maxTouchPoints?",
-          "type": "number",
-          "text": "`navigator.maxTouchPoints`: 5 on an iPad, 0 on a Mac, 10 on a touchscreen laptop."
-        }
-      ]
-    },
-    {
       "name": "Point",
       "layer": "popups",
       "signature": "type Point",
@@ -25733,7 +25530,7 @@
         },
         {
           "name": "kind",
-          "type": "\"coarse\" | \"fine\"",
+          "type": "\"fine\" | \"coarse\"",
           "text": "The two-way answer a UI branches on: coarse gets touch-sized targets."
         },
         {
@@ -25749,44 +25546,6 @@
       ]
     },
     {
-      "name": "PointerKind",
-      "layer": "kernel",
-      "signature": "type PointerKind",
-      "text": "The device the pointer is, as browsers report it in `pointerType`.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PointerPrecision",
-      "layer": "kernel",
-      "signature": "type PointerPrecision",
-      "text": "What the CSS `pointer` media feature reports: the primary input device's precision, or that there is none.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "PointerSignal",
-      "layer": "kernel",
-      "signature": "type PointerSignal",
-      "text": "The least an event has to say. A `PointerEvent` fits as it is.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "type",
-          "type": "string",
-          "text": "\"pointermove\", \"pointerdown\", \"pointerup\", \"pointercancel\", \"wheel\"."
-        },
-        {
-          "name": "pointerType?",
-          "type": "string",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "PointerSnapshot",
       "layer": "preferences",
       "signature": "type PointerSnapshot",
@@ -25796,12 +25555,12 @@
       "members": [
         {
           "name": "pointer?",
-          "type": "PointerPrecision",
+          "type": "any",
           "text": "(pointer: fine | coarse | none): the primary pointer."
         },
         {
           "name": "anyPointer?",
-          "type": "PointerPrecision",
+          "type": "any",
           "text": "(any-pointer: fine | coarse | none): the most precise pointer available."
         },
         {
@@ -25813,81 +25572,6 @@
           "name": "anyHover?",
           "type": "boolean",
           "text": "(any-hover: hover): whether any pointer can hover."
-        }
-      ]
-    },
-    {
-      "name": "PointerState",
-      "layer": "kernel",
-      "signature": "type PointerState",
-      "text": "What the tracker remembers, and all it remembers.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "activity",
-          "type": "number",
-          "text": "When the last activity happened, on the caller's clock."
-        },
-        {
-          "name": "kind",
-          "type": "PointerKind",
-          "text": ""
-        },
-        {
-          "name": "pressing",
-          "type": "boolean",
-          "text": "A button or a finger is down: the pointer may be still without being idle."
-        }
-      ]
-    },
-    {
-      "name": "PointerTracker",
-      "layer": "kernel",
-      "signature": "type PointerTracker",
-      "text": "What a caller gets back from {@link trackPointer}.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "state",
-          "type": "() => PointerState",
-          "text": "The current state."
-        },
-        {
-          "name": "check",
-          "type": "() => void",
-          "text": "Re-answer the idle question now, emitting if the answer changed. The idle timer calls this; a test calls it after moving its own clock."
-        },
-        {
-          "name": "stop",
-          "type": "() => void",
-          "text": "Removes the listeners and the timer."
-        }
-      ]
-    },
-    {
-      "name": "PointerTrackerOptions",
-      "layer": "kernel",
-      "signature": "type PointerTrackerOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "idleAfter?",
-          "type": "number",
-          "text": "How long a still pointer stays awake; defaults to {@link IDLE_AFTER }."
-        },
-        {
-          "name": "now?",
-          "type": "() => number",
-          "text": "The clock. Defaults to the window's `performance.now`; a test passes its own."
-        },
-        {
-          "name": "onChange?",
-          "type": "(state: PointerState, idle: boolean) => void",
-          "text": "Receives the state whenever the answer changes — an idle flip, a press, a change of device."
         }
       ]
     },
@@ -28441,17 +28125,17 @@
       "members": [
         {
           "name": "month?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The month to show. Controlled: the host's value wins while it is supplied."
         },
         {
           "name": "defaultMonth?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The month an uncontrolled calendar opens on; read once, at creation."
         },
         {
           "name": "today?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "What the calendar marks as today; never read from the clock."
         },
         {
@@ -28471,7 +28155,7 @@
         },
         {
           "name": "selected?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The host's choice; reported on, never changed here."
         },
         {
@@ -28501,12 +28185,12 @@
         },
         {
           "name": "min?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Earliest day people may pick; also bounds the month/year selects."
         },
         {
           "name": "max?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Latest day people may pick; also bounds the month/year selects."
         },
         {
@@ -28541,7 +28225,7 @@
       "members": [
         {
           "name": "focusDay?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "The day the user moved to, if they have moved at all."
         },
         {
@@ -28571,7 +28255,7 @@
         },
         {
           "name": "size?",
-          "type": "\"sm\" | \"default\"",
+          "type": "\"default\" | \"sm\"",
           "text": "The two sizes the stylesheet has spacing rules for."
         },
         {
@@ -28611,7 +28295,7 @@
         },
         {
           "name": "size",
-          "type": "\"sm\" | \"default\"",
+          "type": "\"default\" | \"sm\"",
           "text": ""
         }
       ]
@@ -30760,7 +30444,7 @@
       "members": [
         {
           "name": "value",
-          "type": "() => CivilDate | undefined",
+          "type": "() => any",
           "text": "The date currently in effect."
         },
         {
@@ -30805,22 +30489,22 @@
       "members": [
         {
           "name": "value?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Controlled date. When left out, the field keeps its own copy."
         },
         {
           "name": "defaultValue?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Starting date when uncontrolled."
         },
         {
           "name": "min?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Earliest selectable day."
         },
         {
           "name": "max?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Latest selectable day."
         },
         {
@@ -30845,7 +30529,7 @@
         },
         {
           "name": "today?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "What arrows step from when there is no value; never the host clock."
         },
         {
@@ -30860,7 +30544,7 @@
         },
         {
           "name": "onChange?",
-          "type": "(date: CivilDate | undefined) => void",
+          "type": "(date: any) => void",
           "text": "Reports a committed date."
         },
         {
@@ -30885,7 +30569,7 @@
       "members": [
         {
           "name": "internal",
-          "type": "CivilDate | undefined",
+          "type": "any",
           "text": "The field's own date, written when the host does not control `value`."
         },
         {
@@ -30910,7 +30594,7 @@
       "members": [
         {
           "name": "value",
-          "type": "() => CivilDate | undefined",
+          "type": "() => any",
           "text": "The date currently in effect."
         },
         {
@@ -31020,22 +30704,22 @@
       "members": [
         {
           "name": "value?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Controlled date. When left out, the picker keeps its own copy."
         },
         {
           "name": "defaultValue?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Starting date when uncontrolled."
         },
         {
           "name": "min?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Earliest selectable day."
         },
         {
           "name": "max?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "Latest selectable day."
         },
         {
@@ -31075,7 +30759,7 @@
         },
         {
           "name": "today?",
-          "type": "CivilDate",
+          "type": "any",
           "text": "What the calendar marks as today; never read from the clock."
         },
         {
@@ -31100,7 +30784,7 @@
         },
         {
           "name": "onChange?",
-          "type": "(date: CivilDate | undefined, details: { readonly reason: DatePickerValueChangeReason; }) => void",
+          "type": "(date: any, details: { readonly reason: DatePickerValueChangeReason; }) => void",
           "text": "Reports a committed date, and why it changed."
         },
         {
@@ -31155,7 +30839,7 @@
       "members": [
         {
           "name": "internal",
-          "type": "CivilDate | undefined",
+          "type": "any",
           "text": ""
         },
         {
@@ -31314,14 +30998,14 @@
       "experimental": false,
       "members": [
         {
-          "name": "cancel",
-          "type": "() => void",
-          "text": "Stops the change. A controlled component ignores it."
-        },
-        {
           "name": "source",
           "type": "ChangeSource",
           "text": "How the user caused it, for analytics and focus choices."
+        },
+        {
+          "name": "cancel",
+          "type": "() => void",
+          "text": "Stops the change. A controlled component ignores it."
         },
         {
           "name": "reason",
@@ -32728,7 +32412,7 @@
         },
         {
           "name": "pointer",
-          "type": "(event: unknown, type: \"move\" | \"cancel\" | \"up\" | \"down\") => void",
+          "type": "(event: unknown, type: \"up\" | \"down\" | \"move\" | \"cancel\") => void",
           "text": "Feeds one pointer event to the sensor."
         },
         {
@@ -32888,7 +32572,7 @@
         },
         {
           "name": "startDrag?",
-          "type": "(input: unknown, emit: (travel: { readonly dx: number; readonly dy: number; }, phase: \"press\" | \"move\" | \"end\" | \"cancel\") => void) => void",
+          "type": "(input: unknown, emit: (travel: { readonly dx: number; readonly dy: number; }, phase: \"press\" | \"end\" | \"move\" | \"cancel\") => void) => void",
           "text": "Adapter-owned pointer drag session, reporting travel in viewport pixels."
         }
       ]
@@ -38508,7 +38192,7 @@
         },
         {
           "name": "view",
-          "type": "{ bindRoot: (el: HTMLElement) => () => void; bindViewport: (el: HTMLElement) => () => void; bindScrollbar: (el: HTMLElement, axis: ScrollAxis) => () => void; bindThumb: (el: HTMLElement, axis: ScrollAxis) => () => void; scrollToEdge: (edge: \"end\" | \"start\", options?: ScrollAreaScrollOptions) => void; isAt(edge: \"end\" | \"start\"): boolean | undefined; focusViewport(): void; refresh(): void; }",
+          "type": "{ bindRoot: (el: HTMLElement) => () => void; bindViewport: (el: HTMLElement) => () => void; bindScrollbar: (el: HTMLElement, axis: ScrollAxis) => () => void; bindThumb: (el: HTMLElement, axis: ScrollAxis) => () => void; scrollToEdge: (edge: \"start\" | \"end\", options?: ScrollAreaScrollOptions) => void; isAt(edge: \"start\" | \"end\"): boolean | undefined; focusViewport(): void; refresh(): void; }",
           "text": "The engine the parts bind to."
         }
       ]
@@ -39853,7 +39537,7 @@
         },
         {
           "name": "drop",
-          "type": "(result: DropResultEntities & { readonly operation: \"move\"; readonly zone: string; readonly ids: readonly string[]; readonly from: readonly Placement[]; readonly to: Placement; readonly depth: number; readonly facts?: TargetFacts | undefined; }) => void",
+          "type": "(result: DropResult<\"move\">) => void",
           "text": "Commits a drop: the host hears the new board, and an uncontrolled board adopts it."
         },
         {
@@ -39885,6 +39569,26 @@
           "name": "cancel",
           "type": "() => void",
           "text": ""
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveSortableBoardCommit",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableBoardCommit",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "containers",
+          "type": "readonly PrimitiveSortableBoardContainerInput[]",
+          "text": "The containers in the order the host should render."
+        },
+        {
+          "name": "activeIds",
+          "type": "readonly string[]",
+          "text": "The rows carried by the drop, in payload order."
         }
       ]
     },
@@ -39977,6 +39681,11 @@
           "text": "Called once per drop that changes the board, with the board to render."
         },
         {
+          "name": "onBoardCommit?",
+          "type": "(change: PrimitiveSortableBoardCommit) => void",
+          "text": "Called once per drop that changes the board, with the committed board and the rows that moved."
+        },
+        {
           "name": "multiSelect?",
           "type": "boolean",
           "text": "Enables selection-aware dragging. The host owns selection; a lift carries it."
@@ -39993,7 +39702,7 @@
         },
         {
           "name": "announcements?",
-          "type": "Partial<DragMessages>",
+          "type": "any",
           "text": "Screen-reader copy, over"
         },
         {
@@ -40012,6 +39721,11 @@
           "text": "Pointer overlap required before hit testing leaves the prior slot, in pixels."
         },
         {
+          "name": "hitPoint?",
+          "type": "\"pointer\" | \"preview-center\"",
+          "text": "The point projected onto the row track for pointer hit testing. Default: the preview centre."
+        },
+        {
           "name": "preview?",
           "type": "Preview",
           "text": "Adapter-specific strategy that chooses what follows the pointer. Default: `dragOverlay` chooses a clone or the pressed row."
@@ -40020,6 +39734,11 @@
           "name": "containerFlow?",
           "type": "\"horizontal\" | \"vertical\"",
           "text": "How containers are arranged. Vertical containers read as one top-to-bottom sequence."
+        },
+        {
+          "name": "dropOutside?",
+          "type": "\"nearest\" | \"cancel\"",
+          "text": "What a release outside every container does: put the row back, or drop it in the nearest container. Default: cancel."
         },
         {
           "name": "animateGaps?",
@@ -40214,6 +39933,36 @@
       ]
     },
     {
+      "name": "PrimitiveSortableHitSlop",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableHitSlop",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "top?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "bottom?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "left?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "right?",
+          "type": "number",
+          "text": ""
+        }
+      ]
+    },
+    {
       "name": "PrimitiveSortableStrictApi",
       "layer": "kernel",
       "signature": "type PrimitiveSortableStrictApi",
@@ -40250,6 +39999,26 @@
           "name": "cancel",
           "type": "() => void",
           "text": ""
+        }
+      ]
+    },
+    {
+      "name": "PrimitiveSortableStrictCommit",
+      "layer": "kernel",
+      "signature": "type PrimitiveSortableStrictCommit",
+      "text": "",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "ids",
+          "type": "string[]",
+          "text": "The row ids in the order the host should render."
+        },
+        {
+          "name": "activeIds",
+          "type": "readonly string[]",
+          "text": "The rows carried by the drop, in payload order."
         }
       ]
     },
@@ -40317,6 +40086,11 @@
           "text": ""
         },
         {
+          "name": "disabled",
+          "type": "boolean",
+          "text": ""
+        },
+        {
           "name": "tabbable",
           "type": "boolean",
           "text": ""
@@ -40362,6 +40136,11 @@
           "text": "Called once per drop that changes the order, with the order to render."
         },
         {
+          "name": "onSortCommit?",
+          "type": "(change: PrimitiveSortableStrictCommit) => void",
+          "text": "Called once per drop that changes the order, with the committed order and the rows that moved."
+        },
+        {
           "name": "multiSelect?",
           "type": "boolean",
           "text": "Enables selection-aware dragging. The host owns the selection; a lift carries it."
@@ -40378,7 +40157,7 @@
         },
         {
           "name": "announcements?",
-          "type": "Partial<DragMessages>",
+          "type": "any",
           "text": "Screen-reader copy, over"
         },
         {
@@ -40395,6 +40174,16 @@
           "name": "hysteresis?",
           "type": "number",
           "text": "Pointer overlap required before hit testing leaves the prior slot, in pixels."
+        },
+        {
+          "name": "hitSlop?",
+          "type": "Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+          "text": "Pixels by which the list hit frame extends after scroll clipping. Does not move the rows."
+        },
+        {
+          "name": "hitPoint?",
+          "type": "\"pointer\" | \"preview-center\"",
+          "text": "The point projected onto the row track for pointer hit testing. Default: the preview centre."
         },
         {
           "name": "preview?",
@@ -43574,7 +43363,7 @@
         },
         {
           "name": "scheduler?",
-          "type": "Scheduler",
+          "type": "any",
           "text": "Frame injection for scroll coalescing. Keep it stable for the instance's life."
         }
       ]
@@ -43690,11 +43479,6 @@
           "text": "When it was added, relative to the others. Newer toasts have a higher order."
         },
         {
-          "name": "cancel?",
-          "type": "QueuedToastCancel<Content>",
-          "text": ""
-        },
-        {
           "name": "action?",
           "type": "QueuedToastAction<Content>",
           "text": ""
@@ -43718,6 +43502,11 @@
           "name": "onDismiss?",
           "type": "(details: ToastDismissDetails) => void",
           "text": "Runs when it closes, with why. `details.cancel()` keeps it."
+        },
+        {
+          "name": "cancel?",
+          "type": "QueuedToastCancel<Content>",
+          "text": ""
         },
         {
           "name": "data?",
@@ -44205,15 +43994,6 @@
       ]
     },
     {
-      "name": "RegionRole",
-      "layer": "kernel",
-      "signature": "type RegionRole",
-      "text": "What a region of the page is, from the point of view of inertness.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
       "name": "RelativeDirection",
       "layer": "date",
       "signature": "type RelativeDirection",
@@ -44430,80 +44210,6 @@
       "members": []
     },
     {
-      "name": "ResizableDomDirection",
-      "layer": "kernel",
-      "signature": "type ResizableDomDirection",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "ResizableDragSample",
-      "layer": "kernel",
-      "signature": "type ResizableDragSample",
-      "text": "A point of a drag, in client coordinates.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "x",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "y",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "event",
-          "type": "PointerEvent",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "ResizableHandleTarget",
-      "layer": "kernel",
-      "signature": "type ResizableHandleTarget",
-      "text": "A handle as the page sees it.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "el",
-          "type": "HTMLElement",
-          "text": "The handle's element."
-        },
-        {
-          "name": "root",
-          "type": "() => HTMLElement | undefined",
-          "text": "The group's element. A press only counts when it landed inside it."
-        },
-        {
-          "name": "axis",
-          "type": "() => \"x\" | \"y\" | undefined",
-          "text": "The axis it moves along, or undefined while it cannot move."
-        },
-        {
-          "name": "cursor",
-          "type": "() => string",
-          "text": "Its cursor now, which points the only way it can go at a limit."
-        },
-        {
-          "name": "start",
-          "type": "(event: PointerEvent, release: () => void) => void",
-          "text": "Starts the gesture. `release` ends the page's own drag styling."
-        },
-        {
-          "name": "hover",
-          "type": "(hovered: boolean) => void",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "ResizableLayoutChangeDetails",
       "layer": "kernel",
       "signature": "type ResizableLayoutChangeDetails",
@@ -44662,56 +44368,6 @@
       ]
     },
     {
-      "name": "ResizeBatch",
-      "layer": "kernel",
-      "signature": "type ResizeBatch",
-      "text": "What one delivery changed.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "state",
-          "type": "ResizeState",
-          "text": "The sizes to remember for the next delivery."
-        },
-        {
-          "name": "resized",
-          "type": "readonly string[]",
-          "text": "Keys that changed by more than the tolerance, in plan order."
-        },
-        {
-          "name": "baseline",
-          "type": "boolean",
-          "text": "True for the delivery an observer makes on subscribe: it reports what is already there, and treating it as a resize makes every panel animate on open."
-        },
-        {
-          "name": "ignored",
-          "type": "readonly string[]",
-          "text": "Keys that were delivered but not used: not in the plan, or not measurable."
-        }
-      ]
-    },
-    {
-      "name": "ResizeEntryLike",
-      "layer": "kernel",
-      "signature": "type ResizeEntryLike",
-      "text": "One delivery, flattened to what the decision needs. The adapter reads a `ResizeObserverEntry` and passes this, so the decision can be tested without an observer.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "key",
-          "type": "string",
-          "text": ""
-        },
-        {
-          "name": "size",
-          "type": "BoxSize",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "ResizeHandle",
       "layer": "direct-manipulation",
       "signature": "type ResizeHandle",
@@ -44752,56 +44408,6 @@
           "name": "bounds?",
           "type": "Rect",
           "text": "The area the box stays inside, by keeping the edges that grow from leaving it."
-        }
-      ]
-    },
-    {
-      "name": "ResizeState",
-      "layer": "kernel",
-      "signature": "type ResizeState",
-      "text": "What the decision remembers between deliveries.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "forEach",
-          "type": "(callbackfn: (value: BoxSize, key: string, map: ReadonlyMap<string, BoxSize>) => void, thisArg?: any) => void",
-          "text": ""
-        },
-        {
-          "name": "get",
-          "type": "(key: string) => BoxSize | undefined",
-          "text": ""
-        },
-        {
-          "name": "has",
-          "type": "(key: string) => boolean",
-          "text": ""
-        },
-        {
-          "name": "size",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "entries",
-          "type": "() => MapIterator<[string, BoxSize]>",
-          "text": "Returns an iterable of key, value pairs for every entry in the map."
-        },
-        {
-          "name": "keys",
-          "type": "() => MapIterator<string>",
-          "text": "Returns an iterable of keys in the map"
-        },
-        {
-          "name": "values",
-          "type": "() => MapIterator<BoxSize>",
-          "text": "Returns an iterable of values in the map"
-        },
-        {
-          "name": "__@iterator@141",
-          "type": "() => MapIterator<[string, BoxSize]>",
-          "text": "Returns an iterable of entries in the map."
         }
       ]
     },
@@ -45009,96 +44615,6 @@
       ]
     },
     {
-      "name": "RovingFocus",
-      "layer": "kernel",
-      "signature": "type RovingFocus",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "stop",
-          "type": "() => HTMLElement | undefined",
-          "text": "Stops moving focus (removes the listeners) and leaves tabindex alone. Returns the element that still carries the tab stop, so a host that disables a group can put focus somewhere sensible afterwards."
-        },
-        {
-          "name": "focus",
-          "type": "(index: number) => void",
-          "text": "Focuses the item at this index among all items (not only enabled ones)."
-        },
-        {
-          "name": "refresh",
-          "type": "() => void",
-          "text": "Re-reads the items and re-establishes exactly one tab stop."
-        },
-        {
-          "name": "destroy",
-          "type": "() => void",
-          "text": "Stops the engine and removes the tabindex attributes it wrote."
-        }
-      ]
-    },
-    {
-      "name": "RovingFocusOptions",
-      "layer": "kernel",
-      "signature": "type RovingFocusOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "itemSelector?",
-          "type": "string",
-          "text": "Selector for the items. Defaults to the container's element children."
-        },
-        {
-          "name": "orientation?",
-          "type": "RovingOrientation",
-          "text": "Which arrow pair moves. Defaults to horizontal."
-        },
-        {
-          "name": "loop?",
-          "type": "boolean",
-          "text": "Whether the ends wrap. Defaults to false, which clamps at the ends."
-        },
-        {
-          "name": "focusableWhenDisabled?",
-          "type": "boolean",
-          "text": "Whether movement stops on disabled items, as a menu's does so a person can hear that a command exists but is unavailable. Defaults to false."
-        },
-        {
-          "name": "chooses?",
-          "type": "boolean",
-          "text": "Whether a chosen item — pressed, checked, selected or the current page — claims the tab stop ahead of the first enabled one. Defaults to true. A toolbar turns it off: a pressed toggle is still just an item there, so Tab lands where the group's own rules put it."
-        },
-        {
-          "name": "tabStop?",
-          "type": "boolean",
-          "text": "Whether one item carries the group's tab stop. False keeps every item at tabindex -1, for a group Tab never enters, like an open menu, so moving through it writes nothing. Defaults to true."
-        },
-        {
-          "name": "keeps?",
-          "type": "(item: HTMLElement, event: KeyboardEvent) => boolean",
-          "text": "Asked before a key is handled, with the item focus is on. True leaves the key to that item, so a text field keeps the arrows that move its caret."
-        },
-        {
-          "name": "itemTargetOnly?",
-          "type": "boolean",
-          "text": "Whether an arrow, Home or End only moves when the key was pressed on an item itself, so a control inside an item keeps the keys it needs. A held Shift is left alone too, since it is a selection gesture. Defaults to false, which moves from anywhere inside the group."
-        },
-        {
-          "name": "pageKeys?",
-          "type": "boolean",
-          "text": "Whether Page Down and Page Up move to the next and previous item, from anywhere inside one, as the feed pattern asks. They never wrap. Defaults to false, which leaves the keys to the page."
-        },
-        {
-          "name": "onFocus?",
-          "type": "(item: HTMLElement, event: KeyboardEvent) => void",
-          "text": "Called after a keyboard move lands on an item, never for a pointer focus."
-        }
-      ]
-    },
-    {
       "name": "RovingFocusRegistry",
       "layer": "kernel",
       "signature": "type RovingFocusRegistry",
@@ -45147,15 +44663,6 @@
           "text": "Whether it holds the stop before focus has been in the group: the selected tab, the checked radio, the pressed toggle."
         }
       ]
-    },
-    {
-      "name": "RovingOrientation",
-      "layer": "kernel",
-      "signature": "type RovingOrientation",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": []
     },
     {
       "name": "RovingTargetOptions",
@@ -45446,40 +44953,6 @@
       ]
     },
     {
-      "name": "ScrollAreaDomAxis",
-      "layer": "kernel",
-      "signature": "type ScrollAreaDomAxis",
-      "text": "One scroll axis, spelled the way the primitive spells it.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "ScrollAreaDomElements",
-      "layer": "kernel",
-      "signature": "type ScrollAreaDomElements",
-      "text": "The elements a framework adapter rendered for one scroll area.",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "viewport",
-          "type": "() => HTMLElement | null",
-          "text": ""
-        },
-        {
-          "name": "track",
-          "type": "(axis: ScrollAreaDomAxis) => HTMLElement | null",
-          "text": ""
-        },
-        {
-          "name": "thumb",
-          "type": "(axis: ScrollAreaDomAxis) => HTMLElement | null",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "ScrollAreaExtent",
       "layer": "kernel",
       "signature": "type ScrollAreaExtent",
@@ -45693,86 +45166,6 @@
       "members": []
     },
     {
-      "name": "ScrollBox",
-      "layer": "kernel",
-      "signature": "type ScrollBox",
-      "text": "A scroll box, as measured. `scrollHeight` is the content, `clientHeight` the visible part, `scrollTop` how far it has been scrolled.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "scrollTop",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "scrollHeight",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientHeight",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "scrollLeft",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "scrollWidth",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "clientWidth",
-          "type": "number",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "ScrollEdges",
-      "layer": "kernel",
-      "signature": "type ScrollEdges",
-      "text": "Where a scroll box is, in the four questions a component asks.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "atTop",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "atBottom",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "atStart",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "atEnd",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "scrollsVertically",
-          "type": "boolean",
-          "text": ""
-        },
-        {
-          "name": "scrollsHorizontally",
-          "type": "boolean",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "ScrollHandoffReason",
       "layer": "popups",
       "signature": "type ScrollHandoffReason",
@@ -45780,61 +45173,6 @@
       "type": true,
       "experimental": false,
       "members": []
-    },
-    {
-      "name": "ScrollLockEdits",
-      "layer": "kernel",
-      "signature": "type ScrollLockEdits",
-      "text": "The style changes a lock needs. Restoring them is the caller's job: the input carries what the padding was, and the lock never spends a value it was not given.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "gutter",
-          "type": "number",
-          "text": "The scrollbar width actually compensated for, after unusable values are refused."
-        },
-        {
-          "name": "overflow",
-          "type": "\"hidden\"",
-          "text": ""
-        },
-        {
-          "name": "padding",
-          "type": "{ readonly side: PhysicalSide; readonly value: number; } | undefined",
-          "text": "The padding to write, or undefined when there is nothing to compensate — in which case the body is not touched at all, so a host's own padding survives a lock on a platform with overlay scrollbars."
-        }
-      ]
-    },
-    {
-      "name": "ScrollLockInput",
-      "layer": "kernel",
-      "signature": "type ScrollLockInput",
-      "text": "What the page looks like before a lock: the width the scrollbar currently takes, the direction, and the padding body already has.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "scrollbarWidth",
-          "type": "number",
-          "text": "The scrollbar's width in CSS pixels: viewport width minus the document's client width. 0 for an overlay scrollbar, which takes no room."
-        },
-        {
-          "name": "direction?",
-          "type": "\"ltr\" | \"rtl\"",
-          "text": "Lays the page out right to left, where the scrollbar is on the left."
-        },
-        {
-          "name": "paddingLeft?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "paddingRight?",
-          "type": "number",
-          "text": ""
-        }
-      ]
     },
     {
       "name": "ScrollMetrics",
@@ -46000,7 +45338,7 @@
         },
         {
           "name": "scheduler?",
-          "type": "Scheduler",
+          "type": "any",
           "text": "Clock seam. Tests pass a manual scheduler; the real one is rAF/performance."
         },
         {
@@ -46418,26 +45756,6 @@
           "name": "slop?",
           "type": "number",
           "text": "Distance before a press becomes a manipulation; defaults to {@link DEFAULT_SLOP}."
-        }
-      ]
-    },
-    {
-      "name": "SettleOptions",
-      "layer": "kernel",
-      "signature": "type SettleOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "timeout?",
-          "type": "number",
-          "text": "Longest the wait may last, in ms. Defaults to {@link PRESENCE_TIMEOUT}."
-        },
-        {
-          "name": "reducedMotion?",
-          "type": "boolean",
-          "text": "The host's reduced-motion answer; omitted, the document's media query decides."
         }
       ]
     },
@@ -49042,41 +48360,6 @@
       "members": []
     },
     {
-      "name": "TimelinePositions",
-      "layer": "kernel",
-      "signature": "type TimelinePositions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "refresh",
-          "type": "() => void",
-          "text": "Re-reads the events in document order and writes their marks."
-        },
-        {
-          "name": "destroy",
-          "type": "() => void",
-          "text": "Stops observing and removes what it wrote."
-        }
-      ]
-    },
-    {
-      "name": "TimelinePositionsOptions",
-      "layer": "kernel",
-      "signature": "type TimelinePositionsOptions",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "feed?",
-          "type": "() => boolean",
-          "text": "Whether the events are a feed, whose articles carry their position."
-        }
-      ]
-    },
-    {
       "name": "TimelineStatus",
       "layer": "kernel",
       "signature": "type TimelineStatus",
@@ -49529,7 +48812,7 @@
         },
         {
           "name": "align",
-          "type": "\"end\" | \"start\" | \"center\"",
+          "type": "\"start\" | \"center\" | \"end\"",
           "text": "Where along that edge; `start` and `end` follow the writing direction."
         },
         {
@@ -49990,7 +49273,7 @@
         },
         {
           "name": "focus",
-          "type": "(options?: { readonly at?: \"end\" | \"start\" | undefined; } | undefined) => void",
+          "type": "(options?: { readonly at?: \"start\" | \"end\" | undefined; } | undefined) => void",
           "text": ""
         },
         {
@@ -50029,7 +49312,7 @@
       "members": [
         {
           "name": "at?",
-          "type": "number | \"end\" | \"start\" | \"caret\"",
+          "type": "number | \"start\" | \"end\" | \"caret\"",
           "text": "An offset, either end, or the caret."
         },
         {
@@ -52859,101 +52142,6 @@
       ]
     },
     {
-      "name": "ViewportMetrics",
-      "layer": "kernel",
-      "signature": "type ViewportMetrics",
-      "text": "Everything a fixed overlay needs to know about the page it is pinned to. `layout` is the viewport the document is laid out in (`innerWidth`), `visual` the part the user can see (the visual viewport, which the on-screen keyboard and pinch-zoom shrink), and `offset` how far the visual viewport is panned across the layout one. All three are in the same CSS-pixel space, so a rect measured from `getBoundingClientRect` can be compared with them directly.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "layout",
-          "type": "Size",
-          "text": ""
-        },
-        {
-          "name": "visual",
-          "type": "Size",
-          "text": ""
-        },
-        {
-          "name": "offset",
-          "type": "Point",
-          "text": ""
-        },
-        {
-          "name": "scale",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "pixelRatio",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "safeArea",
-          "type": "Insets",
-          "text": ""
-        }
-      ]
-    },
-    {
-      "name": "ViewportSample",
-      "layer": "kernel",
-      "signature": "type ViewportSample",
-      "text": "The numbers as an adapter reads them, every one possibly unusable. The optional shape is the point: a window with no `visualViewport` (older browsers, jsdom) supplies only the layout size, and a `document.hidden` iframe supplies zeros. Making the adapter invent defaults would put one copy of the default in the adapter and another in every component that distrusts it.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "layoutWidth?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "layoutHeight?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "visualWidth?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "visualHeight?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "offsetX?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "offsetY?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "scale?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "pixelRatio?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "safeArea?",
-          "type": "Partial<Insets>",
-          "text": ""
-        }
-      ]
-    },
-    {
       "name": "ViewportSize",
       "layer": "kernel",
       "signature": "type ViewportSize",
@@ -53049,115 +52237,6 @@
           "name": "end",
           "type": "number",
           "text": "Exclusive: end - start rows are rendered."
-        }
-      ]
-    },
-    {
-      "name": "VisibilityPolicy",
-      "layer": "kernel",
-      "signature": "type VisibilityPolicy",
-      "text": "What a component is allowed to do in each state.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "state",
-          "type": "VisibilityState",
-          "text": ""
-        },
-        {
-          "name": "animates",
-          "type": "boolean",
-          "text": "Whether an animation will be seen. False off screen (nobody is looking) and false while hidden (the engine throttles frames, so the animation is not slower, it is skipped and then jumped when the tab returns)."
-        },
-        {
-          "name": "measures",
-          "type": "boolean",
-          "text": "Whether a measurement means anything. Off screen it does — the layout is current and a panel must be measured before it can be placed. Hidden and frozen it does not: the last paint's numbers are what a hidden tab reports."
-        },
-        {
-          "name": "polls",
-          "type": "boolean",
-          "text": "Whether a timer or a fetch is worth starting."
-        },
-        {
-          "name": "acceptsFocus",
-          "type": "boolean",
-          "text": "Whether focus may be moved here. A hidden document sends focus() to the body and the focus is lost; an off-screen element is fine, because focusing it scrolls it into view, which is how \"open this dialog\" works from a trigger below the fold."
-        },
-        {
-          "name": "announces",
-          "type": "boolean",
-          "text": "Whether a live-region write is worth making. Off screen it is: an announcement is for the assistive technology, which does not need the element on screen — dropping it would silence the only user who reads it. Hidden it is not, because the text waits in the DOM and is read in a burst on return."
-        }
-      ]
-    },
-    {
-      "name": "VisibilitySignals",
-      "layer": "kernel",
-      "signature": "type VisibilitySignals",
-      "text": "The signals the decision reads.",
-      "type": true,
-      "experimental": true,
-      "members": [
-        {
-          "name": "documentHidden?",
-          "type": "boolean",
-          "text": "`document.visibilityState === \"hidden\"`: another tab, a minimised window."
-        },
-        {
-          "name": "pageFrozen?",
-          "type": "boolean",
-          "text": "The page lifecycle is frozen (a back/forward cache entry): no timers, no frames, and a state written now is thrown away on restore."
-        },
-        {
-          "name": "intersecting?",
-          "type": "boolean",
-          "text": "IntersectionObserver's `isIntersecting`, or the element's own measurement."
-        }
-      ]
-    },
-    {
-      "name": "VisibilityState",
-      "layer": "kernel",
-      "signature": "type VisibilityState",
-      "text": "The four things a page can be, from the point of view of work worth doing.",
-      "type": true,
-      "experimental": false,
-      "members": []
-    },
-    {
-      "name": "WaterfallChartRoving",
-      "layer": "kernel",
-      "signature": "type WaterfallChartRoving",
-      "text": "",
-      "type": true,
-      "experimental": false,
-      "members": [
-        {
-          "name": "attach",
-          "type": "(element: unknown) => void",
-          "text": ""
-        },
-        {
-          "name": "sync",
-          "type": "() => void",
-          "text": ""
-        },
-        {
-          "name": "focus",
-          "type": "(id: string) => void",
-          "text": ""
-        },
-        {
-          "name": "focusedRowId",
-          "type": "() => string | undefined",
-          "text": ""
-        },
-        {
-          "name": "destroy",
-          "type": "() => void",
-          "text": ""
         }
       ]
     },
@@ -54213,7 +53292,93 @@
         "visibilityPolicy",
         "visibilityState",
         "visibleRect",
-        "whenSettled"
+        "whenSettled",
+        "AdapterCleanup",
+        "AnnouncePriority",
+        "Announcer",
+        "BoxSize",
+        "Breakpoint",
+        "BreakpointName",
+        "ChangeSource",
+        "ChordShape",
+        "ClipboardEnvironment",
+        "ClipboardFailure",
+        "ClipboardPort",
+        "ClipboardRead",
+        "ClipboardStrategy",
+        "ClipboardWrite",
+        "ColorScheme",
+        "ContrastPreference",
+        "Crossing",
+        "CrossingOptions",
+        "DismissHandler",
+        "DismissReason",
+        "DismissalOptions",
+        "DragTravel",
+        "FocusFirstOptions",
+        "FocusGuardState",
+        "FocusPull",
+        "InertRegionsOptions",
+        "InputKind",
+        "InputProfile",
+        "Insets",
+        "KeyboardPlatform",
+        "Keycap",
+        "Layer",
+        "LayerOptions",
+        "LayerPhase",
+        "LayerPresence",
+        "LayerPresenceOptions",
+        "MediaAspect",
+        "MediaFacts",
+        "MediaSnapshot",
+        "ModifierKind",
+        "ObservationOptions",
+        "ObservationPlan",
+        "ObservationReport",
+        "ObserveRequest",
+        "ObserveRole",
+        "Orientation",
+        "OutsidePressConsumption",
+        "PadPhase",
+        "PadPoint",
+        "PageRegion",
+        "PhysicalSide",
+        "PlatformProbe",
+        "Point",
+        "PointerKind",
+        "PointerPrecision",
+        "PointerSignal",
+        "PointerState",
+        "PointerTracker",
+        "PointerTrackerOptions",
+        "Rect",
+        "RegionRole",
+        "ResizableDomDirection",
+        "ResizableDragSample",
+        "ResizableHandleTarget",
+        "ResizeBatch",
+        "ResizeEntryLike",
+        "ResizeState",
+        "RovingFocus",
+        "RovingFocusOptions",
+        "RovingOrientation",
+        "ScrollAreaDomAxis",
+        "ScrollAreaDomElements",
+        "ScrollBox",
+        "ScrollEdges",
+        "ScrollLockEdits",
+        "ScrollLockInput",
+        "SettleOptions",
+        "Size",
+        "TimelinePositions",
+        "TimelinePositionsOptions",
+        "ViewportMetrics",
+        "ViewportSample",
+        "VisibilityPolicy",
+        "VisibilitySignals",
+        "VisibilityState",
+        "WaterfallChartRoving"
       ]
     },
     {
