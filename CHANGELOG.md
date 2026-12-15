@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9
+
+`@bevelo/core` and `@bevelo/react`.
+
+- **Focus in a popover mounted only while open.** A non-modal popover with `keepMounted={false}` moves focus into its panel when it opens, as a popover that stays mounted does. A panel that is open from the start still leaves focus where it was.
+- **`TabsPanel` hook order.** A composed `TabsPanel` that mounts when its tab is selected (`mountAllPanels={false}`) no longer makes React report "Expected static flag was missing".
+
 ## 0.1.8
 
 `@bevelo/dnd`, `@bevelo/core`, `@bevelo/react`, `@bevelo/solid`, `@bevelo/vue` and `@bevelo/web`.
