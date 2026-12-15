@@ -168,7 +168,7 @@ describe("useDnd in a list", () => {
   it("reorders by pointer through the app's state and settles", () => {
     mount(<List />);
     release(drag("a", 0, 35));
-    expect(order("list")).toEqual(["b", "a", "c"]);
+    expect(order("list")).toEqual(["b", "c", "a"]);
     expect(card("a").style.visibility).toBe("");
     expect(card("b").style.transform).toBe("");
     expect(card("a").hasAttribute("data-dragging")).toBe(false);
@@ -220,10 +220,10 @@ describe("useDnd in a list", () => {
     );
   }
 
-  /** Drags `a` down one row at a time, so the gap moves on each step. */
+  /** Drags `a` through the leading-edge midpoint of each lower row. */
   function sweep(): void {
     const end = drag("a", 0, 12);
-    for (const y of [32, 52, 72]) {
+    for (const y of [22, 40]) {
       act(() => {
         document.dispatchEvent(pointer("pointermove", end.x, end.y - 12 + y));
       });
@@ -244,7 +244,7 @@ describe("useDnd in a list", () => {
     mount(<Gap read renders={renders} />);
     sweep();
     expect(new Set(renders.filter((index) => index >= 0)).size).toBeGreaterThanOrEqual(3);
-    expect(renders.at(-1)).toBe(3);
+    expect(renders.at(-1)).toBe(2);
   });
 });
 
@@ -288,13 +288,13 @@ describe("StrictMode", () => {
     expect(document.querySelectorAll("[data-dnd-live]")).toHaveLength(1);
     release(drag("a", 0, 35));
     expect(onDrop).toHaveBeenCalledTimes(1);
-    expect(order("list")).toEqual(["b", "a", "c"]);
+    expect(order("list")).toEqual(["b", "c", "a"]);
     key(card("c"), " ");
     key(card("c"), "ArrowUp");
     key(card("c"), " ");
     tick(3);
     expect(onDrop).toHaveBeenCalledTimes(2);
-    expect(order("list")).toEqual(["b", "c", "a"]);
+    expect(order("list")).toEqual(["c", "b", "a"]);
     act(() => root!.unmount());
     root = null;
     await Promise.resolve();

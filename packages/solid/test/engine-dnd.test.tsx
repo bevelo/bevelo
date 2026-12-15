@@ -132,7 +132,7 @@ describe("Solid dnd in one list", () => {
     expect(row("a").hasAttribute("data-dragging")).toBe(true);
     expect(row("a").getAttribute("aria-pressed")).toBe("true");
     document.dispatchEvent(pointer("pointerup", end.x, end.y));
-    expect(order("list")).toEqual(["b", "a", "c"]);
+    expect(order("list")).toEqual(["b", "c", "a"]);
     tick();
     tick();
     expect(dnd.state.get().phase).toBe("idle");

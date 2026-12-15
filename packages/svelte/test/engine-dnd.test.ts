@@ -77,13 +77,15 @@ describe("useDnd on Svelte", () => {
     expect(row("a").getAttribute("aria-pressed")).toBe("true");
     expect(zone("list").getAttribute("data-over")).toBe("true");
     expect(zone("list").getAttribute("data-operation")).toBe("move");
-    expect(zone("list").getAttribute("data-gap")).toBe("1");
+    // At pointer y=48 the preview spans 38..58; its leading edge has passed c's
+    // midpoint (50), so the drop lands after c.
+    expect(zone("list").getAttribute("data-gap")).toBe("2");
     document.dispatchEvent(pointer("pointerup", end.x, end.y));
     expect(drops).toEqual([
-      { operation: "move", zone: "list", ids: ["a"], from: [{ parentId: "list", before: "b" }], to: { parentId: "list", before: "c" }, depth: 0 },
+      { operation: "move", zone: "list", ids: ["a"], from: [{ parentId: "list", before: "b" }], to: { parentId: "list", before: null }, depth: 0 },
     ]);
     tick(3);
-    expect(order("list")).toEqual(["b", "a", "c"]);
+    expect(order("list")).toEqual(["b", "c", "a"]);
     expect(row("a").getAttribute("data-lifted")).toBe("false");
     expect(row("a").getAttribute("aria-pressed")).toBe("false");
     expect(row("b").style.transform).toBe("");
