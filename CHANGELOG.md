@@ -1,13 +1,18 @@
 # Changelog
 
-## Unreleased
+## 0.1.10
 
-`@bevelo/core` and `@bevelo/react`.
+`@bevelo/core` and `@bevelo/react`, with `@bevelo/virtual` 0.1.8.
 
 ### Cell grids
 
 - **Area fill.** `createCellFill` takes an `area` option, and `bindCellOperations` and `useCellOperations` take `fillArea`, which fills a selected rectangle up, down, left or right. The direction is the axis the pointer is farther outside the rectangle on, and a tie keeps the axis the drag was already on. Each commit reports the normalised source, the new cells, the direction and whether Alt was held. Single-cell `source` fills keep their existing behaviour and types.
 - **Extend on double click.** `extend` on `createCellFill`, `fill` and `fillArea` receives the source rectangle once when the handle is double clicked, and starts no fill.
+
+### Virtual lists
+
+- **Content after the list.** A list followed by other content in the same scroller no longer moves the view when rows are removed or measured. `scrollToEnd` and `atEnd` refer to the end of the scroller.
+- **Removed rows.** `useVirtualizer` no longer returns rows past a smaller `count` in the render that shrinks it.
 
 ## 0.1.9
 
