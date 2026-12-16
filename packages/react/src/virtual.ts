@@ -36,5 +36,10 @@ export function useVirtualizer(options: VirtualizerOptions): VirtualizerHandle {
     const { get: _get, subscribe: _sub, update: _upd, connect: _con, dispose: _dis, ...api } = list;
     return api;
   }, [list]);
-  return useMemo(() => ({ ...snapshot, ...methods }), [methods, snapshot]);
+  const { count } = options;
+  return useMemo(() => {
+    // The engine learns a smaller count after the commit; this render must not show rows that are gone.
+    const items = snapshot.range.end > count ? snapshot.items.filter((item) => item.index < count) : snapshot.items;
+    return { ...snapshot, ...methods, items };
+  }, [count, methods, snapshot]);
 }

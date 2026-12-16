@@ -258,6 +258,8 @@ The collection-grid pilot clears a mixed eligible/ineligible rectangle in one ba
 
 `createCellFill` owns a same-column fill-handle gesture. The host renders a handle inside the active cell. The behavior starts only from that handle, keeps the last valid same-column hit while the pointer moves across other columns, exposes an inclusive transient preview, resamples the hit once per shared frame while the host autoscrolls, and emits one commit on release. Cancellation, Escape and `pointercancel` clear the preview without committing.
 
+Pass `area` instead of `source` to fill a rectangle. The rectangle is the source; the gesture extends it up, down, left or right, one direction per drag, by whole rows or columns. A pointer inside the rectangle fills nothing, and shrinking the drag back reduces the fill without clearing cells. The commit reports the normalised source rectangle, the new cells, the direction and whether Alt was held at release. Pressing Alt or releasing it during the drag updates the preview without moving the pointer. Escape and pointer cancel commit nothing. A double click on the handle calls `extend` once with the source rectangle and starts no fill.
+
 The host still owns handle eligibility, cell values, cloning, coercion, validation, batching, persistence and undo grouping. Pass the handle selector to `createCellRange` as its `ignore` option so pressing the handle does not also start rectangle selection. When grids nest, a bound inner grid owns fill-handle presses inside it; they do not fall through to an outer grid even when that inner grid cannot start the gesture.
 
 ```ts

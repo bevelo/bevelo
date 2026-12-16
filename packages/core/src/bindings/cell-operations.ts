@@ -17,8 +17,8 @@ import type { CellClipboardEvent, CellClipboardOptions } from "../interactions/c
 import { createCellDeletion } from "../interactions/cell-deletion";
 import type { CellDeletionEvent, CellDeletionOptions } from "../interactions/cell-deletion";
 import { createCellFill } from "../interactions/cell-fill";
+import type { CellFill, CellFillAreaOptions, CellFillOptions } from "../interactions/cell-fill";
 import { cellAddressOf } from "../interactions/shared";
-import type { CellFillOptions } from "../interactions/cell-fill";
 
 /** The selection facts cell operations share. */
 export interface CellOperationsSelection {
@@ -40,6 +40,9 @@ export type CellDeletionOperationOptions = Omit<CellDeletionOptions, "rows" | "c
 
 /** Fill behavior options after shared grid, selection and frame facts are supplied by the composition. */
 export type CellFillOperationOptions = Omit<CellFillOptions, "rows" | "columns" | "source" | "frame">;
+
+/** Area fill options after shared grid and frame facts are supplied by the composition. */
+export type CellFillAreaOperationOptions = Omit<CellFillAreaOptions, "rows" | "columns" | "frame">;
 
 /** Autoscroll customization for {@link bindCellOperations}. */
 export interface CellOperationsAutoscrollOptions {
@@ -65,6 +68,8 @@ export interface CellOperationsOptions {
   readonly deletion?: CellDeletionOperationOptions;
   /** Fill-handle capability. Omit it to leave fill input unbound. */
   readonly fill?: CellFillOperationOptions;
+  /** Area fill capability, instead of `fill`. Omit it to keep the single-cell fill. */
+  readonly fillArea?: CellFillAreaOperationOptions;
   /** Pointer-rectangle and fill autoscroll. Requires `frame`. */
   readonly autoscroll?: CellOperationsAutoscrollOptions;
 }
@@ -132,19 +137,35 @@ export function bindCellOperations(scope: HTMLElement, options: CellOperationsOp
         ...options.deletion,
       });
   const fillInput = options.fill;
-  const fill = fillInput === undefined
-    ? undefined
-    : createCellFill({
+  const fillAreaInput = options.fillArea;
+  if (fillInput !== undefined && fillAreaInput !== undefined) {
+    throw new TypeError("bindCellOperations: pass fill or fillArea, not both");
+  }
+  const frame = options.frame === undefined ? {} : { frame: options.frame };
+  const fill: CellFill | undefined = fillAreaInput !== undefined
+    ? createCellFill({
         rows: options.rows,
         columns: options.columns,
-        source: options.selection.active,
-        ...(options.frame === undefined ? {} : { frame: options.frame }),
-        ...fillInput,
-        change: (range) => {
-          writeFillPreview(range);
-          fillInput.change?.(range);
+        ...frame,
+        ...fillAreaInput,
+        change: (preview) => {
+          writeFillPreview(preview?.range);
+          fillAreaInput.change?.(preview);
         },
-      });
+      })
+    : fillInput === undefined
+      ? undefined
+      : createCellFill({
+          rows: options.rows,
+          columns: options.columns,
+          source: options.selection.active,
+          ...frame,
+          ...fillInput,
+          change: (range) => {
+            writeFillPreview(range);
+            fillInput.change?.(range);
+          },
+        });
 
   if (clipboard !== undefined) {
     const release = clipboard.bind(scope);

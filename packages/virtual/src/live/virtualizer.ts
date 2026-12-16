@@ -44,9 +44,9 @@ export interface VirtualizerOptions {
   readonly sticky?: readonly number[];
   /** Replaces the default extractor; sticky and retained indexes still apply. */
   readonly extract?: RangeExtractor;
-  /** "end": start at the end and follow appends and growth while at the end. Default "start". */
+  /** "end": start at the scroller's end and follow appends and growth while there. Default "start". */
   readonly anchor?: "start" | "end";
-  /** How close to the end, in px, still counts as at the end; default 2. */
+  /** How close to the scroller's end, in px, still counts as at the end; default 2. */
   readonly atEndThreshold?: number;
   /** The viewport size before the scroller can be read (server render, first frame). */
   readonly initialRect?: Size;
@@ -100,6 +100,7 @@ export interface Virtualizer extends ReadableStore<VirtualSnapshot> {
   scrollToKey(key: string, options?: ScrollToItemOptions): void;
   /** Scrolls to a list-relative offset. */
   scrollToOffset(offset: number, options?: { behavior?: ScrollBehavior }): void;
+  /** Scrolls to the scroller's end, past any content after the list. */
   scrollToEnd(options?: { behavior?: ScrollBehavior }): void;
   /** Resolves a lazy scroller after the host's commit; cheap when already bound. */
   connect(): void;
@@ -144,6 +145,10 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   let track: ItemTrack | null = null;
 
   const view = { start: 0, size: 0 };
+  /** Content after the list in the same scroller: padding, a footer, the rest of a page. */
+  let trailing = 0;
+  /** A different `trailing` seen by the last read, until a second read agrees. */
+  let trailingSeen: number | null = null;
   let margin = 0;
   let marginDirty = true;
   let scrolling = false;
@@ -202,9 +207,9 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     const slot = slotOf(key);
     return slot < 0 ? -1 : rowOf(slot);
   };
-  const maxStart = () => Math.max(0, index.total() - view.size);
-  const isAtEnd = () => view.start + view.size >= index.total() - (opts.atEndThreshold ?? 2);
-  const clampOffset = (value: number) => Math.min(Math.max(0, value), maxStart());
+  const maxStart = () => Math.max(0, index.total() + trailing - view.size);
+  const isAtEnd = () => view.start + view.size >= index.total() + trailing - (opts.atEndThreshold ?? 2);
+  const clampOffset = (value: number, max = maxStart()) => Math.min(Math.max(0, value), max);
   const listElement = (source = opts) => resolve(source.element ?? null);
 
   function readOptions() {
@@ -266,9 +271,11 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       const row = slot < 0 ? rowOfKey(anchorKey) : rowOf(slot);
       if (row >= 0 && row < index.count) restored = index.offsetOf(row) + within;
     }
-    const start = clampOffset(restored ?? view.start);
-    shift += start - view.start;
-    view.start = start;
+    // Not clamped: the browser clamps the offset itself when the list shrinks, and the read
+    // pass sees the result, so a clamp here would be applied twice.
+    if (restored === null) return;
+    shift += restored - view.start;
+    view.start = restored;
   }
 
   /**
@@ -361,7 +368,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     let offset = 0;
     let size = 0;
     if (visible) {
-      const top = clampOffset(view.start);
+      const top = clampOffset(view.start, Math.max(0, totalSize - view.size));
       // The first visible row and the first row starting at or past the view's end, as computeRange.
       const first = index.indexAt(top);
       const last = Math.max(first + 1, index.lowerBound(top + view.size));
@@ -414,6 +421,25 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     return changed;
   }
 
+  /**
+   * The document shows the last published total, and for a frame it can show less or more: a row
+   * that grew overflows the list until its size arrives, and a host may commit a total late. So a
+   * new value counts only once a second read agrees and no recorded size waits to be published.
+   */
+  function readTrailing(from: Scroller) {
+    const { total } = store.get();
+    const extent = from.extent();
+    const next = Math.max(0, (vertical ? extent.height : extent.width) - margin - total);
+    if (Math.abs(next - trailing) <= 1) {
+      trailingSeen = null;
+      return;
+    }
+    const agreed = trailingSeen !== null && Math.abs(next - trailingSeen) <= 1 && index.total() === total;
+    trailingSeen = agreed ? null : next;
+    if (agreed) trailing = next;
+    else frame?.request();
+  }
+
   function readPass() {
     bind();
     if (scroller === null) return;
@@ -444,6 +470,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       }
     }
     view.start = at - margin;
+    readTrailing(scroller);
     scrolling = isScrolling(scroller.target);
   }
 

@@ -266,6 +266,82 @@ describe("anchoring", () => {
   });
 });
 
+describe("content after the list", () => {
+  const withTrailing = (count: number, trailing: number, options: Partial<VirtualizerOptions> = {}) => {
+    const t = setup({ count, ...options });
+    let shown = t.v.get().total;
+    const commit = (): void => {
+      shown = t.v.get().total;
+      t.backing.y = Math.min(t.backing.y, Math.max(0, shown + trailing - 100));
+    };
+    define(t.el, { scrollHeight: () => shown + trailing, scrollWidth: () => 300 });
+    const frame = (frames = 4): void => {
+      for (let i = 0; i < frames; i += 1) {
+        t.tick(1);
+        commit();
+      }
+    };
+    frame();
+    return { ...t, frame, commit };
+  };
+
+  it.each([0, 144, 3000])("stays at the scroller's end when the last rows go, %i px after the list", (trailing) => {
+    const { v, el, backing, frame, commit } = withTrailing(40, trailing);
+    backing.y = 800 + trailing - 100;
+    frame();
+    v.update({ scroller: el, count: 37, key: (i) => "k" + i, estimate: 20 });
+    commit();
+    frame();
+    expect(backing.y).toBe(740 + trailing - 100);
+    expect(v.get().atEnd).toBe(true);
+  });
+
+  it.each([144, 3000])("keeps the view at the scroller's end while rows get their first size, %i px after the list", async (trailing) => {
+    const { v, backing, frame } = withTrailing(40, trailing);
+    backing.y = 800 + trailing - 100;
+    frame();
+    await resize(mount(v, "k39"), 50);
+    frame();
+    expect(backing.y).toBe(830 + trailing - 100);
+  });
+
+  it("does not move a view that shows the content after the list when a row is appended", () => {
+    const { v, el, backing, frame, commit } = withTrailing(40, 3000);
+    backing.y = 1500;
+    frame();
+    v.update({ scroller: el, count: 41, key: (i) => "k" + i, estimate: 20 });
+    commit();
+    frame();
+    expect(backing.y).toBe(1500);
+    expect(v.get().atEnd).toBe(false);
+  });
+
+  it("does not take a row that overflows the list for content after it", async () => {
+    const t = setup({ count: 40, anchor: "end" });
+    let overflow = 0;
+    define(t.el, { scrollHeight: () => t.v.get().total + overflow, scrollWidth: () => 300 });
+    t.tick(4);
+    const last = mount(t.v, "k39");
+    await resize(last, 20);
+    t.tick(4);
+    expect(t.backing.y).toBe(700);
+    overflow = 30;
+    t.tick(1);
+    expect(t.v.get().atEnd).toBe(true);
+    overflow = 0;
+    await resize(last, 50);
+    t.tick(1);
+    expect(t.backing.y).toBe(730);
+  });
+
+  it("scrolls to the scroller's end", () => {
+    const { v, backing, frame } = withTrailing(40, 144);
+    v.scrollToEnd({ behavior: "instant" });
+    frame();
+    expect(backing.y).toBe(800 + 144 - 100);
+  });
+});
+
 describe("end anchoring", () => {
   it("starts at the end, follows appends and streaming growth while at the end", async () => {
     const { v, el, backing, tick } = setup({ count: 20, anchor: "end" });

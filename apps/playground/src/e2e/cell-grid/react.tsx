@@ -11,7 +11,7 @@ import type { EntityZoneRank } from "@bevelo/dnd/entities";
 import { useDnd, useDragItem, useDragOverlay, useDragState, useDropZone, type Dnd } from "@bevelo/react/dnd";
 import { useVirtualizer } from "@bevelo/react/virtual";
 import { useCellOperations } from "@bevelo/react/cell-operations";
-import { useCellSelection, useCellSelectionActive, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
+import { useCellSelection, useCellSelectionActive, useCellSelectionRange, type UseCellSelectionBinding } from "@bevelo/react/cell-selection";
 import { QueryClient, QueryClientProvider, useInfiniteQuery, useQueryClient } from "@bevelo/react/query";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList, Popover, PopoverContent } from "@bevelo/react";
 import { applyList, label } from "../shared";
@@ -24,6 +24,7 @@ const SELECT_OPTIONS = ["Open", "Done", "Blocked"];
 const COLUMN_IDS = Array.from({ length: COLUMNS }, (_, index) => "col-" + String(index));
 const rowKey = (index: number): string => "row-" + String(index);
 const QUERY_BACKED = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("query");
+const AREA_FILL = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("fill") === "area";
 const QUERY_TOTAL_ROWS = 180;
 const QUERY_PAGE_SIZE = 60;
 
@@ -205,6 +206,13 @@ function rangeText(range: CellRange | undefined): string {
   return boundsText(cellBounds(range));
 }
 
+function bottomRightOf(range: CellRange): CellAddress {
+  return {
+    row: Math.max(range.anchor.row, range.end.row),
+    column: Math.max(range.anchor.column, range.end.column),
+  };
+}
+
 function activeText(cell: CellAddress | undefined): string {
   return cell === undefined ? "none" : String(cell.row) + ":" + String(cell.column);
 }
@@ -352,7 +360,7 @@ function GridRowView({
   cells,
   columns,
   editingId,
-  activeCell,
+  fillHandle,
   rowSelected,
   onToggleRowSelected,
 }: {
@@ -364,7 +372,7 @@ function GridRowView({
   readonly cells: readonly string[];
   readonly columns: readonly string[];
   readonly editingId: string | null;
-  readonly activeCell: CellAddress | undefined;
+  readonly fillHandle: CellAddress | undefined;
   readonly rowSelected: boolean;
   readonly onToggleRowSelected: (rowId: string, checked: boolean, shiftKey: boolean) => void;
 }) {
@@ -421,7 +429,7 @@ function GridRowView({
           ) : (
             cells[stableColumnIndex(columnId)] ?? ""
           )}
-          {activeCell?.row === index && activeCell.column === column && editingId !== cellId({ row: index, column }) ? (
+          {fillHandle?.row === index && fillHandle.column === column && editingId !== cellId({ row: index, column }) ? (
             <button type="button" data-cell-fill-handle="" aria-label="Drag to fill cells" />
           ) : null}
         </div>
@@ -436,6 +444,9 @@ function Grid() {
   const scroller = useRef<HTMLDivElement | null>(null);
   const editor = useRef<InlineEditBinding | null>(null);
   const fillOutput = useRef<HTMLOutputElement | null>(null);
+  const fillFactsOutput = useRef<HTMLOutputElement | null>(null);
+  const fillCommitOutput = useRef<HTMLOutputElement | null>(null);
+  const fillExtendOutput = useRef<HTMLOutputElement | null>(null);
   const rangeOutput = useRef<HTMLOutputElement | null>(null);
   const activeOutput = useRef<HTMLOutputElement | null>(null);
   const [memoryRows] = useState(makeMemoryRows);
@@ -688,6 +699,11 @@ function Grid() {
     activate: activateCell,
   } = selectionBinding;
   const activeCell = useCellSelectionActive(selectionBinding);
+  // AREA_FILL is fixed per page load, so this hook is called in the same order on every render.
+  const selectedRange = AREA_FILL ? useCellSelectionRange(selectionBinding) : undefined;
+  const fillHandle = AREA_FILL
+    ? (selectedRange === undefined ? undefined : bottomRightOf(selectedRange))
+    : activeCell;
   const previousQueryScope = useRef(queryScope);
   const [querySelectionResetCount, setQuerySelectionResetCount] = useState(0);
   useLayoutEffect(() => {
@@ -720,21 +736,58 @@ function Grid() {
         setRowsVersion((version) => version + 1);
       },
     },
-    fill: {
-      change: (range) => {
-        if (fillOutput.current !== null) fillOutput.current.textContent = rangeText(range);
-      },
-      commit: ({ source, target }) => {
-        const value = readCell(source.row, source.column);
-        if (value === undefined) return;
-        const top = Math.min(source.row, target.row);
-        const bottom = Math.max(source.row, target.row);
-        for (let row = top; row <= bottom; row += 1) {
-          if (row !== source.row) writeCell(row, source.column, value);
+    ...(AREA_FILL
+      ? {
+          fillArea: {
+            area: () => selectionBinding.range(),
+            change: (preview) => {
+              if (fillOutput.current !== null) fillOutput.current.textContent = rangeText(preview?.range);
+              if (fillFactsOutput.current !== null) {
+                fillFactsOutput.current.textContent = preview === undefined
+                  ? "none"
+                  : (preview.direction ?? "inside") + ":" + (preview.altKey ? "alt" : "plain");
+              }
+            },
+            commit: (fill) => {
+              const source = fill.sourceBounds;
+              const height = source.bottom - source.top + 1;
+              const width = source.right - source.left + 1;
+              const wrap = (value: number, size: number): number => ((value % size) + size) % size;
+              for (let row = fill.fillBounds.top; row <= fill.fillBounds.bottom; row += 1) {
+                for (let column = fill.fillBounds.left; column <= fill.fillBounds.right; column += 1) {
+                  const from = fill.altKey
+                    ? { row: source.top, column: source.left }
+                    : { row: source.top + wrap(row - source.top, height), column: source.left + wrap(column - source.left, width) };
+                  writeCell(row, column, readCell(from.row, from.column));
+                }
+              }
+              if (fillCommitOutput.current !== null) {
+                fillCommitOutput.current.textContent = fill.direction + " " + boundsText(fill.fillBounds) + (fill.altKey ? " alt" : "");
+              }
+              setRowsVersion((version) => version + 1);
+            },
+            extend: (source) => {
+              if (fillExtendOutput.current !== null) fillExtendOutput.current.textContent = boundsText(source);
+            },
+          },
         }
-        setRowsVersion((version) => version + 1);
-      },
-    },
+      : {
+          fill: {
+            change: (range) => {
+              if (fillOutput.current !== null) fillOutput.current.textContent = rangeText(range);
+            },
+            commit: ({ source, target }) => {
+              const value = readCell(source.row, source.column);
+              if (value === undefined) return;
+              const top = Math.min(source.row, target.row);
+              const bottom = Math.max(source.row, target.row);
+              for (let row = top; row <= bottom; row += 1) {
+                if (row !== source.row) writeCell(row, source.column, value);
+              }
+              setRowsVersion((version) => version + 1);
+            },
+          },
+        }),
     autoscroll: {},
   });
 
@@ -895,6 +948,11 @@ function Grid() {
       <output ref={rangeOutput} data-cell-range-text="">none</output>
       <output ref={activeOutput} data-active-cell-text="">none</output>
       <output ref={fillOutput} data-fill-range-text="">none</output>
+      <div hidden>
+        <output ref={fillFactsOutput} data-fill-facts-text="">none</output>
+        <output ref={fillCommitOutput} data-fill-commit-text="">none</output>
+        <output ref={fillExtendOutput} data-fill-extend-text="">none</output>
+      </div>
       <output data-cell-deletion-text="">{deletionText}</output>
       <output data-row-order-text="">
         {rows.slice(0, 12).map((row) => row.id).join(",") + "|row2at:" + String(rows.findIndex((row) => row.id === "row-2"))}
@@ -992,7 +1050,7 @@ function Grid() {
                   cells={rowData.cells}
                   columns={visualColumnOrder}
                   editingId={editingId}
-                  activeCell={activeCell}
+                  fillHandle={fillHandle}
                   rowSelected={selectedRowIdSet.has(rowData.id)}
                   onToggleRowSelected={toggleRowSelected}
                 />

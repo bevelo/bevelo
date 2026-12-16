@@ -229,8 +229,12 @@ export {
 } from "./cell-fill";
 export type {
   CellFill,
+  CellFillAreaCommit,
+  CellFillAreaOptions,
+  CellFillAreaPreview,
   CellFillBindOptions,
   CellFillCommit,
+  CellFillDirection,
   CellFillOptions,
 } from "./cell-fill";
 export {
@@ -239,6 +243,7 @@ export {
 export type {
   CellClipboardOperationOptions,
   CellDeletionOperationOptions,
+  CellFillAreaOperationOptions,
   CellFillOperationOptions,
   CellOperationsAutoscrollOptions,
   CellOperationsBinding,

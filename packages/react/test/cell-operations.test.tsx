@@ -11,6 +11,22 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 import { useCellOperations } from "../src/cell-operations";
 import type { UseCellOperationsBinding, UseCellOperationsOptions } from "../src/cell-operations";
 
+if (typeof globalThis.PointerEvent === "undefined") {
+  class PointerEventPolyfill extends MouseEvent {
+    readonly pointerId: number;
+    readonly pointerType: string;
+    readonly isPrimary: boolean;
+
+    constructor(type: string, init: PointerEventInit = {}) {
+      super(type, init);
+      this.pointerId = init.pointerId ?? 0;
+      this.pointerType = init.pointerType ?? "mouse";
+      this.isPrimary = init.isPrimary ?? true;
+    }
+  }
+  globalThis.PointerEvent = PointerEventPolyfill as unknown as typeof PointerEvent;
+}
+
 let root: Root | undefined;
 let container: HTMLDivElement | undefined;
 let handle: UseCellOperationsBinding | undefined;
@@ -27,9 +43,11 @@ interface GridProps {
   readonly scopeKey?: string;
   readonly clipboard?: UseCellOperationsOptions["clipboard"];
   readonly commitDelete?: (cells: string) => void;
+  readonly fill?: UseCellOperationsOptions["fill"];
+  readonly fillArea?: UseCellOperationsOptions["fillArea"];
 }
 
-function Grid({ rows = 3, columns = 3, scopeKey = "scope", clipboard, commitDelete }: GridProps): JSX.Element {
+function Grid({ rows = 3, columns = 3, scopeKey = "scope", clipboard, commitDelete, fill, fillArea }: GridProps): JSX.Element {
   const scope = useRef<HTMLDivElement | null>(null);
   const operations = useCellOperations({
     scope: () => scope.current,
@@ -44,6 +62,8 @@ function Grid({ rows = 3, columns = 3, scopeKey = "scope", clipboard, commitDele
     deletion: {
       commit: ({ cells }) => commitDelete?.(cells.map((cell) => `${cell.row}:${cell.column}`).join(",")),
     },
+    ...(fill === undefined ? {} : { fill }),
+    ...(fillArea === undefined ? {} : { fillArea }),
   });
   handle = operations;
   return (
@@ -52,11 +72,33 @@ function Grid({ rows = 3, columns = 3, scopeKey = "scope", clipboard, commitDele
         {Array.from({ length: rows * columns }, (_, index) => {
           const row = Math.floor(index / columns);
           const column = index % columns;
-          return <div key={`${row}:${column}`} data-row={row} data-col={column} />;
+          return (
+            <div key={`${row}:${column}`} data-row={row} data-col={column}>
+              {row === 1 && column === 1 && (fill !== undefined || fillArea !== undefined)
+                ? <button type="button" data-cell-fill-handle="" />
+                : null}
+            </div>
+          );
         })}
       </div>
     </div>
   );
+}
+
+function dblclick(target: EventTarget): void {
+  target.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+}
+
+function pointer(target: EventTarget, type: string, init: PointerEventInit = {}): void {
+  target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true,
+    cancelable: true,
+    pointerId: 1,
+    pointerType: "mouse",
+    isPrimary: true,
+    button: 0,
+    ...init,
+  }));
 }
 
 function render(element: JSX.Element): void {
@@ -77,6 +119,7 @@ afterEach(() => {
   handle = undefined;
   container = undefined;
   document.body.replaceChildren();
+  Reflect.deleteProperty(document, "elementFromPoint");
 });
 
 describe("useCellOperations", () => {
@@ -176,5 +219,51 @@ describe("useCellOperations", () => {
 
     expect(handle?.deleteEvent).toBe(before);
     expect(renderToString(<Grid />)).toContain('data-row="2"');
+  });
+
+  it("forwards an area fill and its extend, reading the latest callbacks", () => {
+    const commits: string[] = [];
+    const extended: string[] = [];
+    const area = () => ({ anchor: { row: 0, column: 0 }, end: { row: 1, column: 1 } });
+    const scope = mount(<Grid fillArea={{
+      area,
+      commit: (fill) => commits.push(`${fill.direction}:${fill.fillBounds.top}-${fill.fillBounds.bottom}`),
+      extend: (source) => extended.push(`${source.top}-${source.bottom}`),
+    }} />);
+    const fillHandle = scope.querySelector("[data-cell-fill-handle]");
+    if (fillHandle === null) throw new Error("missing fill handle");
+
+    pointer(fillHandle, "pointerdown");
+    pointer(document, "pointerup");
+    dblclick(fillHandle);
+    expect(extended).toEqual(["0-1"]);
+    expect(handle?.fillRange()).toBeUndefined();
+
+    document.elementFromPoint = () => scope.querySelector("[data-row='2'][data-col='1']");
+    pointer(fillHandle, "pointerdown");
+    pointer(document, "pointermove", { clientX: 10, clientY: 10 });
+    expect(handle?.fillRange()).toEqual({ anchor: { row: 0, column: 0 }, end: { row: 2, column: 1 } });
+    pointer(document, "pointerup", { clientX: 10, clientY: 10 });
+    expect(commits).toEqual(["down:2-2"]);
+  });
+
+  it("rebinds when extend appears, so a double click extends instead of starting a fill", () => {
+    const extended: string[] = [];
+    const scope = mount(<Grid fill={{ commit: () => undefined }} />);
+    const fillHandle = scope.querySelector("[data-cell-fill-handle]");
+    if (fillHandle === null) throw new Error("missing fill handle");
+
+    dblclick(fillHandle);
+    expect(extended).toEqual([]);
+
+    render(<Grid fill={{
+      commit: () => undefined,
+      extend: (source) => extended.push(`${source.top}-${source.left}`),
+    }} />);
+    pointer(fillHandle, "pointerdown");
+    pointer(document, "pointerup");
+    dblclick(fillHandle);
+    expect(extended).toEqual(["1-1"]);
+    expect(handle?.fillRange()).toBeUndefined();
   });
 });

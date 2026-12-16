@@ -45,6 +45,8 @@ Capability objects are structural. Keep each capability present for the lifetime
 
 When fill is enabled, the core binding writes `data-in-fill-preview` on mounted cells during the gesture. `useCellOperations` reapplies that preview after each React commit, including commits that mount replacement virtual rows. This is the default transient visual projection: do not store the preview range in React state only to reproduce it. Use `fill.change` for output text, announcements or a custom visual model.
 
+Pass `fillArea` instead of `fill` to fill a selected rectangle. `fillArea.area` returns the source rectangle; the gesture extends it up, down, left or right, one direction per drag, by whole rows or columns. `commit` receives the normalised source and new cells, the direction, and whether Alt was held at release. A double click on the handle calls `fillArea.extend` with the source rectangle and starts no fill. Both keys cannot be set at once. The host still writes the values.
+
 `autoscroll` requires the same shared `frame` passed to the virtualizer, selection and fill behavior. Pointer movement is tracked only while a primary press that began inside the grid is active. It is not a permanent document listener.
 
 The returned imperative methods are stable. Most hosts do not need them because DOM events are already bound. Use `fillRange()` for an imperative transient preview read and `cancelFill()` when host policy must end a live fill without committing.

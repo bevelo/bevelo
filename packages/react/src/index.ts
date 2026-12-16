@@ -1138,6 +1138,7 @@ export { useCellOperations } from "./cell-operations";
 export type {
   CellClipboardOperationOptions,
   CellDeletionOperationOptions,
+  CellFillAreaOperationOptions,
   CellFillOperationOptions,
   CellOperationsAutoscrollOptions,
   CellOperationsBinding,

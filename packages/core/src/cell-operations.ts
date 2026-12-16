@@ -9,6 +9,7 @@ export { bindCellOperations } from "./bindings/cell-operations";
 export type {
   CellClipboardOperationOptions,
   CellDeletionOperationOptions,
+  CellFillAreaOperationOptions,
   CellFillOperationOptions,
   CellOperationsAutoscrollOptions,
   CellOperationsBinding,

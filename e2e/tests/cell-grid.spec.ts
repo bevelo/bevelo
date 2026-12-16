@@ -1136,3 +1136,154 @@ test.describe("query-backed cell grid", () => {
     await expect(page.locator("output[data-query-reset-text]")).toHaveText("1");
   });
 });
+
+test.describe("cell grid area fill", () => {
+  const cell = (page: Page, row: number, column: number) => page.locator(`[data-row="${row}"][data-col="${column}"]`);
+  const valueOf = (page: Page, row: number, column: number) => cell(page, row, column).evaluate((element) => element.textContent);
+  const output = (page: Page, name: string) => page.locator(`output[${name}]`);
+
+  async function selectArea(page: Page, from: [number, number], to: [number, number]): Promise<void> {
+    await cell(page, from[0], from[1]).click();
+    await cell(page, to[0], to[1]).click({ modifiers: ["Shift"] });
+  }
+
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "cell-grid", "react", "&fill=area");
+    await expect(page.locator('[data-row="0"][data-col="0"]')).toBeVisible();
+  });
+
+  test("fills a selected area down, repeating its pattern, from the bottom-right handle", async ({ page }) => {
+    await selectArea(page, [1, 1], [2, 2]);
+    const handle = cell(page, 2, 2).locator("[data-cell-fill-handle]");
+    await expect(handle).toBeVisible();
+
+    await press(page, handle, await centerOf(cell(page, 4, 2)));
+    await expect(output(page, "data-fill-range-text")).toHaveText("1:1-4:2");
+    await expect(output(page, "data-fill-facts-text")).toHaveText("down:plain");
+    await expect(cell(page, 3, 1)).toHaveAttribute("data-in-fill-preview", "");
+    await page.mouse.up();
+
+    await expect(output(page, "data-fill-range-text")).toHaveText("none");
+    await expect(output(page, "data-fill-commit-text")).toHaveText("down 3:1-4:2");
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r1c1");
+    await expect.poll(() => valueOf(page, 4, 1)).toBe("r2c1");
+    await expect.poll(() => valueOf(page, 3, 2)).toBe("r1c2");
+    await expect.poll(() => valueOf(page, 4, 2)).toBe("r2c2");
+  });
+
+  test("fills up, right and left from the same rectangle", async ({ page }) => {
+    await selectArea(page, [2, 1], [3, 2]);
+    const handle = cell(page, 3, 2).locator("[data-cell-fill-handle]");
+
+    await drag(page, handle, await centerOf(cell(page, 0, 2)));
+    await expect(output(page, "data-fill-commit-text")).toHaveText("up 0:1-1:2");
+    await expect.poll(() => valueOf(page, 1, 1)).toBe("r3c1");
+    await expect.poll(() => valueOf(page, 0, 1)).toBe("r2c1");
+
+    await drag(page, handle, await centerOf(cell(page, 3, 3)));
+    await expect(output(page, "data-fill-commit-text")).toHaveText("right 2:3-3:3");
+    await expect.poll(() => valueOf(page, 2, 3)).toBe("r2c1");
+    await expect.poll(() => valueOf(page, 3, 3)).toBe("r3c1");
+
+    await drag(page, handle, await centerOf(cell(page, 3, 0)));
+    await expect(output(page, "data-fill-commit-text")).toHaveText("left 2:0-3:0");
+    await expect.poll(() => valueOf(page, 2, 0)).toBe("r2c2");
+    await expect.poll(() => valueOf(page, 3, 0)).toBe("r3c2");
+  });
+
+  test("changes the preview in place when Alt is pressed and released, and Alt at release picks the top-left value", async ({ page }) => {
+    await selectArea(page, [1, 1], [2, 2]);
+    const handle = cell(page, 2, 2).locator("[data-cell-fill-handle]");
+
+    await press(page, handle, await centerOf(cell(page, 4, 2)));
+    await expect(output(page, "data-fill-facts-text")).toHaveText("down:plain");
+    await page.keyboard.down("Alt");
+    await expect(output(page, "data-fill-facts-text")).toHaveText("down:alt");
+    await expect(output(page, "data-fill-range-text")).toHaveText("1:1-4:2");
+    await page.keyboard.up("Alt");
+    await expect(output(page, "data-fill-facts-text")).toHaveText("down:plain");
+    await page.keyboard.down("Alt");
+    await page.mouse.up();
+    await page.keyboard.up("Alt");
+
+    await expect(output(page, "data-fill-commit-text")).toHaveText("down 3:1-4:2 alt");
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r1c1");
+    await expect.poll(() => valueOf(page, 4, 1)).toBe("r1c1");
+    await expect.poll(() => valueOf(page, 4, 2)).toBe("r1c1");
+  });
+
+  test("shrinking back towards the source reduces the fill and clears nothing", async ({ page }) => {
+    await selectArea(page, [1, 1], [2, 2]);
+    const handle = cell(page, 2, 2).locator("[data-cell-fill-handle]");
+
+    await press(page, handle, await centerOf(cell(page, 5, 2)));
+    await expect(output(page, "data-fill-range-text")).toHaveText("1:1-5:2");
+    await page.mouse.move((await centerOf(cell(page, 3, 2))).x, (await centerOf(cell(page, 3, 2))).y, { steps: 4 });
+    await expect(output(page, "data-fill-range-text")).toHaveText("1:1-3:2");
+    await page.mouse.up();
+
+    await expect(output(page, "data-fill-commit-text")).toHaveText("down 3:1-3:2");
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r1c1");
+    await expect.poll(() => valueOf(page, 4, 1)).toBe("r4c1");
+    await expect.poll(() => valueOf(page, 5, 1)).toBe("r5c1");
+  });
+
+  test("Escape and a press without movement commit nothing", async ({ page }) => {
+    await selectArea(page, [1, 1], [2, 2]);
+    const handle = cell(page, 2, 2).locator("[data-cell-fill-handle]");
+
+    await press(page, handle, await centerOf(cell(page, 4, 2)));
+    await page.keyboard.press("Escape");
+    await expect(output(page, "data-fill-range-text")).toHaveText("none");
+    await page.mouse.up();
+    await expect(output(page, "data-fill-commit-text")).toHaveText("none");
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r3c1");
+
+    await handle.click();
+    await expect(output(page, "data-fill-commit-text")).toHaveText("none");
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r3c1");
+  });
+
+  test("a double click on the handle extends once with the source rectangle and fills nothing", async ({ page }) => {
+    await selectArea(page, [1, 1], [2, 2]);
+    const handle = cell(page, 2, 2).locator("[data-cell-fill-handle]");
+
+    await handle.dblclick();
+    await expect(output(page, "data-fill-extend-text")).toHaveText("1:1-2:2");
+    await expect(output(page, "data-fill-commit-text")).toHaveText("none");
+    await expect(output(page, "data-fill-range-text")).toHaveText("none");
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r3c1");
+  });
+
+  test("fills an area across virtual rows while the source rows leave the DOM", async ({ page }) => {
+    await selectArea(page, [1, 1], [2, 2]);
+    const handle = cell(page, 2, 2).locator("[data-cell-fill-handle]");
+    const grid = page.locator("[data-cell-grid]");
+    await grid.scrollIntoViewIfNeeded();
+    const gridBox = await grid.boundingBox();
+    if (gridBox === null) throw new Error("the cell grid has no box");
+
+    await press(page, handle, { x: (await centerOf(handle)).x, y: gridBox.y + gridBox.height - 6 });
+    await expect.poll(() => grid.evaluate((element) => element.scrollTop)).toBeGreaterThan(200);
+    await expect(cell(page, 2, 2)).toHaveCount(0);
+    await expect.poll(async () => {
+      const text = (await output(page, "data-fill-range-text").textContent()) ?? "";
+      const match = /^1:1-(\d+):2$/.exec(text);
+      return match === null ? 0 : Number(match[1]);
+    }).toBeGreaterThan(10);
+    await page.mouse.up();
+
+    const commit = (await output(page, "data-fill-commit-text").textContent()) ?? "";
+    const bottom = Number(/^down 3:1-(\d+):2$/.exec(commit)?.[1]);
+    expect(bottom).toBeGreaterThan(10);
+    expect(await page.locator(".e2e-cell-grid-row").count()).toBeLessThan(20);
+
+    await grid.evaluate((element) => {
+      element.scrollTop = 0;
+    });
+    await expect(cell(page, 3, 1)).toBeVisible();
+    await expect.poll(() => valueOf(page, 3, 1)).toBe("r1c1");
+    await expect.poll(() => valueOf(page, 4, 1)).toBe("r2c1");
+    await expect.poll(() => valueOf(page, 3, 2)).toBe("r1c2");
+  });
+});

@@ -13,6 +13,7 @@ import type { FrameLoop } from "@bevelo/runtime";
 export type {
   CellClipboardOperationOptions,
   CellDeletionOperationOptions,
+  CellFillAreaOperationOptions,
   CellFillOperationOptions,
   CellOperationsAutoscrollOptions,
   CellOperationsBinding,
@@ -39,6 +40,9 @@ interface ConnectedOperations {
   readonly clipboardWrite: boolean;
   readonly deletion: boolean;
   readonly fill: boolean;
+  readonly fillExtend: boolean;
+  readonly fillArea: boolean;
+  readonly fillAreaExtend: boolean;
   readonly autoscroll: boolean;
   readonly autoscrollScrollers: boolean;
   readonly policyThreshold: number | undefined;
@@ -54,6 +58,9 @@ function connection(scope: HTMLElement, options: UseCellOperationsOptions): Conn
     clipboardWrite: options.clipboard?.write !== undefined,
     deletion: options.deletion !== undefined,
     fill: options.fill !== undefined,
+    fillExtend: options.fill?.extend !== undefined,
+    fillArea: options.fillArea !== undefined,
+    fillAreaExtend: options.fillArea?.extend !== undefined,
     autoscroll: options.autoscroll !== undefined,
     autoscrollScrollers: options.autoscroll?.scrollers !== undefined,
     policyThreshold: options.autoscroll?.policy?.threshold,
@@ -70,6 +77,9 @@ function sameConnection(a: ConnectedOperations | undefined, b: ConnectedOperatio
     a.clipboardWrite === b.clipboardWrite &&
     a.deletion === b.deletion &&
     a.fill === b.fill &&
+    a.fillExtend === b.fillExtend &&
+    a.fillArea === b.fillArea &&
+    a.fillAreaExtend === b.fillAreaExtend &&
     a.autoscroll === b.autoscroll &&
     a.autoscrollScrollers === b.autoscrollScrollers &&
     a.policyThreshold === b.policyThreshold &&
@@ -108,6 +118,7 @@ export function useCellOperations(options: UseCellOperationsOptions): UseCellOpe
     const clipboard = options.clipboard;
     const deletion = options.deletion;
     const fill = options.fill;
+    const fillArea = options.fillArea;
     const autoscroll = options.autoscroll;
     binding.current = bindCellOperations(scope, {
       rows: () => latest.current.rows(),
@@ -148,6 +159,22 @@ export function useCellOperations(options: UseCellOperationsOptions): UseCellOpe
               enabled: () => latest.current.fill?.enabled?.() !== false,
               change: (range) => latest.current.fill?.change?.(range),
               commit: (event) => latest.current.fill?.commit(event),
+              ...(next.fillExtend
+                ? { extend: (source) => latest.current.fill?.extend?.(source) }
+                : {}),
+            },
+          }),
+      ...(fillArea === undefined
+        ? {}
+        : {
+            fillArea: {
+              area: () => latest.current.fillArea?.area(),
+              enabled: () => latest.current.fillArea?.enabled?.() !== false,
+              change: (preview) => latest.current.fillArea?.change?.(preview),
+              commit: (event) => latest.current.fillArea?.commit(event),
+              ...(next.fillAreaExtend
+                ? { extend: (source) => latest.current.fillArea?.extend?.(source) }
+                : {}),
             },
           }),
       ...(autoscroll === undefined

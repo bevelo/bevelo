@@ -150,16 +150,19 @@ export function bindPointerSession(
     readonly up: (event: PointerEvent) => void;
     readonly cancel: (event: PointerEvent) => void;
     readonly keydown?: ((event: KeyboardEvent) => void) | undefined;
+    readonly keyup?: ((event: KeyboardEvent) => void) | undefined;
   },
 ): () => void {
   const stopMove = listen(doc, "pointermove", handlers.move, true);
   const stopUp = listen(doc, "pointerup", handlers.up, true);
   const stopCancel = listen(doc, "pointercancel", handlers.cancel, true);
   const stopKey = handlers.keydown ? listen(doc, "keydown", handlers.keydown, true) : undefined;
+  const stopKeyUp = handlers.keyup ? listen(doc, "keyup", handlers.keyup, true) : undefined;
   return () => {
     stopMove();
     stopUp();
     stopCancel();
     stopKey?.();
+    stopKeyUp?.();
   };
 }
