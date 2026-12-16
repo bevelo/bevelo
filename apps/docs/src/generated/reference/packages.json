@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 11,
-      "lines": 2398,
+      "lines": 2417,
       "dependsOn": [
         "@bevelo/runtime"
       ]

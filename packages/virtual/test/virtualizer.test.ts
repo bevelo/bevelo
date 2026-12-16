@@ -316,6 +316,24 @@ describe("content after the list", () => {
     expect(v.get().atEnd).toBe(false);
   });
 
+  it("does not take a row that overflows the list for content after it", async () => {
+    const t = setup({ count: 40, anchor: "end" });
+    let overflow = 0;
+    define(t.el, { scrollHeight: () => t.v.get().total + overflow, scrollWidth: () => 300 });
+    t.tick(4);
+    const last = mount(t.v, "k39");
+    await resize(last, 20);
+    t.tick(4);
+    expect(t.backing.y).toBe(700);
+    overflow = 30;
+    t.tick(1);
+    expect(t.v.get().atEnd).toBe(true);
+    overflow = 0;
+    await resize(last, 50);
+    t.tick(1);
+    expect(t.backing.y).toBe(730);
+  });
+
   it("scrolls to the scroller's end", () => {
     const { v, backing, frame } = withTrailing(40, 144);
     v.scrollToEnd({ behavior: "instant" });

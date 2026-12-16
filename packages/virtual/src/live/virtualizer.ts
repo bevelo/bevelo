@@ -147,6 +147,8 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
   const view = { start: 0, size: 0 };
   /** Content after the list in the same scroller: padding, a footer, the rest of a page. */
   let trailing = 0;
+  /** A different `trailing` seen by the last read, until a second read agrees. */
+  let trailingSeen: number | null = null;
   let margin = 0;
   let marginDirty = true;
   let scrolling = false;
@@ -419,6 +421,25 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     return changed;
   }
 
+  /**
+   * The document shows the last published total, and for a frame it can show less or more: a row
+   * that grew overflows the list until its size arrives, and a host may commit a total late. So a
+   * new value counts only once a second read agrees and no recorded size waits to be published.
+   */
+  function readTrailing(from: Scroller) {
+    const { total } = store.get();
+    const extent = from.extent();
+    const next = Math.max(0, (vertical ? extent.height : extent.width) - margin - total);
+    if (Math.abs(next - trailing) <= 1) {
+      trailingSeen = null;
+      return;
+    }
+    const agreed = trailingSeen !== null && Math.abs(next - trailingSeen) <= 1 && index.total() === total;
+    trailingSeen = agreed ? null : next;
+    if (agreed) trailing = next;
+    else frame?.request();
+  }
+
   function readPass() {
     bind();
     if (scroller === null) return;
@@ -449,9 +470,7 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
       }
     }
     view.start = at - margin;
-    const extent = scroller.extent();
-    // The document still shows the last published total, not sizes recorded since.
-    trailing = Math.max(0, (vertical ? extent.height : extent.width) - margin - store.get().total);
+    readTrailing(scroller);
     scrolling = isScrolling(scroller.target);
   }
 
