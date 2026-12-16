@@ -1,7 +1,8 @@
 import { disposeDocumentRuntime, frameLoopOf } from "@bevelo/runtime";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import type { CellAddress, CellRange } from "../src/foundation/cells";
+import type { CellAddress, CellBounds, CellRange } from "../src/foundation/cells";
 import { bindCellOperations } from "../src/cell-operations";
+import type { CellFillAreaCommit } from "../src/cell-fill";
 
 function grid(rows = 4, columns = 3): HTMLElement {
   const scope = document.createElement("div");
@@ -231,5 +232,61 @@ describe("bindCellOperations", () => {
       selection: selectionState({}),
       autoscroll: {},
     })).toThrow("autoscroll requires frame");
+  });
+
+  it("refuses a single-cell fill and an area fill at once before binding anything", () => {
+    const scope = grid();
+    expect(() => bindCellOperations(scope, {
+      rows: () => 4,
+      columns: () => 3,
+      selection: selectionState({ active: { row: 1, column: 1 } }),
+      fill: { commit: () => undefined },
+      fillArea: { area: () => undefined, commit: () => undefined },
+    })).toThrow("pass fill or fillArea, not both");
+  });
+
+  it("passes an area fill through the composition, marks the rectangle it leaves and forwards extend", () => {
+    const scope = grid(6, 4);
+    const handle = document.createElement("button");
+    handle.setAttribute("data-cell-fill-handle", "");
+    cell(scope, 2, 2).append(handle);
+    const commits: CellFillAreaCommit[] = [];
+    const extended: CellBounds[] = [];
+    const operations = bindCellOperations(scope, {
+      rows: () => 6,
+      columns: () => 4,
+      selection: selectionState({ active: { row: 2, column: 2 } }),
+      fillArea: {
+        area: () => ({ anchor: { row: 1, column: 1 }, end: { row: 2, column: 2 } }),
+        commit: (fill) => commits.push(fill),
+        extend: (bounds) => extended.push(bounds),
+      },
+    });
+
+    pointer(handle, "pointerdown");
+    pointer(document, "pointerup");
+    handle.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    expect(extended).toEqual([{ top: 1, bottom: 2, left: 1, right: 2 }]);
+
+    pointer(handle, "pointerdown");
+    document.elementFromPoint = () => cell(scope, 4, 2);
+    pointer(document, "pointermove", { clientX: 10, clientY: 10 });
+    expect(operations.fillRange()).toEqual({ anchor: { row: 1, column: 1 }, end: { row: 4, column: 2 } });
+    expect(cell(scope, 3, 1).hasAttribute("data-in-fill-preview")).toBe(true);
+    expect(cell(scope, 4, 2).hasAttribute("data-in-fill-preview")).toBe(true);
+    expect(cell(scope, 5, 2).hasAttribute("data-in-fill-preview")).toBe(false);
+
+    pointer(document, "pointerup", { clientX: 10, clientY: 10 });
+    expect(commits).toEqual([
+      expect.objectContaining({
+        source: { row: 1, column: 1 },
+        target: { row: 4, column: 2 },
+        sourceBounds: { top: 1, bottom: 2, left: 1, right: 2 },
+        fillBounds: { top: 3, bottom: 4, left: 1, right: 2 },
+        direction: "down",
+      }),
+    ]);
+    expect(cell(scope, 3, 1).hasAttribute("data-in-fill-preview")).toBe(false);
+    operations.dispose();
   });
 });

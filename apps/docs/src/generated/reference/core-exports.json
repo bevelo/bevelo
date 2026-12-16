@@ -13162,6 +13162,171 @@
       ]
     },
     {
+      "name": "CellFillAreaCommit",
+      "layer": "kernel",
+      "signature": "type CellFillAreaCommit",
+      "text": "One completed fill gesture from an area. `range` is the rectangle the fill leaves: the source plus the new cells, normalised. `target` is the pointer cell, clamped to the grid; it need not lie in `fillBounds`.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "sourceBounds",
+          "type": "CellBounds",
+          "text": "The source rectangle, normalised."
+        },
+        {
+          "name": "fillBounds",
+          "type": "CellBounds",
+          "text": "The cells the fill adds, normalised. Never clears a cell."
+        },
+        {
+          "name": "direction",
+          "type": "CellFillDirection",
+          "text": "The side the fill extends to."
+        },
+        {
+          "name": "altKey",
+          "type": "boolean",
+          "text": "Whether Alt was held at release."
+        },
+        {
+          "name": "source",
+          "type": "CellAddress",
+          "text": ""
+        },
+        {
+          "name": "target",
+          "type": "CellAddress",
+          "text": ""
+        },
+        {
+          "name": "range",
+          "type": "CellRange",
+          "text": ""
+        }
+      ]
+    },
+    {
+      "name": "CellFillAreaOperationOptions",
+      "layer": "kernel",
+      "signature": "type CellFillAreaOperationOptions",
+      "text": "Area fill options after shared grid and frame facts are supplied by the composition.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "commit",
+          "type": "(fill: CellFillAreaCommit) => void",
+          "text": "Receives one completed fill that adds cells, after the gesture has ended."
+        },
+        {
+          "name": "area",
+          "type": "() => CellRange | undefined",
+          "text": "The source rectangle, read per press. Undefined refuses the press."
+        },
+        {
+          "name": "change?",
+          "type": "(preview: CellFillAreaPreview | undefined) => void",
+          "text": "The preview on every change, including Alt; undefined when the gesture ends."
+        },
+        {
+          "name": "extend?",
+          "type": "(source: CellBounds) => void",
+          "text": "Receives a double click on the handle with the source rectangle, once. The host decides how far to fill. Without it a double click is an ordinary press. Pointer events report no click count in Chromium, so the `dblclick` event decides."
+        }
+      ]
+    },
+    {
+      "name": "CellFillAreaOptions",
+      "layer": "kernel",
+      "signature": "type CellFillAreaOptions",
+      "text": "Options for {@link createCellFill} from a rectangle. The fill may go up, down, left or right, one direction per gesture.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "area",
+          "type": "() => CellRange | undefined",
+          "text": "The source rectangle, read per press. Undefined refuses the press."
+        },
+        {
+          "name": "change?",
+          "type": "(preview: CellFillAreaPreview | undefined) => void",
+          "text": "The preview on every change, including Alt; undefined when the gesture ends."
+        },
+        {
+          "name": "commit",
+          "type": "(fill: CellFillAreaCommit) => void",
+          "text": "Receives one completed fill that adds cells, after the gesture has ended."
+        },
+        {
+          "name": "rows",
+          "type": "() => number",
+          "text": "Logical row count, read per hit so mutations do not rebuild the behavior."
+        },
+        {
+          "name": "columns",
+          "type": "() => number",
+          "text": "Logical column count, read per hit."
+        },
+        {
+          "name": "enabled?",
+          "type": "() => boolean",
+          "text": "Whether input is refused right now, read per press."
+        },
+        {
+          "name": "frame?",
+          "type": "FrameLoop",
+          "text": "Shared frame used to resample the hit after host-owned scrolling."
+        },
+        {
+          "name": "extend?",
+          "type": "(source: CellBounds) => void",
+          "text": "Receives a double click on the handle with the source rectangle, once. The host decides how far to fill. Without it a double click is an ordinary press. Pointer events report no click count in Chromium, so the `dblclick` event decides."
+        }
+      ]
+    },
+    {
+      "name": "CellFillAreaPreview",
+      "layer": "kernel",
+      "signature": "type CellFillAreaPreview",
+      "text": "The transient preview of an area fill.",
+      "type": true,
+      "experimental": false,
+      "members": [
+        {
+          "name": "range",
+          "type": "CellRange",
+          "text": "The rectangle the fill would leave: the source plus the new cells."
+        },
+        {
+          "name": "sourceBounds",
+          "type": "CellBounds",
+          "text": "The source rectangle, normalised."
+        },
+        {
+          "name": "fillBounds",
+          "type": "CellBounds | undefined",
+          "text": "The cells the fill would add, or undefined while the pointer is inside the source."
+        },
+        {
+          "name": "direction",
+          "type": "CellFillDirection | undefined",
+          "text": "The side the fill would extend to, or undefined while the pointer is inside the source."
+        },
+        {
+          "name": "altKey",
+          "type": "boolean",
+          "text": "Whether Alt is held now."
+        }
+      ]
+    },
+    {
       "name": "CellFillBindOptions",
       "layer": "kernel",
       "signature": "type CellFillBindOptions",
@@ -13185,7 +13350,7 @@
       "name": "CellFillCommit",
       "layer": "kernel",
       "signature": "type CellFillCommit",
-      "text": "One completed fill gesture. `range` keeps the drag direction before normalization.",
+      "text": "One completed fill gesture from a single source cell. `range` keeps the drag direction before normalization.",
       "type": true,
       "experimental": false,
       "members": [
@@ -13205,6 +13370,15 @@
           "text": ""
         }
       ]
+    },
+    {
+      "name": "CellFillDirection",
+      "layer": "foundation",
+      "signature": "type CellFillDirection",
+      "text": "The side of the source a fill extends to.",
+      "type": true,
+      "experimental": false,
+      "members": []
     },
     {
       "name": "CellFillOperationOptions",
@@ -13228,6 +13402,11 @@
           "name": "change?",
           "type": "(range: CellRange | undefined) => void",
           "text": "The transient inclusive preview range, undefined when no gesture is active."
+        },
+        {
+          "name": "extend?",
+          "type": "(source: CellBounds) => void",
+          "text": "Receives a double click on the handle with the source rectangle, once. The host decides how far to fill. Without it a double click is an ordinary press. Pointer events report no click count in Chromium, so the `dblclick` event decides."
         }
       ]
     },
@@ -13235,10 +13414,25 @@
       "name": "CellFillOptions",
       "layer": "kernel",
       "signature": "type CellFillOptions",
-      "text": "Options for {@link createCellFill}.",
+      "text": "Options for {@link createCellFill} from one source cell, along one column.",
       "type": true,
       "experimental": false,
       "members": [
+        {
+          "name": "source",
+          "type": "() => CellAddress | undefined",
+          "text": "The logical cell whose value may be filled from."
+        },
+        {
+          "name": "change?",
+          "type": "(range: CellRange | undefined) => void",
+          "text": "The transient inclusive preview range, undefined when no gesture is active."
+        },
+        {
+          "name": "commit",
+          "type": "(fill: CellFillCommit) => void",
+          "text": "Receives one completed non-empty fill after the gesture has ended."
+        },
         {
           "name": "rows",
           "type": "() => number",
@@ -13250,19 +13444,9 @@
           "text": "Logical column count, read per hit."
         },
         {
-          "name": "source",
-          "type": "() => CellAddress | undefined",
-          "text": "The logical cell whose value may be filled from."
-        },
-        {
           "name": "enabled?",
           "type": "() => boolean",
           "text": "Whether input is refused right now, read per press."
-        },
-        {
-          "name": "change?",
-          "type": "(range: CellRange | undefined) => void",
-          "text": "The transient inclusive preview range, undefined when no gesture is active."
         },
         {
           "name": "frame?",
@@ -13270,9 +13454,9 @@
           "text": "Shared frame used to resample the hit after host-owned scrolling."
         },
         {
-          "name": "commit",
-          "type": "(fill: CellFillCommit) => void",
-          "text": "Receives one completed non-empty fill after the gesture has ended."
+          "name": "extend?",
+          "type": "(source: CellBounds) => void",
+          "text": "Receives a double click on the handle with the source rectangle, once. The host decides how far to fill. Without it a double click is an ordinary press. Pointer events report no click count in Chromium, so the `dblclick` event decides."
         }
       ]
     },
@@ -13383,6 +13567,11 @@
           "name": "fill?",
           "type": "CellFillOperationOptions",
           "text": "Fill-handle capability. Omit it to leave fill input unbound."
+        },
+        {
+          "name": "fillArea?",
+          "type": "CellFillAreaOperationOptions",
+          "text": "Area fill capability, instead of `fill`. Omit it to keep the single-cell fill."
         },
         {
           "name": "autoscroll?",
@@ -15732,7 +15921,7 @@
         },
         {
           "name": "placement",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "\"left\" | \"right\" | \"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left-start\" | \"left-end\" | \"right-start\" | \"right-end\"",
           "text": "The placement that was used, after any flip."
         }
       ]
@@ -15762,7 +15951,7 @@
         },
         {
           "name": "placement",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "\"left\" | \"right\" | \"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left-start\" | \"left-end\" | \"right-start\" | \"right-end\"",
           "text": ""
         },
         {
@@ -23138,7 +23327,7 @@
         },
         {
           "name": "placement",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "\"left\" | \"right\" | \"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left-start\" | \"left-end\" | \"right-start\" | \"right-end\"",
           "text": ""
         },
         {
@@ -26275,7 +26464,7 @@
         },
         {
           "name": "placement",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "\"left\" | \"right\" | \"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left-start\" | \"left-end\" | \"right-start\" | \"right-end\"",
           "text": "The side and alignment actually used, after a flip."
         },
         {
@@ -40267,22 +40456,22 @@
       "experimental": false,
       "members": [
         {
-          "name": "top?",
-          "type": "number",
-          "text": ""
-        },
-        {
-          "name": "bottom?",
-          "type": "number",
-          "text": ""
-        },
-        {
           "name": "left?",
           "type": "number",
           "text": ""
         },
         {
           "name": "right?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "top?",
+          "type": "number",
+          "text": ""
+        },
+        {
+          "name": "bottom?",
           "type": "number",
           "text": ""
         }
@@ -40503,7 +40692,7 @@
         },
         {
           "name": "hitSlop?",
-          "type": "Partial<Record<\"top\" | \"bottom\" | \"left\" | \"right\", number>>",
+          "type": "Partial<Record<\"left\" | \"right\" | \"top\" | \"bottom\", number>>",
           "text": "Pixels by which the list hit frame extends after scroll clipping. Does not move the rows."
         },
         {
@@ -47311,7 +47500,7 @@
         },
         {
           "name": "placement",
-          "type": "\"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left\" | \"left-start\" | \"left-end\" | \"right\" | \"right-start\" | \"right-end\"",
+          "type": "\"left\" | \"right\" | \"top\" | \"top-start\" | \"top-end\" | \"bottom\" | \"bottom-start\" | \"bottom-end\" | \"left-start\" | \"left-end\" | \"right-start\" | \"right-end\"",
           "text": "The side and alignment asked for."
         },
         {

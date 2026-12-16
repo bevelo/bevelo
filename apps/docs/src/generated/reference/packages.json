@@ -63,8 +63,8 @@
       "path": "packages/core",
       "description": null,
       "entryPoints": 221,
-      "modules": 430,
-      "lines": 122642,
+      "modules": 431,
+      "lines": 122920,
       "dependsOn": [
         "@bevelo/date",
         "@bevelo/dnd",
@@ -133,7 +133,7 @@
       "description": "Virtualisation: range maths with variable sizes, keyed measurement and anchoring, bound to a runtime scroller.",
       "entryPoints": 2,
       "modules": 11,
-      "lines": 2390,
+      "lines": 2398,
       "dependsOn": [
         "@bevelo/runtime"
       ]
@@ -146,7 +146,7 @@
       "description": null,
       "entryPoints": 177,
       "modules": 279,
-      "lines": 62362,
+      "lines": 62395,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/dom",
@@ -340,7 +340,7 @@
       "description": null,
       "entryPoints": 0,
       "modules": 962,
-      "lines": 86509,
+      "lines": 86567,
       "dependsOn": [
         "@bevelo/core",
         "@bevelo/date",

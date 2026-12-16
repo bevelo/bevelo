@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+`@bevelo/core` and `@bevelo/react`.
+
+### Cell grids
+
+- **Area fill.** `createCellFill` takes an `area` option, and `bindCellOperations` and `useCellOperations` take `fillArea`, which fills a selected rectangle up, down, left or right. The direction is the axis the pointer is farther outside the rectangle on, and a tie keeps the axis the drag was already on. Each commit reports the normalised source, the new cells, the direction and whether Alt was held. Single-cell `source` fills keep their existing behaviour and types.
+- **Extend on double click.** `extend` on `createCellFill`, `fill` and `fillArea` receives the source rectangle once when the handle is double clicked, and starts no fill.
+
 ## 0.1.9
 
 `@bevelo/core` and `@bevelo/react`.
