@@ -196,6 +196,11 @@ function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
   return prevCount === nextCount;
 }
 
+function consume(event: Event): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 /** The public drag reason for a pointer tracker cancellation. */
 function cancelReasonOf(reason: PointerCancelReason): DragCancelReason {
   return reason === "native" ? "pointercancel" : reason === "tolerance" ? "external" : reason;
@@ -382,6 +387,7 @@ export function createDnd<const P extends DndPlugins = []>(
     });
     if (dragging() === null) return finish();
     const target = item.el.ownerDocument;
+    const host = target.defaultView ?? view;
     s.stops.push(
       frame.job({ kind: "read", beat: "input", name: "dnd-read", run: read }),
       frame.job({ kind: "compute", beat: "intent", name: "dnd-intent", run: compute }),
@@ -389,9 +395,9 @@ export function createDnd<const P extends DndPlugins = []>(
       frame.keepAlive(),
       listen(target, "keydown", keyboard, true),
       listen(target, "keyup", keyboard, true),
-      listen(target.defaultView ?? view, "blur", () => end("cancel", "blur")),
+      listen(host, "blur", () => end("cancel", "blur")),
       // A resize can rewrap every item; a pointer drag cancels on it, a keyboard drag re-measures.
-      listen(target.defaultView ?? view, "resize", touched),
+      listen(host, "resize", touched),
     );
     for (const plugin of plugins) {
       const stop = plugin.lift?.(s, at !== null);
@@ -403,27 +409,16 @@ export function createDnd<const P extends DndPlugins = []>(
   function keyboard(event: KeyboardEvent): void {
     const state = dragging();
     if (state === null) return;
-    const nextMods = modifiersOf(event);
-    const prevMods = state.modifiers;
-    if (
-      nextMods.alt !== prevMods.alt ||
-      nextMods.ctrl !== prevMods.ctrl ||
-      nextMods.meta !== prevMods.meta ||
-      nextMods.shift !== prevMods.shift
-    ) {
-      dispatch({ type: "modifiers", modifiers: nextMods });
+    const modifiers = modifiersOf(event);
+    if ((Object.keys(modifiers) as (keyof Modifiers)[]).some((name) => modifiers[name] !== state.modifiers[name])) {
+      dispatch({ type: "modifiers", modifiers });
     }
     if (event.type !== "keydown" || state.input !== "keyboard") return;
     const zone = state.layout.zones.find((z) => z.id === (state.hit?.zoneId ?? state.source.zoneId));
     const intent = keyboardIntent(event.key, zone?.axis ?? "y", zone?.kind === "tree", opts.rtl === true);
     if (intent === null) return;
-    event.preventDefault();
-    event.stopPropagation();
-    if (intent.type !== "step") {
-      if (intent.type === "drop") end("drop");
-      else end("cancel", "escape");
-      return;
-    }
+    consume(event);
+    if (intent.type !== "step") return end(intent.type, "escape");
     dispatch({ type: "step", direction: intent.direction });
     if (session !== null) session.reveal = true;
   }
@@ -535,7 +530,15 @@ export function createDnd<const P extends DndPlugins = []>(
     } else dispatch({ type, reason });
     const after = store.get();
     const result = after.phase === "dropping" ? after.result : null;
-    if (state.input === "pointer") suppressClick(s.preview.el.ownerDocument);
+    // A pointer drag ends with a click on the element it started from; that click is not the host's.
+    // After Escape the pointer is still down and clicks at its release, so the guard stays until then.
+    if (state.input === "pointer") {
+      const target = s.preview.el.ownerDocument;
+      const once = { capture: true, once: true };
+      const off = listen(target, "click", consume, once);
+      if (reason === "escape") listen(target, "pointerdown", off, once);
+      else view.setTimeout(off);
+    }
     s.settle = opts.settle?.({
       state,
       result,
@@ -579,21 +582,6 @@ export function createDnd<const P extends DndPlugins = []>(
     if (doc.activeElement === null || doc.activeElement === doc.body) {
       (handles.get(s.primary) ?? registry.items.get(s.primary)?.el)?.focus({ preventScroll: true });
     }
-  }
-
-  /** A pointer drag ends with a click on the element it started from; that click is not the host's. */
-  function suppressClick(target: Document): void {
-    const off = listen(
-      target,
-      "click",
-      (event) => {
-        event.stopPropagation();
-        event.preventDefault();
-        off();
-      },
-      true,
-    );
-    view.setTimeout(off, 0);
   }
 
   /** Detaches now, or when the drag ends if `key` is being dragged (the tracker owns its press). */
