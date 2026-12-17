@@ -520,6 +520,25 @@ describe("createDnd keyboard drags", () => {
     expect(liveText()).toBe("Drag cancelled. a returned to its starting position.");
   });
 
+  it("swallows the click of the release after Escape, and only that one", () => {
+    vi.useFakeTimers();
+    const { dnd } = setup();
+    const { rows } = register(dnd, "list", ["a", "b", "c"]);
+    const a = rows.get("a")!;
+    let clicks = 0;
+    a.addEventListener("click", () => (clicks += 1));
+    const at = drag(a, 0, 40);
+    key(a, "Escape");
+    tick();
+    vi.advanceTimersByTime(500);
+    a.dispatchEvent(pointer("pointerup", at.x, at.y));
+    a.click();
+    expect(clicks).toBe(0);
+    vi.advanceTimersByTime(1);
+    a.click();
+    expect(clicks).toBe(1);
+  });
+
   it("indents with the cross-axis arrow in a tree", () => {
     const { dnd, drops } = setup({ plugins: [treeZones(outline)] });
     const col = column("doc", ["a", "b"]);
