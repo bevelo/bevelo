@@ -5,10 +5,10 @@
 // @experimental — may change in any minor release.
 
 import { flipSettle, inverseOf } from "./settle";
-import type { SettleStrategy } from "./settle";
+import type { FlipSettleOptions, SettleStrategy } from "./settle";
 
 /** What {@link animateSettle} accepts. */
-export interface AnimateSettleOptions {
+export interface AnimateSettleOptions extends FlipSettleOptions {
   /** Milliseconds. Default: 200. */
   readonly duration?: number;
   /** A CSS easing. Default: `cubic-bezier(0.2, 0, 0, 1)`. */
@@ -20,12 +20,12 @@ export interface AnimateSettleOptions {
  * scale from the top-left corner, all on one timing so every item lands together. Reduced
  * motion snaps at once. A drag that starts during the animation cancels it.
  */
-export function animateSettle({ duration = 200, easing = "cubic-bezier(0.2, 0, 0, 1)" }: AnimateSettleOptions = {}): SettleStrategy {
-  return flipSettle(({ moves, reducedMotion, signal }) => {
+export function animateSettle({ duration = 200, easing = "cubic-bezier(0.2, 0, 0, 1)", ...flip }: AnimateSettleOptions = {}): SettleStrategy {
+  return flipSettle(({ moves, reducedMotion, signal, scale }) => {
     // Snaps without the Web Animations API too (jsdom, old engines).
     if (reducedMotion || typeof moves[0]?.el.animate !== "function") return Promise.resolve();
-    const runs = moves.map((move) => move.el.animate([{ transform: inverseOf(move) }, { transform: "none" }], { duration, easing }));
+    const runs = moves.map((move) => move.el.animate([{ transform: inverseOf(move, scale) }, { transform: "none" }], { duration, easing }));
     signal.addEventListener("abort", () => runs.forEach((run) => run.cancel()), { once: true });
     return Promise.all(runs.map((run) => run.finished));
-  });
+  }, flip);
 }
