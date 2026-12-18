@@ -28,7 +28,7 @@ import {
   zero,
   zoneById,
 } from "./layout";
-import { rowsFor, rowsOf } from "./rows";
+import { rowsFor } from "./rows";
 import { listGapTarget, slotHit } from "./target";
 
 export { boardZones, carrySelection, operationFor, operations } from "./plugins";
@@ -647,7 +647,7 @@ function hitTestRaw(
   const zone = zoneAt(layout, zonePoint, previous, hysteresis, source);
   if (zone === undefined) return null;
   const { axis, track } = zone;
-  const rows = Array.isArray(carried) ? rowsFor(track, carried) : rowsOf(track, carried as ReadonlySet<string>);
+  const rows = rowsFor(track, carried);
   const [crossStart, span] = crossSpan(zone);
   const projection = zone.hitPoint === "pointer" ? zonePoint : point;
   const main = mainOf(projection, axis) - mainOf(zone.origin, axis);

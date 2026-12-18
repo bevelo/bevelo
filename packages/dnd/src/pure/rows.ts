@@ -61,10 +61,8 @@ function cachedRows(track: ItemTrack, keyObj: object, items: Iterable<string>): 
   return rows;
 }
 
-export function rowsOf(track: ItemTrack, carried: ReadonlySet<string>): Rows {
+export function rowsFor(track: ItemTrack, carried: Iterable<string>): Rows {
   return cachedRows(track, carried, carried);
 }
 
-export function rowsFor(track: ItemTrack, carriedKeys: readonly string[]): Rows {
-  return cachedRows(track, carriedKeys, carriedKeys);
-}
+export const rowsOf = rowsFor;

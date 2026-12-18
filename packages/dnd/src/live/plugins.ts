@@ -2,13 +2,23 @@
 // selection. The reducer-only plugins (`boardZones`, `operations`) live in `../pure/plugins`.
 
 import { observeSize, startAutoscroll } from "@bevelo/runtime";
-import type { TrackSource } from "@bevelo/runtime";
-import type { AutoscrollPolicy } from "@bevelo/runtime/geometry";
+import type { Rect, TrackSource } from "@bevelo/runtime";
+import type { AutoscrollPolicy, Axis } from "@bevelo/runtime/geometry";
 import { carrySelection } from "../pure/plugins";
-import type { Outline } from "../pure/state";
+import type { DragLayout, Outline } from "../pure/state";
 import type { DndPlugin } from "./dnd";
 import { recordIn, scrollersOf } from "./zones";
 import type { SourceShape, TreeSpec } from "./zones";
+
+/**
+ * Whether some zone's content ends past the viewport's far edge: a preview carried past the
+ * end makes room of its own, and scrolling into that room would never stop.
+ */
+function contentPast(layout: DragLayout | undefined, viewport: Rect, axis: Axis): boolean {
+  if (layout === undefined) return true;
+  const end = axis === "y" ? viewport.y + viewport.height : viewport.x + viewport.width;
+  return layout.zones.some((zone) => (axis === "y" ? zone.origin.y : zone.origin.x) + zone.track.total > end + 1);
+}
 
 /**
  * Edge autoscroll of the zone under the pointer, or the zone the drag started in, during a
@@ -28,6 +38,8 @@ export function autoscroll(policy?: AutoscrollPolicy): DndPlugin {
               const record = recordIn(drag.zones, state?.hit?.zoneId ?? state?.source.zoneId);
               return record === undefined ? [] : scrollersOf(record);
             },
+            room: (scroller, axis, direction) => direction < 0 || contentPast(drag.state()?.layout, scroller.viewport(), axis),
+            scrolled: (scroller, by) => drag.scrolled(scroller.target, by),
           })
         : undefined,
   };

@@ -3,7 +3,7 @@
 //
 // @experimental — may change in any minor release.
 
-import { rowsOf } from "./rows";
+import { rowsFor } from "./rows";
 import type { DragState, Operation } from "./state";
 
 export interface MessageContext {
@@ -85,7 +85,7 @@ function contextOf(state: Dragging, label: (key: string) => string): MessageCont
     // more sibling, at the row it opens before; an item is where it is.
     const { track } = zone;
     const carried = new Set(target === null ? [] : source.carried);
-    const rows = rowsOf(track, carried);
+    const rows = rowsFor(track, carried);
     const at = gap === null ? track.indexOf(item ?? source.primary) : gap.index < rows.count ? rows.index(gap.index) : track.count;
     if (zone.kind === "tree") {
       ({ position, total } = zone.outline.siblings(zone, at, gap?.depth ?? zone.depthOf(item ?? source.primary), carried));

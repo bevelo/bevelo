@@ -37,6 +37,13 @@ describe("boardZones target resolution", () => {
     expect(hit(layout, 12, previous)?.zoneId).toBe("inner");
   });
 
+  it("leaves a nested zone for its parent only past the hysteresis", () => {
+    const layout = layoutOf(outer, inner);
+    const previous: Hit = { zoneId: "inner", gap: 0, item: null };
+    expect(hit(layout, 55, previous)?.zoneId).toBe("inner");
+    expect(hit(layout, 60, previous)?.zoneId).toBe("outer");
+  });
+
   it("keeps the previous adjacent zone through hysteresis unless sticky is off", () => {
     const left = sizedZone("left", ["A"], { x: 0, y: 0, width: 100, height: 100 });
     const right = sizedZone("right", ["B"], { x: 104, y: 0, width: 100, height: 100 });

@@ -50,14 +50,12 @@ function clone(item: HTMLElement, rect: Rect): HTMLElement {
 /** Builds the preview at lift from the item, the registered overlay element and the item's layout rect. */
 export type PreviewStrategy = (item: HTMLElement, overlay: HTMLElement | null, rect: Rect) => Preview;
 
-const inPlace = (el: HTMLElement): Preview => ({ el, owned: false });
-
 /** The item itself follows the pointer. The default. */
-export const inPlacePreview: PreviewStrategy = (item) => inPlace(item);
+export const inPlacePreview: PreviewStrategy = (item) => ({ el: item, owned: false });
 
 /** A fixed clone of the item, which no clipping column can hide. */
 export const clonePreview: PreviewStrategy = (item, _overlay, rect) => ({ el: clone(item, rect), owned: true, base: () => rect });
 
 /** The element registered with `overlay`; a clone while none is registered. */
 export const overlayPreview: PreviewStrategy = (item, overlay, rect) =>
-  overlay === null ? clonePreview(item, overlay, rect) : inPlace(overlay);
+  overlay === null ? clonePreview(item, overlay, rect) : { el: overlay, owned: false };

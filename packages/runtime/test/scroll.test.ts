@@ -347,6 +347,37 @@ describe("startAutoscroll", () => {
     expect(scrolled).toBeCloseTo(900 * 0.144, -1);
   });
 
+  it("scrolls before the write beat and reports each scroll, so a preview can keep its place that frame", () => {
+    const { loop, pass } = harness();
+    const { scroller, calls } = fakeScroller(FRAME, pass);
+    let moved = 0;
+    const offset = scroller.offset;
+    Object.assign(scroller, {
+      offset: () => ({ x: 0, y: offset().y + moved }),
+      scrollBy: (by: Point) => {
+        calls.push({ method: "scrollBy", pass: pass(), by });
+        moved += by.y;
+      },
+    });
+    const order: string[] = [];
+    loop.job({ kind: "write", beat: "write", run: () => order.push("paint") });
+    const reported: Point[] = [];
+    const stop = startAutoscroll({
+      frame: loop,
+      pointer: () => ({ x: 200, y: 400 }),
+      scrollers: () => [scroller],
+      scrolled: (_scroller, by) => {
+        order.push("scroll");
+        reported.push(by);
+      },
+    });
+    loop.advance(16 * 4);
+    stop();
+    expect(order.slice(-2)).toEqual(["scroll", "paint"]);
+    expect(reported).toEqual(calls.filter((c) => c.method === "scrollBy").map((c) => c.by));
+    expect(reported.every((by) => by.x !== 0 || by.y !== 0)).toBe(true);
+  });
+
   it("holds the loop awake only while some velocity is non-zero", () => {
     const { loop, pass } = harness();
     const { scroller, calls } = fakeScroller(FRAME, pass);

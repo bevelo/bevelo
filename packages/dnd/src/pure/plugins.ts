@@ -4,7 +4,7 @@
 //
 // @experimental — may change in any minor release.
 
-import type { Point } from "@bevelo/runtime/geometry";
+import type { Point, Rect } from "@bevelo/runtime/geometry";
 import { rectContains } from "@bevelo/runtime/geometry";
 import { areaOf, chooseZone, holdsZone, insideBy } from "./zone-collision";
 import { locate, placementOf, slotDelta, subtreeOf, zero, zoneById } from "./layout";
@@ -43,11 +43,15 @@ export interface BoardZonesOptions {
   readonly mainAxisOverflow?: "clamp" | "sequence";
 }
 
+const encloses = (outer: Rect, inner: Rect): boolean =>
+  rectContains(outer, inner) && rectContains(outer, { x: inner.x + inner.width, y: inner.y + inner.height });
+
 /**
  * Several zones: a lift may land in any registered zone. Overlapping zones choose the smallest
  * containing frame by default, so a nested target wins over its lane. Entering a zone needs
  * `hysteresis` px of penetration while the previous zone is within `hysteresis` px, except that
- * a strictly smaller containing zone wins at once. The cross-axis arrow keys step a keyboard
+ * a strictly smaller containing zone wins at once. Leaving a zone for one that contains it takes
+ * `hysteresis` px past its edge. The cross-axis arrow keys step a keyboard
  * drag to the neighbour zone, in registration order.
  */
 export function boardZones(options: BoardZonesOptions = {}): DragPlugin {
@@ -66,7 +70,8 @@ export function boardZones(options: BoardZonesOptions = {}): DragPlugin {
       const smallerContains = layout.zones.some(
         (zone) => zone !== prior && rectContains(zone.frame, point) && areaOf(zone) < areaOf(prior),
       );
-      const penetrates = under !== undefined && insideBy(under, point, hysteresis);
+      const parent = under !== undefined && encloses(under.frame, prior.frame) && areaOf(under) > areaOf(prior);
+      const penetrates = under !== undefined && !parent && insideBy(under, point, hysteresis);
       if (!smallerContains && !penetrates && holdsZone(prior, point, hysteresis, source)) return prior;
       return under;
     },

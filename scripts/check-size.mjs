@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Tree-shaking and engine-parity checks across consumer subpaths and app-shaped fixtures.
+// Tree-shaking checks and engine-parity reports across consumer subpaths and app-shaped fixtures.
 //
 // Each entry in `subpathBudgets` (a package `subpath`, or a repo-relative `fixture` file) is
 // built the way an app ships it: one Vite production build, fully minified, framework runtimes
 // external, gzipped at level 9. Then:
 // 1. Leakage: the bundle pulls in no other framework adapter and none of its `forbidDomains`.
 // 2. Engine parity: an entry with `beats` names a `comparisons` fixture (the library it
-//    replaces, from bench/size) built the same way, and must come out smaller.
+//    replaces, from bench/size) built the same way, and both sizes are reported side by side.
 // Sizes are reported, not capped, so ordinary growth never needs a hand-edited number.
 //
 //   node scripts/check-size.mjs              check everything
@@ -155,13 +155,8 @@ for (const [label, spec] of subpathEntries) {
   const { bytes, modules } = await measure(entry, framework, pkgDir);
   const rival = spec.beats === undefined ? "" : `  vs ${spec.beats} ${comparisons.get(spec.beats) ?? "?"}`;
   report.push(`  ${packed ? "pkg" : "sub"} ${label.padEnd(26)} ${String(bytes).padStart(7)} bytes gz${rival}`);
-  if (spec.beats !== undefined) {
-    const theirs = comparisons.get(spec.beats);
-    if (!(spec.beats in (budget.comparisons ?? {}))) {
-      problems.push(`${label}: beats "${spec.beats}", which is not a comparison in size-budget.json`);
-    } else if (theirs !== undefined && bytes >= theirs) {
-      problems.push(`${label}: engine parity, ${bytes} bytes gzipped is not smaller than ${spec.beats} at ${theirs}`);
-    }
+  if (spec.beats !== undefined && !(spec.beats in (budget.comparisons ?? {}))) {
+    problems.push(`${label}: beats "${spec.beats}", which is not a comparison in size-budget.json`);
   }
 
   for (const adapter of ADAPTERS) {

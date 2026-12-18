@@ -5,13 +5,8 @@
 //
 // @experimental
 
-/** Shallow equality over two plain records, comparing own enumerable keys with `Object.is`. */
-export function shallowEqualRecord(
-  a: object | null | undefined,
-  b: object | null | undefined,
-): boolean {
-  if (Object.is(a, b)) return true;
-  if (a == null || b == null) return false;
+/** Same own enumerable keys, each pair equal under `same`. */
+function recordsEqual(a: object, b: object, same: (x: unknown, y: unknown) => boolean): boolean {
   const left = a as Record<string, unknown>;
   const right = b as Record<string, unknown>;
   let leftCount = 0;
@@ -22,9 +17,19 @@ export function shallowEqualRecord(
   for (const key in right) {
     if (!Object.hasOwn(right, key)) continue;
     rightCount += 1;
-    if (!Object.hasOwn(left, key) || !Object.is(left[key], right[key])) return false;
+    if (!Object.hasOwn(left, key) || !same(left[key], right[key])) return false;
   }
   return leftCount === rightCount;
+}
+
+/** Shallow equality over two plain records, comparing own enumerable keys with `Object.is`. */
+export function shallowEqualRecord(
+  a: object | null | undefined,
+  b: object | null | undefined,
+): boolean {
+  if (Object.is(a, b)) return true;
+  if (a == null || b == null) return false;
+  return recordsEqual(a, b, Object.is);
 }
 
 /** Shallow element-wise equality over two readonly arrays using `Object.is`. */
@@ -53,17 +58,5 @@ export function deepEqualPlain(a: unknown, b: unknown): boolean {
     }
     return true;
   }
-  const left = a as Record<string, unknown>;
-  const right = b as Record<string, unknown>;
-  let leftCount = 0;
-  for (const key in left) {
-    if (Object.hasOwn(left, key)) leftCount += 1;
-  }
-  let rightCount = 0;
-  for (const key in right) {
-    if (!Object.hasOwn(right, key)) continue;
-    rightCount += 1;
-    if (!Object.hasOwn(left, key) || !deepEqualPlain(left[key], right[key])) return false;
-  }
-  return leftCount === rightCount;
+  return recordsEqual(a, b, deepEqualPlain);
 }
