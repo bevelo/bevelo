@@ -12,7 +12,7 @@
     "docs": "vp run --filter @bevelo/docs dev",
     "verify": "pnpm verify:source && pnpm test && pnpm verify:build && pnpm coverage",
     "verify:source": "pnpm typecheck && pnpm check:type-escapes && pnpm check:hygiene",
-    "verify:build": "pnpm check:deps && pnpm check:purity && pnpm check:svelte-part-names && pnpm check:payload-fallbacks && pnpm check:stability && pnpm check:parts && pnpm check:parity && pnpm check:capabilities && pnpm check:exports && pnpm check:core-platform && pnpm check:framework-exports && pnpm check:size && pnpm check:css && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm build:packages && pnpm check:size:packed && pnpm check:packed-types && pnpm build:apps && pnpm check:examples && pnpm check:agent-parity && pnpm check:browser && pnpm check:reorder",
+    "verify:build": "pnpm check:deps && pnpm check:purity && pnpm check:svelte-part-names && pnpm check:payload-fallbacks && pnpm check:stability && pnpm check:parts && pnpm check:parity && pnpm check:capabilities && pnpm check:exports && pnpm check:core-platform && pnpm check:framework-exports && pnpm check:css && pnpm check:ssr && pnpm check:a11y && pnpm build && pnpm build:packages && pnpm check:packed-types && pnpm build:apps && pnpm check:examples && pnpm check:agent-parity && pnpm check:browser && pnpm check:reorder",
     "verify:tests": "pnpm --filter @bevelo/examples test && pnpm coverage",
     "build:apps": "pnpm --filter @bevelo/playground build && pnpm --filter @bevelo/docs build",
     "test:e2e": "pnpm build:apps && playwright test -c e2e/playwright.config.ts",

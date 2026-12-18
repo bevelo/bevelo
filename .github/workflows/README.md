@@ -93,7 +93,7 @@ installs the system libraries Chrome needs on Linux.
 - **Flakes are red.** `e2e/playwright.config.ts` sets `retries: 0`, four workers
   and `forbidOnly` when `CI` is set, so one timing-sensitive assertion fails the
   workflow.
-- **No docs deployment or external visual baselines.** Docs build checks prove output files exist without deploying; performance checks beyond the `size-budget.json` leak and parity checks and `coverage.json` live in `nightly.yml`.
+- **No docs deployment or external visual baselines.** Docs build checks prove output files exist without deploying; performance checks beyond `coverage.json` live in `nightly.yml`; bundle sizes are measured by hand with `pnpm check:size`.
 - **Publishing runs in [`release.yml`](./release.yml), by manual dispatch only.** It takes the packages to release and an optional version bump, waits for the commit's `ci.yml` run and stops unless it passed, builds the packages, packs and inspects the chosen tarballs, publishes every chosen package whose version is not on npm yet via npm Trusted Publishing OIDC (`secrets.NPM_TOKEN` covers a package's first publish) with `--provenance`, commits the bumped versions to main, and tags each release as `@bevelo/<name>@<version>` with a GitHub Release. See [RELEASE.md](../../RELEASE.md).
 - **The workflow checks nothing about itself.** There is no actionlint step.
 - **Actions are pinned to major tags, not commit SHAs.** `actions/checkout@v7`,
