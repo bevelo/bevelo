@@ -179,23 +179,14 @@ function sameZoneConfig(prev: AnyZoneSpec, next: AnyZoneSpec): boolean {
   if (prev === next) return true;
   const prevRec = prev as unknown as Record<string, unknown>;
   const nextRec = next as unknown as Record<string, unknown>;
-  let prevCount = 0;
-  for (const k in prevRec) {
-    if (Object.hasOwn(prevRec, k)) prevCount += 1;
-  }
-  let nextCount = 0;
-  for (const k in nextRec) {
-    if (!Object.hasOwn(nextRec, k)) continue;
-    nextCount += 1;
+  const keys = Object.keys(nextRec);
+  if (keys.length !== Object.keys(prevRec).length) return false;
+  return keys.every((k) => {
     if (!Object.hasOwn(prevRec, k)) return false;
-    if (k === "items") continue;
-    if (k === "entity" || k === "hitSlop") {
-      if (!shallowEqualRecord(prevRec[k] as object | undefined, nextRec[k] as object | undefined)) return false;
-      continue;
-    }
-    if (prevRec[k] !== nextRec[k]) return false;
-  }
-  return prevCount === nextCount;
+    if (k === "items") return true;
+    if (k === "entity" || k === "hitSlop") return shallowEqualRecord(prevRec[k] as object | undefined, nextRec[k] as object | undefined);
+    return prevRec[k] === nextRec[k];
+  });
 }
 
 function consume(event: Event): void {
@@ -363,7 +354,7 @@ export function createDnd<const P extends DndPlugins = []>(
     const layout = registry.layout(null, hooks);
     const rect = writer.rect(item.el);
     const preview = (opts.preview ?? inPlacePreview)(item.el, overlayEl, rect);
-    const pinned = preview.el.ownerDocument.defaultView?.getComputedStyle(preview.el).position === "fixed";
+    const pinned = preview.base !== undefined || preview.el.ownerDocument.defaultView?.getComputedStyle(preview.el).position === "fixed";
     const s: Session = {
       frame,
       state: dragging,
@@ -374,9 +365,7 @@ export function createDnd<const P extends DndPlugins = []>(
       stops: [],
       base: preview.base?.() ?? rect,
       scrolled(target, by) {
-        const el = preview.el;
-        if (preview.base !== undefined || pinned || !("contains" in target ? target.contains(el) : true)) return;
-        s.base = { x: s.base.x - by.x, y: s.base.y - by.y };
+        if (!pinned && (!("contains" in target) || target.contains(preview.el))) s.base = { x: s.base.x - by.x, y: s.base.y - by.y };
       },
       full: true,
       stage: WAITING,
@@ -418,7 +407,7 @@ export function createDnd<const P extends DndPlugins = []>(
     const state = dragging();
     if (state === null) return;
     const modifiers = modifiersOf(event);
-    if ((Object.keys(modifiers) as (keyof Modifiers)[]).some((name) => modifiers[name] !== state.modifiers[name])) {
+    if (!shallowEqualRecord(modifiers, state.modifiers)) {
       dispatch({ type: "modifiers", modifiers });
     }
     if (event.type !== "keydown" || state.input !== "keyboard") return;
@@ -636,9 +625,7 @@ export function createDnd<const P extends DndPlugins = []>(
         update(next) {
           const prev = record.spec;
           const nextSpec = next as AnyZoneSpec;
-          const before = prev.items;
-          const items = nextSpec.items;
-          const itemsChanged = before === undefined || items === undefined || before !== items;
+          const itemsChanged = prev.items === undefined || prev.items !== nextSpec.items;
           const configChanged = !sameZoneConfig(prev, nextSpec) || hooks.signal?.(prev) !== hooks.signal?.(nextSpec);
           record.spec = nextSpec;
           if (itemsChanged) record.dirty = true;

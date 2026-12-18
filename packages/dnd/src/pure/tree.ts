@@ -5,7 +5,7 @@
 // @experimental — may change in any minor release.
 
 import type { ItemTrack, Point } from "@bevelo/runtime/geometry";
-import { rowsOf } from "./rows";
+import { rowsFor } from "./rows";
 import type { Outline, Placement, TreeRules, TreeZone } from "./state";
 
 /** A projected drop: the parent and next sibling by key, the depth, and the gap index. */
@@ -37,7 +37,7 @@ export function projectTree(input: {
   readonly source: TreeProjectionSource;
 }): TreeProjection | null {
   const { track, rules, source } = input;
-  const rows = rowsOf(track, source.carried);
+  const rows = rowsFor(track, source.carried);
   const gap = Math.min(Math.max(0, input.gap), rows.count);
   const depthAt = (row: number): number => rules.depthOf(rows.key(row));
   const above = gap > 0 ? depthAt(gap - 1) : -1;
@@ -58,7 +58,7 @@ export function projectTree(input: {
 
 /** The nearest row above `gap` one level shallower than `depth`; null at depth 0. */
 function parentAt(
-  rows: ReturnType<typeof rowsOf>,
+  rows: ReturnType<typeof rowsFor>,
   depthAt: (row: number) => number,
   gap: number,
   depth: number,

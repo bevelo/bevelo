@@ -123,11 +123,18 @@ export function useDropZone<Op extends Operation, Spec extends ZoneSpecBase>(dnd
       }
       return cachedView[key];
     };
-    return Object.defineProperties({ ref } as DropZone<Op>, {
-      over: { enumerable: true, get: () => field(OVER, "over") },
-      operation: { enumerable: true, get: () => field(OPERATION, "operation") },
-      placeholder: { enumerable: true, get: () => field(PLACEHOLDER, "placeholder") },
-    });
+    return {
+      ref,
+      get over() {
+        return field(OVER, "over");
+      },
+      get operation() {
+        return field(OPERATION, "operation");
+      },
+      get placeholder() {
+        return field(PLACEHOLDER, "placeholder");
+      },
+    } as DropZone<Op>;
   }, [ref, view, dnd, id]);
 }
 

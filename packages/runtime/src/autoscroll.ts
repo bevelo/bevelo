@@ -141,7 +141,7 @@ export function startAutoscroll(options: {
         const before = scroller.offset();
         scroller.scrollBy({ x, y });
         const after = scroller.offset();
-        if (after.x !== before.x || after.y !== before.y) scrolled(scroller, { x: after.x - before.x, y: after.y - before.y });
+        scrolled(scroller, { x: after.x - before.x, y: after.y - before.y });
       }
     },
   });
@@ -154,6 +154,5 @@ export function startAutoscroll(options: {
     stopCompute();
     stopWrite();
     hold?.();
-    hold = null;
   };
 }
