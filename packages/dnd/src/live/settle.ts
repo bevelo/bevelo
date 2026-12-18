@@ -76,6 +76,11 @@ export interface FlipSettleOptions {
   readonly measure?: "shifted" | "all";
   /** Whether the inverse scales a size change back. Default true; false only translates, for items whose size follows their row. */
   readonly scale?: boolean;
+  /**
+   * Elements that are not items but move with the layout the commit changes, such as group
+   * headers and add buttons between groups. Read at the drop; each one that moved glides with the items.
+   */
+  readonly also?: (drop: SettleDrop) => Iterable<Element>;
 }
 
 const sameRect = (a: Rect, b: Rect): boolean =>
@@ -97,6 +102,8 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>, op
     const { state, items, preview } = drop;
     const from = new Map<string, Rect>();
     const still = new Set<string>();
+    const others = new Map<Element, Rect>();
+    for (const el of options.also?.(drop) ?? []) others.set(el, el.getBoundingClientRect());
     for (const [key, { el }] of items) {
       const shift = shiftOf(state, key);
       if (shift.x !== 0 || shift.y !== 0) from.set(key, el.getBoundingClientRect());
@@ -120,6 +127,11 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>, op
           const to = drop.rect(el);
           if (still.has(key) && !state.source.carried.includes(key) && sameRect(rect, to)) continue;
           moves.push({ el, from: rect, to });
+        }
+        for (const [el, rect] of others) {
+          if (!el.isConnected) continue;
+          const to = el.getBoundingClientRect();
+          if (!sameRect(rect, to)) moves.push({ el, from: rect, to });
         }
       },
       write() {

@@ -405,6 +405,25 @@ describe("animateSettle", () => {
     expect(keyframesOf(rows.get("c")!)).toBeUndefined();
   });
 
+  it("glides the elements also names that the commit moved", () => {
+    const header = document.createElement("li");
+    const handle = setup({ settle: animateSettle({ also: () => [header] }) });
+    const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
+    const [a, b] = ["a", "b"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement];
+    let top = 100;
+    header.getBoundingClientRect = () => rect(0, top, WIDTH, ROW);
+    document.body.append(header);
+    key(a, " ");
+    key(a, "ArrowDown");
+    key(a, " ");
+    b.after(a);
+    top = 80;
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    expect(keyframesOf(header)).toEqual([{ transform: "translate3d(0px, 20px, 0) scale(1, 1)" }, { transform: "none" }]);
+    header.remove();
+  });
+
   it("only translates with scale false", () => {
     const handle = setup({ settle: animateSettle({ scale: false }) });
     const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
