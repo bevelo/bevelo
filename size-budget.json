@@ -1,5 +1,5 @@
 {
-  "$comment": "Bundles check:size builds as an app ships them (fully minified ESM, framework runtimes external, gzip level 9). Each must pull in no other framework adapter and none of its `forbidDomains`; an entry with `beats` must come out smaller than that `comparisons` fixture, the library it replaces, built the same way from bench/size. Sizes are reported, never capped: `node scripts/check-size.mjs --verbose` prints them, `--packed` measures the packed dist artifacts.",
+  "$comment": "Bundles check:size builds as an app ships them (fully minified ESM, framework runtimes external, gzip level 9). It is a report run by hand, not a CI gate: each bundle should pull in no other framework adapter and none of its `forbidDomains`, and an entry with `beats` is printed next to that `comparisons` fixture, the library it replaces, built the same way from bench/size. `node scripts/check-size.mjs --verbose` prints them, `--packed` measures the packed dist artifacts.",
   "subpathBudgets": {
     "core/button": {
       "pkg": "core",

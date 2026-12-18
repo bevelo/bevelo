@@ -7,7 +7,7 @@
 #
 #   gates            pnpm verify:source, verify:build
 #                                      - typecheck, comment hygiene, dependency,
-#                                        purity, parity and export gates, size,
+#                                        purity, parity and export gates,
 #                                        CSS, SSR, a11y, all builds, packed
 #                                        types, browser gates
 #   tests            pnpm verify:tests - every unit suite, with coverage

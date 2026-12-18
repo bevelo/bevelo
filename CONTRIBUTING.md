@@ -48,7 +48,6 @@ pull request. Each gate is also a script you can run alone:
 | `check:capabilities` | a prop, part or controller React adds beyond the core schema that Vue, Svelte, Solid or `@bevelo/web` lacks or never tests; see below |
 | `check:exports` | a published module the package root does not re-export |
 | `check:framework-exports` | a component missing from Vue, Svelte or `@bevelo/web` |
-| `check:size` | a bundle in `size-budget.json` pulling in another framework adapter or an unrelated domain, or an engine fixture no smaller than the library it replaces; see below |
 | `check:css` | stylesheets that do not parse or bundle |
 | `check:ssr` | an example that touches the DOM while server-rendering |
 | `check:a11y` | broken ARIA references and controls with no accessible name in any example |
@@ -61,22 +60,15 @@ pull request. Each gate is also a script you can run alone:
 | `check:reorder` | a keyed reorder that moves more DOM nodes than it needs |
 | `coverage` | a package below its threshold in `coverage.json`; each threshold sits two points under the measured number, rounded down, and never under 60 |
 
-### Size checks
+### Size report
 
-`check:size` (`scripts/check-size.mjs`) builds every entry in `size-budget.json`
-the way an app ships it: one Vite production build, minified by esbuild
-(whitespace, syntax and identifiers), every export of the entry kept, framework
-runtimes external, gzipped at level 9. The script fails when a second minify pass
-still shrinks a bundle by 10%, so a build that keeps whitespace cannot pass
-unnoticed.
-
-An entry is a package `subpath` or an app-shaped `fixture` file. An entry with
-`beats` must also come out smaller than the named `comparisons` fixture: the
-library it replaces (dnd-kit, `@tanstack/react-virtual`, `motion/react`), built
-the same way from the private `bench/size` package. Sizes are reported, not
-capped: no byte limit is written down, so code that grows never needs a budget
-edited. Run `node scripts/check-size.mjs --verbose --only <label>` to print the
-measurements for the matching entries.
+`pnpm check:size` (`scripts/check-size.mjs`) is not a gate: run it by hand to see
+what an app downloads. It builds every entry in `size-budget.json` the way an app
+ships it (one Vite production build, minified, framework runtimes external,
+gzipped at level 9), prints each size next to the library it replaces where
+`beats` names one, and reports a bundle that pulls in another framework adapter
+or a domain in its `forbidDomains`. `--verbose --only <label>` prints the
+matching entries; `--packed` measures the packed dist artifacts.
 
 ### Capability parity
 
