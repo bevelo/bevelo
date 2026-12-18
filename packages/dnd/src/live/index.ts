@@ -18,5 +18,5 @@ export { expandAfter } from "./expand";
 export { clonePreview, inPlacePreview, overlayPreview } from "./preview";
 export type { Preview, PreviewStrategy } from "./preview";
 export { flipSettle } from "./settle";
-export type { SettleContext, SettleDrop, SettleRun, SettleStrategy } from "./settle";
+export type { FlipSettleOptions, SettleContext, SettleDrop, SettleRun, SettleStrategy } from "./settle";
 export type { AnyZoneSpec, ItemsShape, SourceShape, TreeSpec, ZoneSpec, ZoneSpecBase } from "./zones";

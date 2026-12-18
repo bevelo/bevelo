@@ -101,7 +101,7 @@ export { announcement, defaultMessages, handleAttributes, keyboardInstructions }
 // a channel decides where shifts are written.
 export type {
   AnyZoneSpec, Dnd, DndItemOptions, DndOptions, DndPlugin, DndPlugins, DndZone, DragChannel, DragChannelFactory, ItemsShape, LiveDrag,
-  OperationsOf, Preview, PreviewStrategy, SettleContext, SettleDrop, SettleRun, SettleStrategy, SourceShape, TreeSpec,
+  OperationsOf, Preview, PreviewStrategy, FlipSettleOptions, SettleContext, SettleDrop, SettleRun, SettleStrategy, SourceShape, TreeSpec,
   VirtualZonesOptions, ZoneSpec, ZoneSpecBase, ZoneSpecOf,
 } from "./live/index";
 export {

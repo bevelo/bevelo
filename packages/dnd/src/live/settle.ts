@@ -53,14 +53,33 @@ export interface SettleContext {
   readonly translate: (el: HTMLElement, by: Point | null) => void;
   /** Whether the engine painted each move's inverse as an inline transform in this write pass. */
   readonly inverse: boolean;
+  /** Whether the inverse scales; an animation that writes its own keyframes passes it to `inverseOf`. */
+  readonly scale: boolean;
 }
 
 /** The transform that paints a move's element, laid out at `to`, back over `from`; its origin is the top-left corner. */
-export function inverseOf({ from, to }: LayoutMove): string {
+export function inverseOf({ from, to }: LayoutMove, scale = true): string {
+  const by = translate({ x: from.x - to.x, y: from.y - to.y });
+  if (!scale) return by;
   const sx = to.width > 0 ? from.width / to.width : 1;
   const sy = to.height > 0 ? from.height / to.height : 1;
-  return `${translate({ x: from.x - to.x, y: from.y - to.y })} scale(${sx}, ${sy})`;
+  return `${by} scale(${sx}, ${sy})`;
 }
+
+/** Which items a FLIP settle measures at the drop, and whether its inverse scales. */
+export interface FlipSettleOptions {
+  /**
+   * `"shifted"` (default): the shifted and carried items. `"all"`: every registered item too,
+   * so items the commit moves without a shift (a grid that reflows, the groups under a cross-zone
+   * drop) glide with the rest instead of jumping under them. Items that did not move are skipped.
+   */
+  readonly measure?: "shifted" | "all";
+  /** Whether the inverse scales a size change back. Default true; false only translates, for items whose size follows their row. */
+  readonly scale?: boolean;
+}
+
+const sameRect = (a: Rect, b: Rect): boolean =>
+  Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.width - b.width) < 0.5 && Math.abs(a.height - b.height) < 0.5;
 
 const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -71,13 +90,20 @@ const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
  * engine then paints each translate and scale inverse in that same pass, so no frame shows
  * the new layout or a size jump, and restores the element's own transform when the drag ends.
  */
-export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>): SettleStrategy {
+export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>, options: FlipSettleOptions = {}): SettleStrategy {
+  const every = options.measure === "all";
+  const scale = options.scale !== false;
   return (drop) => {
     const { state, items, preview } = drop;
     const from = new Map<string, Rect>();
+    const still = new Set<string>();
     for (const [key, { el }] of items) {
       const shift = shiftOf(state, key);
       if (shift.x !== 0 || shift.y !== 0) from.set(key, el.getBoundingClientRect());
+      else if (every) {
+        from.set(key, el.getBoundingClientRect());
+        still.add(key);
+      }
     }
     if (drop.result?.operation !== "copy") {
       const painted = preview.getBoundingClientRect();
@@ -90,7 +116,10 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>): S
       read() {
         for (const [key, rect] of from) {
           const el = items.get(key)?.el;
-          if (el?.isConnected) moves.push({ el, from: rect, to: drop.rect(el) });
+          if (!el?.isConnected) continue;
+          const to = drop.rect(el);
+          if (still.has(key) && !state.source.carried.includes(key) && sameRect(rect, to)) continue;
+          moves.push({ el, from: rect, to });
         }
       },
       write() {
@@ -98,8 +127,8 @@ export function flipSettle(animate: (ctx: SettleContext) => Promise<unknown>): S
         const view = preview.ownerDocument.defaultView;
         const reducedMotion = typeof view?.matchMedia === "function" && view.matchMedia(REDUCED_MOTION).matches;
         const { transform } = drop;
-        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: abort.signal, translate: drop.translate, inverse: transform !== undefined });
-        if (transform !== undefined) for (const move of moves) transform(move.el as HTMLElement, inverseOf(move));
+        const done = animate({ moves, reducedMotion, frame: drop.frame, signal: abort.signal, translate: drop.translate, inverse: transform !== undefined, scale });
+        if (transform !== undefined) for (const move of moves) transform(move.el as HTMLElement, inverseOf(move, scale));
         return done;
       },
     };

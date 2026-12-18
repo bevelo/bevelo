@@ -387,6 +387,38 @@ describe("animateSettle", () => {
     expect(styles([a, b, c])).toEqual(["", "", ""]);
   });
 
+  it("with measure all, glides an item the commit moved without a shift, and leaves still ones alone", () => {
+    const handle = setup({ settle: animateSettle({ measure: "all" }) });
+    const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
+    const other = register(handle, "other", ["p", "q"], 300);
+    const [a, b] = ["a", "b"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement];
+    const [p, q] = ["p", "q"].map((k) => other.rows.get(k)!) as [HTMLElement, HTMLElement];
+    key(a, " ");
+    key(a, "ArrowDown");
+    key(a, " ");
+    b.after(a);
+    p.before(document.createElement("li"), document.createElement("li"));
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    expect(keyframesOf(p)).toEqual([{ transform: "translate3d(0px, -40px, 0) scale(1, 1)" }, { transform: "none" }]);
+    expect(keyframesOf(q)).toEqual([{ transform: "translate3d(0px, -40px, 0) scale(1, 1)" }, { transform: "none" }]);
+    expect(keyframesOf(rows.get("c")!)).toBeUndefined();
+  });
+
+  it("only translates with scale false", () => {
+    const handle = setup({ settle: animateSettle({ scale: false }) });
+    const { rows, zone } = register(handle, "list", ["a", "b", "c"]);
+    const [a, b] = ["a", "b"].map((k) => rows.get(k)!) as [HTMLElement, HTMLElement];
+    key(a, " ");
+    key(a, "ArrowDown");
+    key(a, " ");
+    b.after(a);
+    zone.update({ id: "list", items: ["b", "a", "c"] });
+    tick();
+    expect(keyframesOf(a)).toEqual([{ transform: "translate3d(0px, -20px, 0)" }, { transform: "none" }]);
+    expect(keyframesOf(b)).toEqual([{ transform: "translate3d(0px, 20px, 0)" }, { transform: "none" }]);
+  });
+
   it("snaps at once under reduced motion", async () => {
     Object.defineProperty(window, "matchMedia", { configurable: true, value: (query: string) => ({ matches: query.includes("reduce") }) });
     const handle = setup({ settle: animateSettle() });
