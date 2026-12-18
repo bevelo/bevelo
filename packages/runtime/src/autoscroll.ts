@@ -47,6 +47,10 @@ export function startAutoscroll(options: {
   pointer: () => Point | null;
   scrollers: () => readonly Scroller[];
   policy?: AutoscrollPolicy;
+  /** Read pass: whether `scroller` may move along `axis` in `direction`, beyond having the room. */
+  room?: (scroller: Scroller, axis: Axis, direction: -1 | 1) => boolean;
+  /** Write pass, right after a scroller moved: what moved and by how much it really moved. */
+  scrolled?: (scroller: Scroller, by: Point) => void;
 }): () => void {
   const { frame } = options;
   const policy = options.policy ?? defaultAutoscroll;
@@ -56,6 +60,8 @@ export function startAutoscroll(options: {
   const remainders = new Map<Scroller, { x: number; y: number }>();
   let lastWrite: number | null = null;
   let hold: (() => void) | null = null;
+  const may = (scroller: Scroller, axis: Axis, direction: -1 | 1): boolean =>
+    canScroll(scroller, axis, direction) && (options.room?.(scroller, axis, direction) ?? true);
 
   const stopRead = frame.job({
     kind: "read",
@@ -70,10 +76,10 @@ export function startAutoscroll(options: {
               scroller,
               frame: scroller.viewport(),
               room: {
-                up: canScroll(scroller, "y", -1),
-                down: canScroll(scroller, "y", 1),
-                left: canScroll(scroller, "x", -1),
-                right: canScroll(scroller, "x", 1),
+                up: may(scroller, "y", -1),
+                down: may(scroller, "y", 1),
+                left: may(scroller, "x", -1),
+                right: may(scroller, "x", 1),
               },
             }));
     },
@@ -111,7 +117,7 @@ export function startAutoscroll(options: {
 
   const stopWrite = frame.job({
     kind: "write",
-    beat: "write",
+    beat: "sample",
     name: "autoscroll-write",
     run(now) {
       if (velocities.length === 0) return;
@@ -125,7 +131,17 @@ export function startAutoscroll(options: {
         const x = Math.trunc(wantX);
         const y = Math.trunc(wantY);
         remainders.set(scroller, { x: wantX - x, y: wantY - y });
+        if (x === 0 && y === 0) continue;
+        const scrolled = options.scrolled;
+        if (scrolled === undefined) {
+          scroller.scrollBy({ x, y });
+          continue;
+        }
+        // Nothing has been written this frame yet, so reading the offset back costs no layout.
+        const before = scroller.offset();
         scroller.scrollBy({ x, y });
+        const after = scroller.offset();
+        if (after.x !== before.x || after.y !== before.y) scrolled(scroller, { x: after.x - before.x, y: after.y - before.y });
       }
     },
   });

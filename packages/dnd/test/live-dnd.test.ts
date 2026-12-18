@@ -336,9 +336,9 @@ describe("createDnd pointer drags", () => {
     expect(seen).not.toContain("b");
   });
 
-  it("autoscrolls near the zone edge and stops away from it", () => {
+  function scrolling(keys: readonly string[]) {
     const { dnd } = setup({ plugins: [autoscroll()] });
-    const { el, rows } = register(dnd, "list", ["a", "b", "c"]);
+    const { el, rows } = register(dnd, "list", keys);
     el.style.overflow = "auto";
     Object.defineProperty(el, "clientHeight", { value: 100 });
     Object.defineProperty(el, "clientWidth", { value: WIDTH });
@@ -347,6 +347,11 @@ describe("createDnd pointer drags", () => {
     el.scrollBy = ((options: ScrollToOptions) => {
       el.scrollTop += options.top ?? 0;
     }) as Element["scrollBy"];
+    return { el, rows };
+  }
+
+  it("autoscrolls near the zone edge and stops away from it", () => {
+    const { el, rows } = scrolling(["a", "b", "c", "d", "e", "f", "g", "h", "i", "j"]);
     drag(rows.get("a")!, 0, 85);
     tick(200);
     expect(el.scrollTop).toBeGreaterThan(0);
@@ -355,6 +360,13 @@ describe("createDnd pointer drags", () => {
     const at = el.scrollTop;
     tick(200);
     expect(el.scrollTop).toBe(at);
+  });
+
+  it("does not scroll into the room the preview makes past the end of every zone", () => {
+    const { el, rows } = scrolling(["a", "b", "c"]);
+    drag(rows.get("a")!, 0, 85);
+    tick(400);
+    expect(el.scrollTop).toBe(0);
   });
 
   it("notifies subscribers only when the state changes", () => {

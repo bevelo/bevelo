@@ -44,6 +44,8 @@ export interface LiveDrag {
   readonly zones: ReadonlySet<ZoneRecord>;
   /** Scratch space a plugin keeps for the length of one drag. */
   readonly memo: Record<string, unknown>;
+  /** Write pass: `target` scrolled by `by`; a preview that scrolls with it keeps its place on screen this frame. */
+  scrolled(target: Element | Window, by: Point): void;
 }
 
 /**
@@ -361,6 +363,7 @@ export function createDnd<const P extends DndPlugins = []>(
     const layout = registry.layout(null, hooks);
     const rect = writer.rect(item.el);
     const preview = (opts.preview ?? inPlacePreview)(item.el, overlayEl, rect);
+    const pinned = preview.el.ownerDocument.defaultView?.getComputedStyle(preview.el).position === "fixed";
     const s: Session = {
       frame,
       state: dragging,
@@ -370,6 +373,11 @@ export function createDnd<const P extends DndPlugins = []>(
       primary: key,
       stops: [],
       base: preview.base?.() ?? rect,
+      scrolled(target, by) {
+        const el = preview.el;
+        if (preview.base !== undefined || pinned || !("contains" in target ? target.contains(el) : true)) return;
+        s.base = { x: s.base.x - by.x, y: s.base.y - by.y };
+      },
       full: true,
       stage: WAITING,
       snapshot: [],
