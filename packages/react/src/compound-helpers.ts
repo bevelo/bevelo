@@ -14,7 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
-import type { CSSProperties, ReactElement, ReactNode, Ref } from "react";
+import type { CSSProperties, DOMAttributes, ReactElement, ReactNode, Ref } from "react";
 import { flushSync } from "react-dom";
 import { shallowEqualRecord } from "@bevelo/runtime/equal";
 import { listen } from "@bevelo/runtime/events";
@@ -494,6 +494,30 @@ export function pickDOMAttrs(props: Record<string, unknown> | undefined): Record
     if (!Object.hasOwn(props, key)) continue;
     const value = props[key];
     if (value !== undefined && (key.startsWith("data-") || key.startsWith("aria-"))) {
+      out[key] = value;
+    }
+  }
+  return out;
+}
+
+/** The DOM event handlers a panel element accepts from its host. */
+export type PanelEventHandlers = Pick<
+  DOMAttributes<HTMLElement>,
+  Exclude<keyof DOMAttributes<HTMLElement>, "children" | "dangerouslySetInnerHTML">
+>;
+
+/**
+ * The event handlers a panel element takes from its host: every `on*` function
+ * the host wrote. A panel composes these with the handlers it writes itself, so
+ * a host's `onKeyDown` on the panel runs alongside the panel's own.
+ */
+export function pickPanelHandlers(props: Record<string, unknown> | undefined): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  if (!props) return out;
+  for (const key in props) {
+    if (!Object.hasOwn(props, key) || !key.startsWith("on")) continue;
+    const value = props[key];
+    if (typeof value === "function") {
       out[key] = value;
     }
   }

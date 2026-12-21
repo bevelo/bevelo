@@ -72,6 +72,7 @@ import {
   joinClassNames,
   panelLabelAttrs,
   pickDOMAttrs,
+  pickPanelHandlers,
   requireScope,
   singleElementChild,
   usePanelLabel,
@@ -80,6 +81,7 @@ import {
   type OverlayController,
   type OverlayOpenOptions,
   type OverlayPressDetails,
+  type PanelEventHandlers,
   type PanelLabelling,
 } from "./compound-helpers";
 import { resolveClassName, type StateClassName } from "./state-class";
@@ -187,7 +189,12 @@ export interface DialogBackdropProps {
 }
 
 /** Props of the panel. */
-export interface DialogContentProps<TPayload = unknown> {
+/** The roles a dialog panel may take: a dialog, or an alert dialog for an urgent question. */
+export type DialogPanelRole = "dialog" | "alertdialog";
+
+export interface DialogContentProps<TPayload = unknown> extends PanelEventHandlers {
+  /** The panel's ARIA role. The panel composes the handlers it writes with the host's. */
+  readonly role?: DialogPanelRole | undefined;
   readonly children?:
     | ReactNode
     | ((state: { readonly payload: TPayload | undefined; readonly nested: boolean }) => ReactNode);
@@ -525,7 +532,13 @@ DialogBackdrop.displayName = "DialogBackdrop";
 /** The panel: mounts the core dialog with the host's content inside it. */
 export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPayload>): ReactNode {
   const root = useDialogRoot("DialogContent");
-  const { children, label, className, style, instant, inline, ...rest } = props;
+  const { children, label, className, style, instant, inline, role, ...rest } = props;
+  // The host's handlers reach the panel element. `onSubmit` is the one the panel
+  // writes itself, so the host's is called from inside it instead of replaced.
+  const hosted = pickPanelHandlers(rest);
+  const hostSubmit = hosted["onSubmit"] as ((event: FormEvent<HTMLElement>) => void) | undefined;
+  delete hosted["onSubmit"];
+  const handlers = hosted as Omit<PanelEventHandlers, "onSubmit">;
   const classState = dialogClassState(root.open);
   const coreFocus = useMemo(() => toCoreInitialFocus(root.initialFocus), [root.initialFocus]);
   const persistent = useMemo(() => toPersistentResolver(root.persistentElements), [root.persistentElements]);
@@ -555,6 +568,10 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
     event.preventDefault();
     root.close(submitter?.value || undefined, event.nativeEvent);
   };
+  const submit = (event: FormEvent<HTMLElement>): void => {
+    hostSubmit?.(event);
+    onSubmit(event);
+  };
   return (
     <DialogSurface
       open={root.open}
@@ -567,7 +584,7 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       trigger={root.trigger}
       label={name}
       onOpenChange={root.request}
-      onSubmit={onSubmit}
+      onSubmit={submit}
       className={resolveClassName(className, classState)}
       style={{ ...style, "--dialog-stack": String(root.stack) } as CSSProperties}
       backdropClassName={resolveClassName(root.backdrop?.className, classState)}
@@ -581,6 +598,8 @@ export function DialogContent<TPayload = unknown>(props: DialogContentProps<TPay
       }
       backdropElement={{ ...root.backdrop?.attrs, ...nestedAttrs }}
       {...pickDOMAttrs(rest)}
+      {...handlers}
+      {...(role === undefined ? {} : { role })}
       {...nestedAttrs}
       {...(instant === true ? { "data-instant": "" } : {})}
       {...panelLabelAttrs(ids)}

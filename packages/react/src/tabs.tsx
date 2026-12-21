@@ -143,6 +143,20 @@ export interface TabsNamedPartProps extends TabsPartProps {
   readonly value?: string | undefined;
 }
 
+/** Props of a panel: the named part, and whether it stays mounted while inactive. */
+export interface TabsPanelProps extends TabsNamedPartProps {
+  /**
+   * Keeps the panel mounted while it is inactive, hidden and inert, even when the
+   * root sets `mountAllPanels={false}`. Its content keeps its state across tabs.
+   */
+  readonly keepMounted?: boolean | undefined;
+}
+
+/** A panel as the composition root collects it. */
+interface PanelEntry extends CollectionEntry {
+  readonly keepMounted: boolean;
+}
+
 /** The primitive options for a props object. */
 function tabsOptions(
   props: TabsProps,
@@ -274,7 +288,7 @@ interface TabsScope {
   readonly items: readonly PrimitiveTabsItem[];
   /** Absent when the host passes `items`: the parts then name items, they do not make them. */
   readonly registerTab: RegisterEntry<PrimitiveTabsItem> | undefined;
-  readonly registerPanel: RegisterEntry<CollectionEntry>;
+  readonly registerPanel: RegisterEntry<PanelEntry>;
   readonly mountAllPanels: boolean;
   /** A TabsIndicator's `followHover`, which the primitive reads as an option. */
   readonly setFollowHover: (follow: boolean) => void;
@@ -295,9 +309,9 @@ const TabsScopeContext = /* @__PURE__ */ createContext<TabsScope | null>(null);
  * any element's children (a nested Tabs aside); a TabsTab rendered by a host
  * component is out of its sight and registers itself once mounted.
  */
-function itemsFromParts(node: ReactNode): { items: PrimitiveTabsItem[]; panels: CollectionEntry[] } {
+function itemsFromParts(node: ReactNode): { items: PrimitiveTabsItem[]; panels: PanelEntry[] } {
   const items: PrimitiveTabsItem[] = [];
-  const panels: CollectionEntry[] = [];
+  const panels: PanelEntry[] = [];
   const visit = (child: ReactNode): void => {
     if (Array.isArray(child)) {
       for (const entry of child) {
@@ -316,8 +330,10 @@ function itemsFromParts(node: ReactNode): { items: PrimitiveTabsItem[]; panels: 
       return;
     }
     if (child.type === TabsPanel) {
-      const value = (child.props as { value?: unknown }).value;
-      if (typeof value === "string") panels.push({ value });
+      const props = child.props as { value?: unknown; keepMounted?: unknown };
+      if (typeof props.value === "string") {
+        panels.push({ value: props.value, keepMounted: props.keepMounted === true });
+      }
     }
     if (child.type === Tabs) {
       return;
@@ -326,6 +342,17 @@ function itemsFromParts(node: ReactNode): { items: PrimitiveTabsItem[]; panels: 
   };
   visit(node);
   return { items, panels };
+}
+
+/** The items with `keepMounted` set on the ones whose panel asks for it. */
+function markKeptItems(
+  items: readonly PrimitiveTabsItem[],
+  kept: readonly string[],
+): readonly PrimitiveTabsItem[] {
+  if (kept.length === 0) return items;
+  return items.map((item) =>
+    kept.includes(item.value) ? { ...item, keepMounted: true } : item,
+  );
 }
 
 function tabEntry(value: string, disabled: unknown): PrimitiveTabsItem {
@@ -344,7 +371,15 @@ function TabsComposition(props: ComposedTabsProps): ReactElement {
   const tabs = useCollection(walked.items);
   const panels = useCollection(walked.panels);
   const hostItems = given !== undefined && given.length > 0 ? given : undefined;
-  const items = hostItems ?? tabs.items;
+  // The panels that keep themselves mounted reach the primitive as item flags.
+  const keptKey = panels.items
+    .filter((panel) => panel.keepMounted)
+    .map((panel) => panel.value)
+    .join("\u0000");
+  const items = useMemo(
+    () => markKeptItems(hostItems ?? tabs.items, keptKey === "" ? [] : keptKey.split("\u0000")),
+    [hostItems, tabs.items, keptKey],
+  );
   // A panel that names no tab is a wiring mistake; it is checked once every
   // part of this commit has registered, so a tab inside a host component counts.
   const [wiringError, setWiringError] = useState<string | undefined>(undefined);
@@ -508,12 +543,13 @@ function TabPart(props: {
  * `mountAllPanels={false}` only has the selected panel to give a part, so a
  * composed panel for another tab is refused with a message that says so.
  */
-export function TabsPanel({ value, children, ...props }: TabsNamedPartProps): ReactNode {
+export function TabsPanel({ value, children, keepMounted, ...props }: TabsPanelProps): ReactNode {
   const { handle, items, registerPanel } = useTabsScope("TabsPanel");
-  useCollectionItem(value === undefined ? undefined : registerPanel, { value: value ?? "" });
+  const keep = keepMounted === true;
+  useCollectionItem(value === undefined ? undefined : registerPanel, { value: value ?? "", keepMounted: keep });
   // Its tab may still be registering; the root reports a panel no tab names.
   if (value !== undefined && !items.some((item) => item.value === value)) return null;
-  return createElement(PanelPart, { handle, items, value, children, props });
+  return createElement(PanelPart, { handle, items, value, children, props, keepMounted: keep });
 }
 
 interface PanelPartProps {
@@ -522,6 +558,7 @@ interface PanelPartProps {
   readonly value: string | undefined;
   readonly children: TabsNamedPartProps["children"];
   readonly props: TabsPartProps;
+  readonly keepMounted: boolean;
 }
 
 function PanelPart({
@@ -530,13 +567,19 @@ function PanelPart({
   value,
   children,
   props,
+  keepMounted,
 }: PanelPartProps): ReactNode {
   const index = itemIndex("TabsPanel", items, value);
   // Absent while its tab is not selected and `mountAllPanels` is false, or
   // while the primitive has not taken a just-registered tab yet. The part's own
   // hooks live in `MountedPanel`, so a panel that comes and goes keeps one hook
   // order.
-  if (handle.part("panel", { index }) === undefined) return null;
+  const current = handle.part("panel", { index });
+  if (current === undefined) return null;
+  // A kept panel that is inactive is hidden and also inert, so nothing inside it
+  // takes focus or input while it is not shown.
+  const inactiveKept = keepMounted && current.attrs["hidden"] === true;
+  const panelProps: TabsPartProps = inactiveKept ? { ...props, inert: true } : props;
   // The item's description content is the fallback when the part is empty; the
   // host's own children win.
   const item = items[index];
@@ -546,7 +589,7 @@ function PanelPart({
         ? undefined
         : descriptionNodes(item.content)
       : children;
-  return createElement(MountedPanel, { handle, index, props, content });
+  return createElement(MountedPanel, { handle, index, props: panelProps, content });
 }
 
 function MountedPanel({

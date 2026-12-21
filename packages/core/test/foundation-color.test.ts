@@ -99,6 +99,12 @@ describe("parseColor", () => {
     expect(parseColor("rgb(300, -10, 0)")).toBe("#ff0000");
   });
 
+  it("accepts hsb() and hsba(), which are read as the same colour", () => {
+    expect(parseColor("hsb(120, 100%, 100%)")).toBe("#00ff00");
+    expect(parseColor("hsba(0, 100%, 100%, 0.25)")).toBe("#ff000040");
+    expect(parseColor("hsb(120, 100%)")).toBeUndefined();
+  });
+
   it("accepts hsl() and hsla()", () => {
     expect(parseColor("hsl(120, 100%, 50%)")).toBe("#00ff00");
     expect(parseColor("hsla(0, 100%, 50%, 0.25)")).toBe("#ff000040");
@@ -117,6 +123,12 @@ describe("parseColor", () => {
 });
 
 describe("formatColor", () => {
+  it("writes hsb as hue, saturation and brightness, with alpha only when translucent", () => {
+    expect(formatColor("#ff0000", "hsb")).toBe("hsb(0, 100%, 100%)");
+    expect(formatColor("#808080", "hsb")).toBe("hsb(0, 0%, 50%)");
+    expect(formatColor("#00ff0080", "hsb")).toBe("hsba(120, 100%, 100%, 0.5)");
+  });
+
   it("writes hex, rgb and hsl, and alpha only when translucent", () => {
     expect(formatColor("#ff0000", "hex")).toBe("#ff0000");
     expect(formatColor("#ff0000", "rgb")).toBe("rgb(255, 0, 0)");
@@ -140,7 +152,7 @@ describe("formatColor", () => {
   });
 
   it("publishes the formats it can write", () => {
-    expect(COLOR_FORMATS).toEqual(["hex", "rgb", "hsl", "oklch"]);
+    expect(COLOR_FORMATS).toEqual(["hex", "rgb", "hsl", "hsb", "oklch"]);
   });
 });
 

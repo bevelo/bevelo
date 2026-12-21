@@ -96,7 +96,7 @@ Name the picker with `aria-label`, or put it in a [Field](./field) whose label n
 
 ## Channels
 
-Set `format` to write the value another way, like `format="hex"`. Set `space` to edit the area and the sliders in another color space: `hsv` (the default), `hsl` or `oklch`. Each space has three channels, and every space has an alpha:
+Set `format` to write the value another way, like `format="hex"`: `hex`, `rgb`, `hsl`, `hsb` (hue, saturation and brightness, the name design tools give HSV) or `oklch`. `hsb()` is not CSS: the picker reads it back in its field, but a stylesheet cannot use it. Set `space` to edit the area and the sliders in another color space: `hsv` (the default), `hsl` or `oklch`. Each space has three channels, and every space has an alpha:
 
 | Space   | Channels                                  |
 | ------- | ----------------------------------------- |
