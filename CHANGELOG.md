@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.12
 
-`@bevelo/core` and `@bevelo/react`.
+`@bevelo/core` 0.1.11 and `@bevelo/react` 0.1.12.
 
 - **Panel props on popovers and dialogs.** `PopoverContent` and `DialogContent` pass the event handlers written on them (`onKeyDown`, `onPointerDown`, and the rest) to the panel, and accept a `role`: `dialog`, `alertdialog`, `menu` or `listbox` on a popover, `dialog` or `alertdialog` on a dialog. A popover panel composes its pointer handlers with the host's; a dialog panel calls the host's `onSubmit` before its own.
 - **Tooltip content mounted later.** A trigger no longer throws when its `TooltipContent` is not mounted, for example `{open && <TooltipContent />}`. With no content, a press, hover or focus shows nothing.
