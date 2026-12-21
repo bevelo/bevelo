@@ -234,6 +234,13 @@ describe("React ColorPicker (whole)", () => {
     expect(trigger().getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("writes an hsb value and reads it back in the field", () => {
+    const view = render(<ColorPicker value="#ff0000" format="hsb" />);
+    expect(part('[data-slot="color-picker-value"]').textContent).toBe("hsb(0, 100%, 100%)");
+    view.rerender(<ColorPicker value="#00ff00" format="hsb" />);
+    expect(part('[data-slot="color-picker-value"]').textContent).toBe("hsb(120, 100%, 100%)");
+  });
+
   it("follows a controlled value and writes the requested format", () => {
     const view = render(<ColorPicker value="#ff0000" format="rgb" />);
     expect(part('[data-slot="color-picker-value"]').textContent).toBe("rgb(255, 0, 0)");

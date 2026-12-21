@@ -291,6 +291,7 @@ export type {
   DialogClassState,
   DialogCloseProps,
   DialogContentProps,
+  DialogPanelRole,
   DialogController,
   DialogDescriptionProps,
   DialogInitialFocusTarget,
@@ -551,6 +552,7 @@ export type {
   PopoverChangeDetails,
   PopoverCloseProps,
   PopoverContentProps,
+  PopoverPanelRole,
   PopoverController,
   PopoverDescriptionProps,
   PopoverProps,
@@ -709,7 +711,7 @@ export {
   TabsTab,
   TabsTabIcon,
 } from "./tabs";
-export type { ComposedTabsProps, TabsApi, TabsIndicatorProps, TabsNamedPartProps, TabsPartProps, TabsProps } from "./tabs";
+export type { ComposedTabsProps, TabsApi, TabsIndicatorProps, TabsNamedPartProps, TabsPanelProps, TabsPartProps, TabsProps } from "./tabs";
 export { Textarea } from "./textarea";
 export type { TextareaProps } from "./textarea";
 export { TimeInput } from "./time-input";

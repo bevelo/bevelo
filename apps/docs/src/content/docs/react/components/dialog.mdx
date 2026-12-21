@@ -218,6 +218,8 @@ Dialogs render where you put them and use the browser's top layer.
 
 `inline` on `DialogContent` keeps the panel and its backdrop where they are written, out of the top layer. Use it when a parent's stacking or overflow must contain the dialog.
 
+`DialogContent` takes the event handlers you write on it and a `role` of `dialog` or `alertdialog`, so an urgent question needs no wrapper element. The panel calls your `onSubmit` before it handles a `method="dialog"` form.
+
 On Android, the back gesture closes the topmost dialog through the browser's CloseWatcher, where the browser has one. A dialog that is not dismissible reports the attempt, as Escape does.
 
 <ComponentExample

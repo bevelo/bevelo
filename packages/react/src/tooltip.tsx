@@ -85,6 +85,7 @@ import { resolveClassName } from "./state-class";
 import type { StateClassName } from "./state-class";
 import { reactAttributes } from "./describe";
 import { renderElement } from "./primitive";
+import { isAttached } from "./controller";
 import type { PartElementProps, PrimitiveState, RenderProp } from "./primitive";
 import {
   asHTMLElement,
@@ -283,6 +284,24 @@ interface TooltipGestures {
   press(event: MouseEvent, trigger: HTMLElement): void;
   escape(event: KeyboardEvent): void;
   dispose(): void;
+}
+
+/**
+ * The surface a trigger's gestures act on, read live from the controller. The
+ * tooltip's content may not be mounted (a host that renders `TooltipContent` only
+ * when it wants it), and then nothing is attached: a press, hover or focus has no
+ * surface to move, so it does nothing and the tooltip reads as closed. An
+ * imperative call through the host's own controller still throws, as documented.
+ */
+function gestureSurface(controller: ReturnType<typeof createTooltipSurfaceController>): PrimitiveTooltipApi {
+  return new Proxy({} as PrimitiveTooltipApi, {
+    get(_target, key) {
+      if (!isAttached(controller)) {
+        return key === "isOpen" ? () => false : () => undefined;
+      }
+      return (controller as unknown as Record<PropertyKey, unknown>)[key];
+    },
+  });
 }
 
 function createTooltipGestures(host: () => GestureHost): TooltipGestures {
@@ -1006,7 +1025,7 @@ export function Tooltip<TPayload = unknown>(props: TooltipProps<TPayload>): Reac
 
   const hostRef = useRef<GestureHost>(null as unknown as GestureHost);
   hostRef.current = {
-    surface: surfaceController,
+    surface: gestureSurface(surfaceController),
     closeOnPress,
     toggleable,
     activate: (trigger, event) => {

@@ -183,6 +183,8 @@ Give it `followHover` and it follows the tab under the pointer instead, then goe
 
 Panels normally unmount when another tab is selected. Add `mountAllPanels` to the tabs to keep every panel in the page, with the inactive ones hidden. This preserves local state such as a draft.
 
+To keep one panel mounted while the others unmount, leave `mountAllPanels` off and pass `keepMounted` to that `TabsPanel`. Its tab keeps `aria-controls` pointing at it, and the panel is hidden and inert while it is inactive.
+
 <ComponentExample
   name="tabs/keep-mounted"
   caption="Write a message, switch to Formatting, then return to Reply. Your draft is still there."

@@ -228,6 +228,8 @@ A button can be a tooltip's trigger and another component's trigger at once. Ren
 
 `className` on TooltipTrigger and TooltipContent can be a function of the part's state, `{ open, state }`.
 
+A tooltip may render `TooltipContent` only when it has something to say, for example `{open && <TooltipContent>...</TooltipContent>}`. With no content mounted, pressing, hovering or focusing the trigger shows nothing and does not throw.
+
 ## Styling
 
 Use `data-side` and `data-align` to style the content and arrow for where they landed, and `data-instant` to skip the animation of a tooltip that opened at once. The trigger gets no state attributes of its own, since it's often another component's trigger too, like a menu's. Put `transform-origin: var(--transform-origin)` on the content so it scales from the trigger.

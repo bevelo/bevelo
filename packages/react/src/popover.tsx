@@ -86,6 +86,8 @@ import {
   isIconOnlyChild,
   joinClassNames,
   pickDOMAttrs,
+  pickPanelHandlers,
+  type PanelEventHandlers,
   panelLabelAttrs,
   pickPlacement,
   requireScope,
@@ -184,8 +186,18 @@ export interface PopoverTriggerProps<TPayload = unknown>
   readonly payload?: TPayload | undefined;
 }
 
+/**
+ * The roles a popover panel may take: a dialog, or a menu or listbox the host builds inside it.
+ * A panel with no role is a dialog.
+ */
+export type PopoverPanelRole = "dialog" | "alertdialog" | "menu" | "listbox";
+
 /** Props of the panel. Placement props set here win over the root's. */
-export interface PopoverContentProps<TPayload = unknown> extends PopupPlacementProps {
+export interface PopoverContentProps<TPayload = unknown>
+  extends PopupPlacementProps,
+    PanelEventHandlers {
+  /** The panel's ARIA role. The panel composes the handlers it writes with the host's. */
+  readonly role?: PopoverPanelRole | undefined;
   readonly children?: ReactNode | ((state: { payload: TPayload | undefined }) => ReactNode);
   /** Accessible name of the panel. */
   readonly label?: string | undefined;
@@ -538,8 +550,12 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
     inline,
     keepMounted,
     onOpenChangeComplete,
+    role,
     ...rest
   } = props;
+  // The host's handlers reach the panel element; the two the panel writes itself
+  // are composed with it below, not overridden.
+  const handlers = pickPanelHandlers(rest) as PanelEventHandlers;
   const surface = useRef<HTMLElement | null>(null);
   const latest = useRef(root);
   latest.current = root;
@@ -623,11 +639,19 @@ export function PopoverContent<TPayload = unknown>(props: PopoverContentProps<TP
       className={className}
       style={style}
       // React's own events, so a popup rendered inside the panel counts as part of it.
-      onPointerEnter={(event) => root.intent.enterPanel(event.nativeEvent)}
-      onPointerLeave={(event) => root.intent.leavePanel(event.nativeEvent)}
+      onPointerEnter={(event) => {
+        handlers.onPointerEnter?.(event);
+        root.intent.enterPanel(event.nativeEvent);
+      }}
+      onPointerLeave={(event) => {
+        handlers.onPointerLeave?.(event);
+        root.intent.leavePanel(event.nativeEvent);
+      }}
       {...panelLabelAttrs(label !== undefined && label !== "" ? { ...ids, title: null } : ids)}
       {...naming}
       {...pickDOMAttrs(rest)}
+      {...handlers}
+      {...(role === undefined ? {} : { role })}
       label={label ?? ""}
       onOpenChange={(next, details) =>
         latest.current.request(

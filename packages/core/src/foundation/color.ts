@@ -22,7 +22,7 @@ import { clamp } from "../internal-math";
  * already the kit's working space (`convertColor`, `mixPerceptual`), so the format
  * is a writer, not new maths.
  */
-export const COLOR_FORMATS = ["hex", "rgb", "hsl", "oklch"] as const;
+export const COLOR_FORMATS = ["hex", "rgb", "hsl", "hsb", "oklch"] as const;
 
 export type ColorFormat = (typeof COLOR_FORMATS)[number];
 
@@ -45,6 +45,9 @@ export interface Rgba {
 const HEX_COLOR = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const RGB_FUNCTION = /^rgba?\(([^)]*)\)$/i;
 const HSL_FUNCTION = /^hsla?\(([^)]*)\)$/i;
+
+// HSB is HSV under the name design tools give it: hue, saturation and brightness.
+const HSB_FUNCTION = /^hsba?\(([^)]*)\)$/i;
 
 function byte(value: number): number {
   return Math.round(clamp(value, 0, 255));
@@ -478,6 +481,25 @@ function readHslFunction(body: string): Color | undefined {
 }
 
 /**
+ * HSB, read as the hsb() text the picker writes: hue in degrees, saturation and
+ * brightness in percent. It is converted to sRGB at once, the space the channels
+ * name, so a hex or rgb read of the same colour agrees.
+ */
+function readHsbFunction(body: string): Color | undefined {
+  const pieces = parts(body);
+  if (pieces.length !== 3 && pieces.length !== 4) {
+    return undefined;
+  }
+  const h = huePart(pieces[0] ?? "");
+  const s = channelPart(pieces[1] ?? "", 100);
+  const b = channelPart(pieces[2] ?? "", 100);
+  if (h === undefined || s === undefined || b === undefined) {
+    return undefined;
+  }
+  return rgbaToColor(hsvToRgb({ h, s: s / 100, v: b / 100, a: alphaPart(pieces[3]) }));
+}
+
+/**
  * Oklch, read in CSS's syntax: `oklch(0.7 0.15 30 / 50%)`.
  *
  * A percentage is a share of the channel's CSS range, which for chroma is 0.4 —
@@ -545,6 +567,10 @@ export function readColor(input: string): Color | undefined {
   const hslMatch = HSL_FUNCTION.exec(text);
   if (hslMatch) {
     return readHslFunction(hslMatch[1] ?? "");
+  }
+  const hsbMatch = HSB_FUNCTION.exec(text);
+  if (hsbMatch) {
+    return readHsbFunction(hsbMatch[1] ?? "");
   }
   const oklchMatch = OKLCH_FUNCTION.exec(text);
   if (oklchMatch) {
@@ -646,6 +672,15 @@ export function formatColor(hex: string, format: ColorFormat): string {
   }
   if (format === "oklch") {
     return formatColorValue(convertColor(rgbaToColor(rgba), "oklch"));
+  }
+  if (format === "hsb") {
+    const hsv = rgbToHsv(rgba);
+    const h = Math.round(hsv.h) % 360;
+    const s = Math.round(hsv.s * 100);
+    const b = Math.round(hsv.v * 100);
+    return rgba.a >= 1
+      ? `hsb(${h}, ${s}%, ${b}%)`
+      : `hsba(${h}, ${s}%, ${b}%, ${alphaText(rgba.a)})`;
   }
   const hsl = rgbaToHsl(rgba);
   const h = Math.round(hsl.h);

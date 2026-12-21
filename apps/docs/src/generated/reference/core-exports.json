@@ -30013,7 +30013,7 @@
         },
         {
           "name": "format?",
-          "type": "\"hsl\" | \"oklch\" | \"hex\" | \"rgb\"",
+          "type": "\"hsl\" | \"oklch\" | \"hex\" | \"rgb\" | \"hsb\"",
           "text": "How the trigger and the field write the colour out. Defaults to hex in sRGB, oklch otherwise."
         },
         {
@@ -41452,6 +41452,11 @@
           "name": "content?",
           "type": "readonly Child[]",
           "text": "The panel's content. The kernel only sees that it exists; the adapter renders it."
+        },
+        {
+          "name": "keepMounted?",
+          "type": "boolean",
+          "text": "Keeps this item's panel mounted while it is inactive, hidden and inert, even when `mountAllPanels` is off. Its tab keeps `aria-controls` pointing at it."
         }
       ]
     },

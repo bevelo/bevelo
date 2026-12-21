@@ -78,6 +78,11 @@ export interface PrimitiveTabsItem {
   readonly icon?: readonly Child[];
   /** The panel's content. The kernel only sees that it exists; the adapter renders it. */
   readonly content?: readonly Child[];
+  /**
+   * Keeps this item's panel mounted while it is inactive, hidden and inert, even when
+   * `mountAllPanels` is off. Its tab keeps `aria-controls` pointing at it.
+   */
+  readonly keepMounted?: boolean;
 }
 
 /** Axis of the tablist, which decides which arrow keys move. */
@@ -592,7 +597,7 @@ export const tabsPrimitive = /* @__PURE__ */ definePrimitive<
         // Written only when the panel is in the DOM: a reference that does not
         // resolve is a broken relationship, not a promise of one.
         "aria-controls":
-          mountAllPanels || selected || current.exiting.includes(item.value)
+          mountAllPanels || item.keepMounted === true || selected || current.exiting.includes(item.value)
             ? prefix + "-panel-" + item.value
             : undefined,
         // aria-selected is written for every tab: an explicit false is what the
@@ -795,6 +800,7 @@ export const tabsPrimitive = /* @__PURE__ */ definePrimitive<
             current.direction,
             orientation,
             mountAllPanels,
+            item?.keepMounted,
             prefixOf(current, options),
             item === undefined ? false : current.exiting.includes(item.value),
             options.focusableWhenDisabled,
@@ -868,6 +874,7 @@ export const tabsPrimitive = /* @__PURE__ */ definePrimitive<
           }
           return (
             mountAllPanels ||
+            item.keepMounted === true ||
             item.value === selectedOf(current) ||
             current.exiting.includes(item.value)
           );
@@ -882,6 +889,7 @@ export const tabsPrimitive = /* @__PURE__ */ definePrimitive<
             current.direction,
             orientation,
             mountAllPanels,
+            item?.keepMounted,
             prefixOf(current, options),
             item === undefined ? false : current.exiting.includes(item.value),
           ];

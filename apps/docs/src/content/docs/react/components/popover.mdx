@@ -173,7 +173,7 @@ Connect the triggers and popover to one `createPopoverController<Member>()`. Eac
 
 ## Focus and inline
 
-`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"`, `"none"`, a selector scoped to the panel, an element, or a function returning one. A specific target that is missing or cannot take focus falls back to the first tabbable element. `finalFocus` controls where focus goes when the popover closes while focus is inside: `"trigger"` (the default), `"none"`, a document-wide selector, an element, or a function returning one. `inline` renders the panel where it is written, with no portal and no positioning.
+`initialFocus` on PopoverContent takes `"first"` (the default), `"panel"`, `"none"`, a selector scoped to the panel, an element, or a function returning one. A specific target that is missing or cannot take focus falls back to the first tabbable element. `finalFocus` controls where focus goes when the popover closes while focus is inside: `"trigger"` (the default), `"none"`, a document-wide selector, an element, or a function returning one. `inline` renders the panel where it is written, with no portal and no positioning. The panel takes the event handlers you write on it (`onKeyDown`, `onPointerDown`, and the rest) and a `role` of `dialog`, `alertdialog`, `menu` or `listbox`; the panel composes its own pointer handlers with yours, so a menu or listbox needs no wrapper element.
 
 ## Animation
 

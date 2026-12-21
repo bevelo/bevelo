@@ -259,6 +259,18 @@ describe("tabs primitive: parts, ids and panels", () => {
     expect(tab(instance, "two")?.attrs["aria-controls"]).toBe(instance.api.panelId("two"));
   });
 
+  it("keeps an item's panel mounted, hidden, while mountAllPanels is off", () => {
+    const instance = mount({
+      mountAllPanels: false,
+      items: items.map((item) => (item.value === "two" ? { ...item, keepMounted: true } : item)),
+    });
+    expect(panel(instance, "one")).toBeDefined();
+    expect(panel(instance, "two")?.attrs["hidden"]).toBe(true);
+    expect(panel(instance, "three")).toBeUndefined();
+    expect(tab(instance, "two")?.attrs["aria-controls"]).toBe(instance.api.panelId("two"));
+    expect(tab(instance, "three")?.attrs["aria-controls"]).toBeUndefined();
+  });
+
   it("publishes the indicator only when the host opts in", () => {
     expect(mount().part("indicator")).toBeUndefined();
     const withIndicator = mount({ indicator: true, defaultValue: "two" });

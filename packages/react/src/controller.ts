@@ -14,6 +14,7 @@
 import { useLayoutEffect } from "react";
 
 const ATTACH = Symbol("controller.attach");
+const ATTACHED = Symbol("controller.attached");
 
 export type Controller<Api extends object> = Api & {
   readonly [ATTACH]: (api: Api | null) => void;
@@ -24,6 +25,9 @@ export function createController<Api extends object>(): Controller<Api> {
   let current: Api | null = null;
   return new Proxy({} as Controller<Api>, {
     get(_target, key) {
+      if (key === ATTACHED) {
+        return current !== null;
+      }
       if (key === ATTACH) {
         return (api: Api | null) => {
           current = api;
@@ -59,6 +63,11 @@ export function createController<Api extends object>(): Controller<Api> {
       };
     },
   });
+}
+
+/** Whether a component currently has its api attached to the controller. */
+export function isAttached<Api extends object>(controller: Controller<Api>): boolean {
+  return (controller as unknown as Record<symbol, unknown>)[ATTACHED] === true;
 }
 
 /**

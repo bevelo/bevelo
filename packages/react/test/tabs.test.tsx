@@ -423,3 +423,49 @@ it("keeps one hook order when a composed panel mounts on selection", () => {
   expect(report.mock.calls).toEqual([]);
   report.mockRestore();
 });
+
+it("keeps a composed panel mounted, hidden and inert while it is inactive when it says keepMounted", () => {
+  const tabs = (value: string): ReactElement => (
+    <Tabs value={value} mountAllPanels={false}>
+      <div>
+        <TabsList>
+          <TabsTab value="one">One</TabsTab>
+          <TabsTab value="two">Two</TabsTab>
+          <TabsTab value="three">Three</TabsTab>
+        </TabsList>
+        <TabsPanel value="one">First</TabsPanel>
+        <TabsPanel value="two" keepMounted>
+          Second
+        </TabsPanel>
+        <TabsPanel value="three">Third</TabsPanel>
+      </div>
+    </Tabs>
+  );
+  const host = render(tabs("one"));
+  const kept = panel(host, "two");
+  expect(kept?.textContent).toBe("Second");
+  expect(kept?.hidden).toBe(true);
+  expect(kept?.hasAttribute("inert")).toBe(true);
+  expect(tab(host, "two")?.getAttribute("aria-controls")).toBe(kept?.id);
+  expect(panel(host, "three")).toBeUndefined();
+  act(() => root?.render(tabs("two")));
+  expect(panel(host, "two")?.hidden).toBe(false);
+  expect(panel(host, "two")?.hasAttribute("inert")).toBe(false);
+});
+
+it("omits a panel without keepMounted when mountAllPanels is off", () => {
+  const tabs = (value: string): ReactElement => (
+    <Tabs value={value} mountAllPanels={false}>
+      <div>
+        <TabsList>
+          <TabsTab value="one">One</TabsTab>
+          <TabsTab value="two">Two</TabsTab>
+        </TabsList>
+        <TabsPanel value="one">First</TabsPanel>
+        <TabsPanel value="two">Second</TabsPanel>
+      </div>
+    </Tabs>
+  );
+  const host = render(tabs("one"));
+  expect(panel(host, "two")).toBeUndefined();
+});
