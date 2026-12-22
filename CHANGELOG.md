@@ -1,8 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.1.13
 
-`@bevelo/react`.
+`@bevelo/react` 0.1.13.
 
 - **Row order in an inline `Command`.** The highlight, the arrow keys and Enter follow the rows as they are drawn. Rows that mount above others later, such as async results over a "Create" row, or that move without remounting, no longer come last.
 
