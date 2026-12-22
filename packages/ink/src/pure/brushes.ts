@@ -149,7 +149,7 @@ const FOUNTAIN_DIRECTION = [
 ] as const;
 
 const WATERCOLOUR_ALTITUDE = [[0, 0], [0.1, 0.16], [0.56, 1], [1, 1]] as const;
-const WATERCOLOUR_RADIUS_VELOCITY = [[0, 1], [0.18, 1], [0.55, 0.25], [1, 0]] as const;
+const WATERCOLOUR_RADIUS_VELOCITY = [[0, 0], [0.125, 0], [0.375, 1], [0.5, 1]] as const;
 const WATERCOLOUR_OPACITY_VELOCITY = [[0, 1], [0.25, 1], [0, 0], [1, 0]] as const;
 const REED_RADIUS_VELOCITY = [
   [0.1236413043478261, 1], [0.1711956521739131, 0.751358695652174], [0.3790760869565217, 0], [0.7649456521739131, 0],
@@ -254,7 +254,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.94,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.04,
     paint: {
       kind: "stamped", texture: "wax", spacing: 0.042,
       radiusSpacing: { base: 0.084 },
@@ -315,23 +315,23 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   watercolor: {
     id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 2,
     paint: {
-      kind: "stamped", texture: "wash", spacing: 0.055, radiusSpacing: { base: 0.11 },
-      alpha: 1, scatter: 0, stretch: 1, variants: 4, particleBlend: "add", spin: "random",
+      kind: "stamped", texture: "wash", spacing: 0.13, radiusSpacing: { base: 0.26 },
+      alpha: 0.84, scatter: 0, stretch: 1, variants: 4, particleBlend: "sourceOver", spin: "random",
       secondary: {
-        texture: "washCore", spacing: 0.10, radiusSpacing: { base: 0.20 },
-        alpha: 1, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
+        texture: "washCore", spacing: 0.115, radiusSpacing: { base: 0.23 },
+        alpha: 0.95, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
       },
     },
     dynamics: {
       radius: [
         bezier("force", [0.4025245308876038, 1], SMOOTH_POINTS),
         bezier("altitude", [0.5, 1.333], WATERCOLOUR_ALTITUDE),
-        bezier("velocity", [0.68, 1], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"] }),
+        bezier("velocity", [0.5007012486457825, 1], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"] }),
       ],
       radius2: [
         bezier("force", [0.3183730840682983, 0.8709677457809448], SMOOTH_POINTS),
         bezier("altitude", [0.32, 1.333], WATERCOLOUR_ALTITUDE),
-        bezier("velocity", [0.58, 0.92], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"] }),
+        bezier("velocity", [0.4137447476387024, 1.00280499458313], WATERCOLOUR_RADIUS_VELOCITY, { inputScale: VELOCITY_SCALE, inputKinds: ["touch"] }),
       ],
       opacity: [
         bezier("force", [0, 0.2377279102802277], SMOOTH_POINTS, { combine: "add" }),

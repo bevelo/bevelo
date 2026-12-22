@@ -39,6 +39,7 @@ export function fakeContext(log: Recorded[], canvas: { width: number; height: nu
     restore: () => { transform = stack.pop() ?? transform; },
     fill: record("fill"),
     fillRect: record("fillRect"),
+    clearRect: record("clearRect"),
     stroke: record("stroke"),
     beginPath: () => {},
     moveTo: () => {},

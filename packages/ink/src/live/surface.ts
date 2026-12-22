@@ -19,8 +19,8 @@ export const defaultCanvasFactory: InkCanvasFactory = (width, height) => {
 };
 
 /** The 2D context of `canvas`, or throws: every caller has just made the canvas itself. */
-export function context2d(canvas: InkCanvas): InkContext {
-  const ctx = canvas.getContext("2d") as InkContext | null;
+export function context2d(canvas: InkCanvas, settings?: CanvasRenderingContext2DSettings): InkContext {
+  const ctx = canvas.getContext("2d", settings) as InkContext | null;
   if (ctx === null) throw new Error("@bevelo/ink: the canvas has no 2D context");
   return ctx;
 }

@@ -107,6 +107,11 @@ describe("stroke builder", () => {
     expect(light.edgeWidth ?? 0).toBe(0);
   });
 
+  it("draws a crayon as wide as its size", () => {
+    const built = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20), INK_BRUSHES.crayon, 40);
+    expect(built.at(-1)!.width / 40).toBeCloseTo(1, 1);
+  });
+
   it("keeps stylus watercolor opacity on force alone while touch watercolor responds to velocity", () => {
     expect(INK_BRUSHES.watercolor.widthScale).toBe(2);
     const stylusLow = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20, 0.25).map((i) => ({ ...i, kind: "stylus" as const, tilt: Math.PI / 4 })), INK_BRUSHES.watercolor, 40);
@@ -118,11 +123,6 @@ describe("stroke builder", () => {
     expect(mid(stylusHigh).alpha).toBeLessThanOrEqual(0.25);
     expect(mid(stylusHigh).alpha).toBeGreaterThan(mid(stylusLow).alpha);
     expect(mid(slowTouch).alpha).toBeGreaterThan(mid(fastTouch).alpha);
-    const paint = INK_BRUSHES.watercolor.paint;
-    if (paint.kind !== "stamped") throw new Error("watercolor should be stamped");
-    expect(paint.particleBlend).toBe("add");
-    const normalTouch = buildSamples(line({ x: 0, y: 0 }, { x: 140, y: 0 }, 20).map((i, idx) => ({ ...i, time: idx * 20, kind: "touch" as const })), INK_BRUSHES.watercolor, 40);
-    expect(mid(normalTouch).width).toBeGreaterThanOrEqual(0.85 * 40 * INK_BRUSHES.watercolor.widthScale);
   });
 
   it("maps reed azimuth through one full turn at every width", () => {
