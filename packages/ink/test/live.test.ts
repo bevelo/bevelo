@@ -10,7 +10,7 @@ import { createCoverageState } from "../src/live/raster/coverage";
 import { maskParameters, normalisedWeight, planCover } from "../src/live/raster/plans";
 import { createInkRasterTarget } from "../src/live/raster/target";
 import { finishLayer, paintCoverage, prepareCoverage, walkerFor, type InkLayer } from "../src/live/paint";
-import { dabAtlas, maskTexture, paperTexture } from "../src/live/textures";
+import { dabAtlas, maskTexture, paperTexture, texturePixels } from "../src/live/textures";
 import type { InkCanvas } from "../src/live/surface";
 import { fakeContext, fakeFactory, installPath2D, type Recorded } from "./support/fake-canvas";
 
@@ -442,6 +442,33 @@ describe("paint finishing", () => {
     expect(log.filter((c) => c.op === "putImageData").length).toBeGreaterThan(8);
   });
 
+  it("keeps mask pixels when the texture canvas reads back blank", () => {
+    const { factory } = fakeFactory();
+    const mask = maskTexture(factory, "crayonMask");
+    const readback = (mask.getContext("2d") as InkContext).getImageData(0, 0, 256, 256).data;
+    const kept = texturePixels(mask)!.data;
+    expect(readback.some((value) => value > 0)).toBe(false);
+    expect(kept.filter((value, index) => index % 4 === 3 && value > 0).length).toBeGreaterThan(256 * 256 * 0.9);
+  });
+
+  it("evaluates crayon grain once per paint, however many dabs share it", () => {
+    const { factory, log } = fakeFactory();
+    const { ctx } = screen();
+    const layer = { ctx, x: 0, y: 0, scale: 1, width: 800, height: 600 };
+    const paint = (count: number) => {
+      const built = buildSamples(inputs(count, 12), INK_BRUSHES.crayon, 20);
+      const before = log.length;
+      paintCoverage(layer, factory, { brush: "crayon", nibAngle: 0, size: 20 }, built, 0, built.length, walkerFor({ brush: "crayon", nibAngle: 0, seed: 7 }), true);
+      const ops = log.slice(before);
+      return { grain: ops.filter((c) => c.op === "putImageData").length, dabs: ops.filter((c) => c.op === "clearRect").length };
+    };
+    paint(4);
+    const short = paint(4), long = paint(40);
+    expect(short.grain).toBe(1);
+    expect(long.grain).toBe(1);
+    expect(long.dabs).toBeGreaterThan(short.dabs * 4);
+  });
+
   it("paints crayon strokes with sourceOver travelRandom particles and cold-press crayonMask", () => {
     const { factory } = fakeFactory();
     const crayon = INK_BRUSHES.crayon;
@@ -453,7 +480,7 @@ describe("paint finishing", () => {
     expect(maskParameters(crayon.paint, crayon, 30)).toEqual([1, 118, 1, 1]);
 
     // Back fake canvases with ImageData storage so `crayonMask` retains its procedural cotton field
-    // and `paintCoverage` exercises the real per-stamp mask + threshold path.
+    // and `paintCoverage` composites real dabs through it.
     const backedFactory: typeof factory = (width, height) => {
       const canvas = factory(width, height);
       let stored = new Uint8ClampedArray(width * height * 4);
@@ -488,12 +515,12 @@ describe("paint finishing", () => {
         const layer = { ctx: canvas.getContext("2d") as InkContext, x: 0, y: 0, scale: 1, width, height };
         prepareCoverage(layer);
         const alphas: number[] = [];
-        const layerCtx = {
+        const layerCtx: InkContext = {
           ...(layer.ctx as unknown as Record<string, unknown>),
           drawImage: (src: InkCanvas, _sx: number, _sy: number, sw: number, sh: number) => {
             const srcCtx = src.getContext("2d") as InkContext;
             const img = srcCtx.getImageData(0, 0, sw, sh).data;
-            if (img[3]! > 0) alphas.push(img[3]!);
+            if (img[3]! > 0) alphas.push(layerCtx.globalAlpha * img[3]!);
           },
         } as unknown as InkContext;
         const built = buildSamples([

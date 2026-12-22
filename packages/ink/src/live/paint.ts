@@ -2,8 +2,8 @@ import { INK_BRUSHES, outlineNib } from "../pure/brushes";
 import { sweepStroke } from "../pure/geometry";
 import { createStampWalker, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkSample, InkStroke, Rect } from "../pure/types";
-import type { InkCanvas, InkCanvasFactory, InkContext } from "./surface";
-import { dabAtlas, maskTexture, paperTexture } from "./textures";
+import { context2d, type InkCanvas, type InkCanvasFactory, type InkContext } from "./surface";
+import { dabAtlas, maskTexture, paperTexture, texturePixels } from "./textures";
 
 /**
  * A pixel layer in world space: `ctx` maps world units to layer pixels, `x`/`y` is the world point
@@ -36,8 +36,9 @@ export function prepareCoverage(layer: InkLayer): void {
 }
 
 
-const maskPixels = new WeakMap<InkCanvas, ImageData>();
-const scratchByFactory = new WeakMap<InkCanvasFactory, { readonly canvas: InkCanvas; readonly ctx: InkContext }>();
+interface Scratch { readonly canvas: InkCanvas; readonly ctx: InkContext }
+const scratchByFactory = new WeakMap<InkCanvasFactory, Scratch>();
+const grainByFactory = new WeakMap<InkCanvasFactory, Scratch>();
 
 function nextScratchSide(need: number): number {
   let side = 64;
@@ -45,14 +46,17 @@ function nextScratchSide(need: number): number {
   return side;
 }
 
-function pixelsOf(canvas: InkCanvas): ImageData | undefined {
-  const known = maskPixels.get(canvas);
-  if (known !== undefined) return known;
-  const ctx = canvas.getContext("2d") as InkContext | null;
-  if (ctx === null || typeof ctx.getImageData !== "function") return undefined;
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  maskPixels.set(canvas, image);
-  return image;
+/** The factory's reusable canvas in `pool`, grown when it is smaller than asked. */
+function scratchOf(pool: WeakMap<InkCanvasFactory, Scratch>, factory: InkCanvasFactory, width: number, height: number): Scratch {
+  const known = pool.get(factory);
+  if (known !== undefined && known.canvas.width >= width && known.canvas.height >= height) return known;
+  const canvas = factory(
+    nextScratchSide(Math.max(width, known?.canvas.width ?? 0)),
+    nextScratchSide(Math.max(height, known?.canvas.height ?? 0)),
+  );
+  const scratch = { canvas, ctx: context2d(canvas) };
+  pool.set(factory, scratch);
+  return scratch;
 }
 
 function repeatIndex(value: number, size: number): number {
@@ -60,18 +64,81 @@ function repeatIndex(value: number, size: number): number {
 }
 
 function sampleMask(image: ImageData, u: number, v: number): number {
-  const x = u * image.width - 0.5, y = v * image.height - 0.5;
+  const { width, height, data } = image;
+  const x = u * width - 0.5, y = v * height - 0.5;
   const x0 = Math.floor(x), y0 = Math.floor(y);
   const tx = x - x0, ty = y - y0;
-  const at = (ix: number, iy: number) => image.data[(repeatIndex(iy, image.height) * image.width + repeatIndex(ix, image.width)) * 4 + 3]! / 255;
-  const top = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * tx;
-  const bottom = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * tx;
-  return top + (bottom - top) * ty;
+  const left = repeatIndex(x0, width), right = left + 1 === width ? 0 : left + 1;
+  const above = repeatIndex(y0, height), below = above + 1 === height ? 0 : above + 1;
+  const top = data[(above * width + left) * 4 + 3]! * (1 - tx) + data[(above * width + right) * 4 + 3]! * tx;
+  const bottom = data[(below * width + left) * 4 + 3]! * (1 - tx) + data[(below * width + right) * 4 + 3]! * tx;
+  return (top + (bottom - top) * ty) / 255;
 }
 
 function smoothstep(edge0: number, edge1: number, value: number): number {
   const t = Math.min(1, Math.max(0, (value - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
+}
+
+/** Crayon wax: the paper tooth sampled twice at crossed angles, so the tile's repeat does not show. */
+function sampleCrossedMask(image: ImageData, u: number, v: number): number {
+  const a = sampleMask(image, u * 0.62 - v * 0.26 + 0.13, u * 0.26 + v * 0.62 + 0.29);
+  const b = sampleMask(image, u * 0.79 + v * 0.45 + 0.61, -u * 0.45 + v * 0.79 + 0.17);
+  const mix = a * 0.44 + b * 0.56;
+  return Math.min(1, Math.max(0, ((mix + (a * b - mix) * 0.50) - 0.11) / 0.68));
+}
+
+interface PixelBox { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+
+/** The layer pixels a dab covers, with a pixel of margin for its antialiased edge. */
+function stampBox(stamp: InkStamp, layer: InkLayer): PixelBox {
+  const c = Math.abs(Math.cos(stamp.rotation)), s = Math.abs(Math.sin(stamp.rotation));
+  const hx = (stamp.length * c + stamp.width * s) / 2 * layer.scale, hy = (stamp.length * s + stamp.width * c) / 2 * layer.scale;
+  const px = (stamp.x - layer.x) * layer.scale, py = (stamp.y - layer.y) * layer.scale;
+  const x = Math.max(0, Math.floor(px - hx) - 1), y = Math.max(0, Math.floor(py - hy) - 1);
+  return { x, y, width: Math.min(layer.width - x, Math.ceil(px + hx) + 1 - x), height: Math.min(layer.height - y, Math.ceil(py + hy) + 1 - y) };
+}
+
+type StampMask = NonNullable<Extract<(typeof INK_BRUSHES)[InkStroke["brush"]]["paint"], { kind: "stamped" }>["mask"]>;
+
+/** World units one repeat of the mask covers at this stroke size. */
+function maskScaleOf(brush: (typeof INK_BRUSHES)[InkStroke["brush"]], mask: StampMask, size: number): number {
+  const first = brush.sizes[0] ?? size, last = brush.sizes.at(-1) ?? first;
+  const weight = Math.max(-1, Math.min(1, -1 + 2 * (size - first) / Math.max(1e-9, last - first)));
+  return Math.max(1e-5, mask.scale * weight + mask.scaleConstant);
+}
+
+/**
+ * The mask over every pixel these dabs touch, when all of them see the same one: it is anchored to
+ * the world and shares one origin. Dabs overlap about twelve deep, so evaluating it per dab would
+ * repeat the same work for every pixel.
+ */
+function sharedMask(
+  layer: InkLayer, factory: InkCanvasFactory, stamps: readonly InkStamp[], image: ImageData, mask: StampMask, maskScale: number,
+): { readonly canvas: InkCanvas; readonly box: PixelBox } | undefined {
+  const origin = stamps[0]!;
+  if (mask.movement !== 1) return undefined;
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+  for (const stamp of stamps) {
+    if (stamp.maskX !== origin.maskX || stamp.maskY !== origin.maskY || stamp.threshold !== 0) return undefined;
+    const box = stampBox(stamp, layer);
+    if (box.width <= 0 || box.height <= 0) continue;
+    left = Math.min(left, box.x); top = Math.min(top, box.y);
+    right = Math.max(right, box.x + box.width); bottom = Math.max(bottom, box.y + box.height);
+  }
+  if (right <= left || bottom <= top) return undefined;
+  const box = { x: left, y: top, width: right - left, height: bottom - top };
+  const { canvas, ctx } = scratchOf(grainByFactory, factory, box.width, box.height);
+  const pixels = ctx.createImageData(box.width, box.height);
+  for (let y = 0; y < box.height; y += 1) {
+    const v = (layer.y + (box.y + y + 0.5) / layer.scale) / maskScale + origin.maskY;
+    for (let x = 0; x < box.width; x += 1) {
+      const u = (layer.x + (box.x + x + 0.5) / layer.scale) / maskScale + origin.maskX;
+      pixels.data[(y * box.width + x) * 4 + 3] = Math.round((1 + (sampleCrossedMask(image, u, v) - 1) * mask.depth) * 255);
+    }
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return { canvas, box };
 }
 
 /**
@@ -131,56 +198,48 @@ export function paintCoverage(
     const blend = layerConfig.particleBlend === "add" ? "lighter" : layerConfig.particleBlend === "max" ? "lighten" : "source-over";
     ctx.globalCompositeOperation = blend;
     const { canvas, size } = dabAtlas(factory, layerConfig.texture);
-    let scratch = scratchByFactory.get(factory);
     const draw = (target: InkContext, stamp: InkStamp, ox: number, oy: number, alpha = Math.min(1, stamp.alpha)): void => {
       const cos = Math.cos(stamp.rotation) * scale, sin = Math.sin(stamp.rotation) * scale;
       target.setTransform(cos, sin, -sin, cos, (stamp.x - layer.x) * scale - ox, (stamp.y - layer.y) * scale - oy);
       target.globalAlpha = alpha;
       target.drawImage(canvas, (stamp.variant + Math.max(0, stamp.uvStart)) * size, 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
     };
+    const maskImage = layerConfig.mask && texturePixels(maskTexture(factory, layerConfig.mask.texture));
+    const maskScale = layerConfig.mask ? maskScaleOf(brush, layerConfig.mask, stroke.size) : 1;
+    const shared = layerConfig.mask && maskImage && blend === "source-over"
+      ? sharedMask(layer, factory, stamps, maskImage, layerConfig.mask, maskScale)
+      : undefined;
     for (const stamp of stamps) {
       const exactParticles = layerConfig.particleBlend === "add" || layerConfig.particleBlend === "max" || layerConfig.mask !== undefined;
       if (!exactParticles) {
         draw(ctx, stamp, 0, 0);
         continue;
       }
-      const rotation = stamp.rotation;
-      const c = Math.cos(rotation), sn = Math.sin(rotation);
-      const hx = stamp.length / 2, hy = stamp.width / 2;
-      const local = [[-hx, -hy], [hx, -hy], [-hx, hy], [hx, hy]] as const;
-      const px = (stamp.x - layer.x) * scale, py = (stamp.y - layer.y) * scale;
-      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-      for (const [x, y] of local) {
-        const rx = x * c - y * sn, ry = x * sn + y * c;
-        minX = Math.min(minX, px + rx * scale); maxX = Math.max(maxX, px + rx * scale);
-        minY = Math.min(minY, py + ry * scale); maxY = Math.max(maxY, py + ry * scale);
-      }
-      const ox = Math.max(0, Math.floor(minX) - 1), oy = Math.max(0, Math.floor(minY) - 1);
-      const width = Math.min(layer.width - ox, Math.ceil(maxX) + 1 - ox), height = Math.min(layer.height - oy, Math.ceil(maxY) + 1 - oy);
+      const { x: ox, y: oy, width, height } = stampBox(stamp, layer);
       if (width <= 0 || height <= 0) continue;
-      if (scratch === undefined || scratch.canvas.width < width || scratch.canvas.height < height) {
-        const scratchCanvas = factory(
-          nextScratchSide(Math.max(width, scratch?.canvas.width ?? 0)),
-          nextScratchSide(Math.max(height, scratch?.canvas.height ?? 0)),
-        );
-        scratch = { canvas: scratchCanvas, ctx: scratchCanvas.getContext("2d") as InkContext };
-        scratchByFactory.set(factory, scratch);
-      }
+      const scratch = scratchOf(scratchByFactory, factory, width, height);
       const scratchCtx = scratch.ctx;
       scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
       scratchCtx.globalCompositeOperation = "source-over";
       scratchCtx.globalAlpha = 1;
+      if (shared !== undefined) {
+        scratchCtx.clearRect(0, 0, width, height);
+        draw(scratchCtx, stamp, ox, oy, 1);
+        scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
+        scratchCtx.globalCompositeOperation = "destination-in";
+        scratchCtx.drawImage(shared.canvas, ox - shared.box.x, oy - shared.box.y, width, height, 0, 0, width, height);
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.globalAlpha = Math.min(1, stamp.alpha);
+        ctx.drawImage(scratch.canvas, 0, 0, width, height, ox, oy, width, height);
+        continue;
+      }
       scratchCtx.fillStyle = "#000";
       scratchCtx.fillRect(0, 0, width, height);
       draw(scratchCtx, stamp, ox, oy, layerConfig.mask === undefined ? Math.min(1, stamp.alpha) : 1);
       if (layerConfig.mask !== undefined && typeof scratchCtx.getImageData === "function") {
-        const maskImage = pixelsOf(maskTexture(factory, layerConfig.mask.texture));
         if (maskImage !== undefined) {
           const image = scratchCtx.getImageData(0, 0, width, height);
           const data = image.data;
-          const first = brush.sizes[0] ?? stroke.size, last = brush.sizes.at(-1) ?? first;
-          const weight = Math.max(-1, Math.min(1, -1 + 2 * (stroke.size - first) / Math.max(1e-9, last - first)));
-          const maskScale = Math.max(1e-5, layerConfig.mask.scale * weight + layerConfig.mask.scaleConstant);
           const alpha = Math.min(1, stamp.alpha);
           const sourceOverMask = layerConfig.particleBlend !== "add" && layerConfig.particleBlend !== "max";
           for (let py = 0; py < height; py += 1) {
@@ -197,10 +256,7 @@ export function paintCoverage(
               const maskV = (stamp.y + (worldY - stamp.y) * layerConfig.mask.movement) / maskScale + stamp.maskY;
               let maskSample: number;
               if (layerConfig.mask.movement > 0.5) {
-                const ma = sampleMask(maskImage, maskU * 0.62 - maskV * 0.26 + 0.13, maskU * 0.26 + maskV * 0.62 + 0.29);
-                const mb = sampleMask(maskImage, maskU * 0.79 + maskV * 0.45 + 0.61, -maskU * 0.45 + maskV * 0.79 + 0.17);
-                const mixM = ma * 0.44 + mb * 0.56;
-                maskSample = Math.min(1, Math.max(0, ((mixM + (ma * mb - mixM) * 0.50) - 0.11) / 0.68));
+                maskSample = sampleCrossedMask(maskImage, maskU, maskV);
               } else {
                 maskSample = sampleMask(maskImage, maskU, maskV);
               }

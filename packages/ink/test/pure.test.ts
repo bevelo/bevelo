@@ -88,6 +88,11 @@ describe("stroke builder", () => {
     expect(light.edgeWidth ?? 0).toBe(0);
   });
 
+  it("draws a crayon as wide as its size", () => {
+    const built = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20), INK_BRUSHES.crayon, 40);
+    expect(built.at(-1)!.width / 40).toBeCloseTo(1, 1);
+  });
+
   it("keeps stylus watercolor opacity on force alone while touch watercolor responds to velocity", () => {
     expect(INK_BRUSHES.watercolor.widthScale).toBe(2);
     const stylusLow = buildSamples(line({ x: 0, y: 0 }, { x: 80, y: 0 }, 20, 0.25).map((i) => ({ ...i, kind: "stylus" as const, tilt: Math.PI / 4 })), INK_BRUSHES.watercolor, 40);

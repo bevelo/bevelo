@@ -45,7 +45,7 @@ function sampleTile(field: Float32Array, size: number, x: number, y: number): nu
 
 function toCanvas(factory: InkCanvasFactory, width: number, height: number, alpha: (x: number, y: number) => number): InkCanvas {
   const canvas = factory(width, height);
-  const ctx = context2d(canvas);
+  const ctx = context2d(canvas, { willReadFrequently: true });
   const image = ctx.createImageData(width, height);
   const data = image.data;
   for (let y = 0; y < height; y += 1) {
@@ -56,7 +56,18 @@ function toCanvas(factory: InkCanvasFactory, width: number, height: number, alph
     }
   }
   ctx.putImageData(image, 0, 0);
+  generated.set(canvas, image);
   return canvas;
+}
+
+/**
+ * The pixels each texture was generated from. Textures are cached for the life of the page, so
+ * reading one back from a canvas whose GPU memory was lost would keep it blank until a reload.
+ */
+const generated = new WeakMap<InkCanvas, ImageData>();
+
+export function texturePixels(canvas: InkCanvas): ImageData | undefined {
+  return generated.get(canvas);
 }
 
 const PAPER = 256;
@@ -165,8 +176,8 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const coreGuard = smooth(clamp01((0.86 - r) / 0.06));
       return coreEdge * coreGuard * (0.86 + 0.10 * mottle);
     }
-    // Watercolour primary wash: silky wet core surrounded by fine high-frequency capillary cotton
-    // tufts so overlapping strokes dissolve without circular stamp rings.
+    // Watercolour primary wash: an even wet core inside a ragged waterline. The rim is
+    // broken by lobes and fine nicks, so overlapping dabs dissolve without circular stamp rings.
     const wx = x + (broad[at]! - 0.5) * 4.5 + (grain[at]! - 0.5) * 2.5;
     const wy = y + (grain[at]! - 0.5) * 4.5 - (broad[at]! - 0.5) * 2.5;
     const warpedBroad = sampleTile(broad, size, wx, wy);
@@ -174,13 +185,13 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     const warpedFine = sampleTile(fine, size, wx, wy);
     const fringe = smooth(clamp01((r - 0.56) / 0.18));
     const speck = (hash01(seed + 19, at) - 0.5) * 0.14 * fringe;
-    const capillary = clamp01(warpedFine * 0.48 + warpedGrain * 0.34 + warpedBroad * 0.18 + speck);
+    const capillary = clamp01(warpedFine * 0.3 + warpedGrain * 0.42 + warpedBroad * 0.28 + speck * 0.4);
     const innerBody = 0.93 + 0.04 * warpedGrain + 0.03 * warpedBroad;
-    const boundary = 0.81 + (capillary - 0.5) * 0.24;
-    const mainEdge = smooth(clamp01((boundary - r) / 0.18));
+    const boundary = 0.8 + (capillary - 0.5) * 0.44;
+    const mainEdge = smooth(clamp01((boundary - r) / 0.2));
     const mistReach = 0.90 + (capillary - 0.5) * 0.16;
     const outerMist = smooth(clamp01((mistReach - r) / 0.20)) * smooth(clamp01((capillary - 0.36) / 0.38));
-    const envelope = clamp01(mainEdge * 0.80 + outerMist * 0.30);
+    const envelope = clamp01(mainEdge * 0.94 + outerMist * 0.08);
     const guard = smooth(clamp01((0.93 - r) / 0.04));
     return envelope * innerBody * guard;
   };

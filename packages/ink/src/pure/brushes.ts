@@ -258,7 +258,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     taper: { start: 0, end: 0 }, smoothing: 0.35,
   },
   crayon: {
-    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.94,
+    id: "crayon", label: "Crayon", sizes: [10, 20, 30, 40, 50], defaultSize: 30, widthScale: 1.04,
     paint: {
       kind: "stamped", texture: "wax", spacing: 0.042,
       radiusSpacing: { base: 0.084 },
