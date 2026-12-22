@@ -54,6 +54,7 @@ import { useTextControlProps } from "./text-control";
 import type { HeadlessHandle, PartOptions } from "./headless";
 import { createController, useControllerAttach } from "./controller";
 import type { Controller } from "./controller";
+import { useIsomorphicLayoutEffect } from "./primitive";
 import type { PartElementProps, RenderProp } from "./primitive";
 import { fuzzyCommandFilter } from "./text-match";
 import { commandTextSegments } from "@bevelo/core";
@@ -307,7 +308,7 @@ function resolveCommandFilter(filter: CommandFilterProp | undefined): InternalFi
   return fuzzyCommandFilter;
 }
 
-/** One row an inline command list knows about, in the order the rows mounted. */
+/** One row an inline command list knows about. */
 interface InlineEntry {
   readonly value: string;
   readonly label: string;
@@ -424,6 +425,29 @@ function collectEntries(node: ReactNode, page: string | undefined, out: InlineEn
     return;
   }
   collectEntries(el.props["children"] as ReactNode, page, out);
+}
+
+function drawnRows(root: HTMLElement): readonly string[] {
+  const rows = root.querySelectorAll<HTMLElement>('[data-part="option"][data-value]');
+  return [...new Set(Array.from(rows, (row) => row.dataset["value"] ?? ""))];
+}
+
+function followsDrawn(entries: readonly InlineEntry[], drawn: readonly string[]): boolean {
+  const place = new Map(drawn.map((value, index) => [value, index]));
+  let last = -1;
+  for (const { value } of entries) {
+    const at = place.get(value);
+    if (at === undefined) continue;
+    if (at < last) return false;
+    last = at;
+  }
+  return true;
+}
+
+function inOrder(entries: readonly InlineEntry[], order: readonly string[]): readonly InlineEntry[] {
+  const place = new Map(order.map((value, index) => [value, index]));
+  const at = (entry: InlineEntry): number => place.get(entry.value) ?? order.length;
+  return [...entries].sort((a, b) => at(a) - at(b));
 }
 
 function inlineTreeHasMatch(
@@ -555,13 +579,33 @@ function CommandInline(props: CommandProps): ReactNode {
   }, [entriesVersion]);
   // The tree's commands first, in their own order, then the ones only their
   // own effects could announce, such as a list render function's.
-  const entries = useMemo(() => {
+  const known = useMemo(() => {
     if (collected.length === 0) return registered;
-    const known = new Set(collected.map((entry) => entry.value));
-    return [...collected, ...registered.filter((entry) => !known.has(entry.value))];
+    const values = new Set(collected.map((entry) => entry.value));
+    return [...collected, ...registered.filter((entry) => !values.has(entry.value))];
   }, [collected, registered]);
+  const [drawnOrder, setDrawnOrder] = useState<readonly string[] | null>(null);
+  const entries = useMemo(() => (drawnOrder === null ? known : inOrder(known, drawnOrder)), [known, drawnOrder]);
   const allRef = useRef<readonly InlineEntry[]>(entries);
   allRef.current = entries;
+  const knownRef = useRef(known);
+  knownRef.current = known;
+  const orderSettledRef = useRef(true);
+  const syncOrder = useCallback(() => {
+    const root = rootElRef.current;
+    if (root === null) return;
+    const drawn = drawnRows(root);
+    orderSettledRef.current = followsDrawn(allRef.current, drawn);
+    if (!orderSettledRef.current) setDrawnOrder(followsDrawn(knownRef.current, drawn) ? null : drawn);
+  }, []);
+  useIsomorphicLayoutEffect(syncOrder);
+  useEffect(() => {
+    const root = rootElRef.current;
+    if (root === null) return;
+    const observer = new MutationObserver(syncOrder);
+    observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, [syncOrder]);
   const chords = entries
     .map((entry) => `${entry.value}:${entry.shortcut ?? ""}`)
     .join("|");
@@ -576,7 +620,7 @@ function CommandInline(props: CommandProps): ReactNode {
   }, [requested, runnable, autoHighlight]);
 
   useEffect(() => {
-    if (reportedRef.current === highlighted) return;
+    if (!orderSettledRef.current || reportedRef.current === highlighted) return;
     reportedRef.current = highlighted;
     const index = highlighted === undefined ? -1 : runnable.findIndex((entry) => entry.value === highlighted);
     onHighlight?.(highlighted, { index, reason: causeRef.current });

@@ -2,7 +2,7 @@
 // items and pages. Typing filters, the keyboard moves the active row and runs
 // it, items push pages, and the controller runs and navigates.
 
-import { act } from "react";
+import { act, memo, useState } from "react";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -352,5 +352,87 @@ describe("inline Command", () => {
     expect(optionValues(view.container)).toEqual(["a"]);
     expect(view.container.querySelector('[role="status"]')?.textContent).toBe("loading");
     expect(view.container.querySelector('[data-part="empty"]')?.textContent).toBe("Loading…");
+  });
+
+  describe("row order", () => {
+    const Row = memo(function Row({ value }: { readonly value: string }) {
+      return <CommandItem value={value}>{value}</CommandItem>;
+    });
+
+    function rowsHarness(initial: readonly string[], props: Record<string, unknown> = {}) {
+      let setRows: ((rows: readonly string[]) => void) | undefined;
+      function Rows() {
+        const [rows, set] = useState(initial);
+        setRows = set;
+        return rows.map((value) => <Row key={value} value={value} />);
+      }
+      const view = render(
+        <Command {...props}>
+          <CommandInput />
+          <CommandList>
+            <Rows />
+            <CommandItem value="create">Create page</CommandItem>
+          </CommandList>
+        </Command>,
+      );
+      const show = async (rows: readonly string[]) => {
+        await act(async () => setRows?.(rows));
+      };
+      const walk = () => {
+        const seen = [active(view.container)];
+        for (let step = 1; step < optionValues(view.container).length; step += 1) {
+          press(field(view.container), "ArrowDown");
+          seen.push(active(view.container));
+        }
+        return seen;
+      };
+      return { container: view.container, show, walk };
+    }
+
+    it("starts at the first drawn row when rows mount above one that was already there", async () => {
+      const onRun = vi.fn();
+      const onHighlight = vi.fn();
+      const { container, show, walk } = rowsHarness([], { onRun, onHighlight });
+      expect(active(container)).toBe("create");
+      await show(["alpha", "beta"]);
+      expect(optionValues(container)).toEqual(["alpha", "beta", "create"]);
+      expect(active(container)).toBe("alpha");
+      expect(onHighlight.mock.calls.map(([value]) => value)).toEqual(["create", "alpha"]);
+      press(field(container), "Enter");
+      expect(onRun).toHaveBeenLastCalledWith("alpha");
+      expect(walk()).toEqual(["alpha", "beta", "create"]);
+    });
+
+    it("follows rows that move without remounting or rendering again", async () => {
+      const { container, show, walk } = rowsHarness(["alpha", "beta", "gamma"]);
+      const alpha = option(container, "alpha");
+      await show(["gamma", "alpha", "beta"]);
+      expect(option(container, "alpha")).toBe(alpha);
+      expect(active(container)).toBe("gamma");
+      expect(walk()).toEqual(["gamma", "alpha", "beta", "create"]);
+    });
+
+    it("keeps the row the reader moved to when rows mount above it", async () => {
+      const { container, show } = rowsHarness(["beta"]);
+      press(field(container), "ArrowDown");
+      expect(active(container)).toBe("create");
+      await show(["alpha", "beta"]);
+      expect(active(container)).toBe("create");
+      press(field(container), "ArrowUp");
+      expect(active(container)).toBe("beta");
+    });
+
+    it("restores the drawn order when a search is cleared", async () => {
+      const onHighlight = vi.fn();
+      const { container, show, walk } = rowsHarness([], { onHighlight });
+      type(field(container), "create");
+      await show(["alpha", "beta"]);
+      expect(optionValues(container)).toEqual(["create"]);
+      onHighlight.mockClear();
+      type(field(container), "");
+      expect(active(container)).toBe("alpha");
+      expect(onHighlight.mock.calls.map(([value]) => value)).toEqual(["alpha"]);
+      expect(walk()).toEqual(["alpha", "beta", "create"]);
+    });
   });
 });
