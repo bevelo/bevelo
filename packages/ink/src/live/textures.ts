@@ -115,22 +115,28 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
     const angle = Math.atan2(v, u);
     const at = y * size + x;
     if (kind === "felt") {
-      // A dense rounded highlighter particle: flat in the middle, softly capped at its ends, with
-      // only low-frequency fibre unevenness. The stroke shape comes from the particle rectangle.
-      const end = smooth(clamp01((0.5 - Math.abs(u)) * 7));
-      const side = smooth(clamp01((0.5 - Math.abs(v)) * 18));
-      const fibre = 0.86 + 0.1 * broad[at]! + 0.04 * grain[at]!;
-      return end * (0.55 + 0.45 * side) * fibre;
+      // Fixed horizontal felt chisel: crisp rounded-rectangle profile with persistent parallel
+      // fibre bands across u that sweep into subtle vertical streaks.
+      const end = smooth(clamp01((0.5 - Math.abs(u)) * 14));
+      const side = smooth(clamp01((0.5 - Math.abs(v)) * 7.5));
+      const r4 = Math.pow(Math.pow(Math.abs(u * 2), 4) + Math.pow(Math.abs(v * 2), 4), 0.25);
+      const corner = smooth(clamp01((1 - r4) * 8));
+      const streak = 0.86 + 0.14 * bands(u + 0.5, seed);
+      const micro = 0.94 + 0.06 * grain[at]!;
+      return end * side * corner * streak * micro;
     }
     if (kind === "reed") {
-      // Each reed atlas row is one variant of a single fibre across the nib. It is bright and
-      // continuous along its length, but its edges tear into ragged holes instead of staying straight.
-      const centre = (hash01(seed, 0, 24) - 0.5) * 0.08;
-      const tear = (bands(x / size, seed) - 0.5) * 0.16;
-      const fibre = smooth(clamp01((0.34 + tear - Math.abs(v - centre)) * 8));
-      const end = smooth(clamp01((0.5 - Math.abs(u)) * 18));
-      const pores = smooth(clamp01((grain[at]! * 0.7 + fine[at]! * 0.3 - 0.18) / 0.5));
-      return fibre * end * (0.72 + 0.28 * pores);
+      // Continuous flat reed calligraphy nib with crisp chisel ends and distinct parallel reed
+      // grooves across u that vary slightly across variants.
+      const end = smooth(clamp01((0.5 - Math.abs(u)) * 24));
+      const side = smooth(clamp01((0.5 - Math.abs(v)) * 8));
+      const phase = variant * 1.13;
+      const fineBristle = 0.5 + 0.5 * Math.sin((u + 0.5) * Math.PI * 2 * 22 + phase);
+      const midBristle = 0.5 + 0.5 * Math.sin((u + 0.5) * Math.PI * 2 * 9 - phase * 0.7);
+      const bristle = 0.45 * fineBristle + 0.25 * midBristle + 0.30 * bands(u + 0.5, seed);
+      const grooves = 0.42 + 0.58 * bristle;
+      const micro = 0.85 + 0.15 * (grain[at]! * 0.55 + fine[at]! * 0.45);
+      return end * side * grooves * micro;
     }
     if (kind === "graphite") {
       // Sparse graphite grains in a small cell. Most pixels are empty; pressure and overlap, not a
@@ -160,28 +166,28 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       const wx = x + (broad[at]! - 0.5) * 4;
       const wy = y + (grain[at]! - 0.5) * 4;
       const mottle = sampleTile(broad, size, wx, wy) * 0.6 + sampleTile(grain, size, wx, wy) * 0.4;
-      const coreBoundary = 0.68 + (mottle - 0.5) * 0.14;
-      const coreEdge = smooth(clamp01((coreBoundary - r) / 0.28));
-      const coreGuard = smooth(clamp01((0.86 - r) / 0.06));
-      return coreEdge * coreGuard * (0.86 + 0.10 * mottle);
+      const coreBoundary = 0.78 + (mottle - 0.5) * 0.10;
+      const coreEdge = smooth(clamp01((coreBoundary - r) / 0.18));
+      const coreGuard = smooth(clamp01((0.92 - r) / 0.05));
+      return coreEdge * coreGuard * (0.94 + 0.06 * mottle);
     }
-    // Watercolour primary wash: silky wet core surrounded by fine high-frequency capillary cotton
-    // tufts so overlapping strokes dissolve without circular stamp rings.
+    // Watercolour primary wash: uniform lush wet body surrounded by fine capillary cotton tufts so
+    // overlapping strokes stay saturated without blurry airbrush halos.
     const wx = x + (broad[at]! - 0.5) * 4.5 + (grain[at]! - 0.5) * 2.5;
     const wy = y + (grain[at]! - 0.5) * 4.5 - (broad[at]! - 0.5) * 2.5;
     const warpedBroad = sampleTile(broad, size, wx, wy);
     const warpedGrain = sampleTile(grain, size, wx, wy);
     const warpedFine = sampleTile(fine, size, wx, wy);
-    const fringe = smooth(clamp01((r - 0.56) / 0.18));
-    const speck = (hash01(seed + 19, at) - 0.5) * 0.14 * fringe;
+    const fringe = smooth(clamp01((r - 0.66) / 0.16));
+    const speck = (hash01(seed + 19, at) - 0.5) * 0.18 * fringe;
     const capillary = clamp01(warpedFine * 0.48 + warpedGrain * 0.34 + warpedBroad * 0.18 + speck);
-    const innerBody = 0.93 + 0.04 * warpedGrain + 0.03 * warpedBroad;
-    const boundary = 0.81 + (capillary - 0.5) * 0.24;
-    const mainEdge = smooth(clamp01((boundary - r) / 0.18));
-    const mistReach = 0.90 + (capillary - 0.5) * 0.16;
-    const outerMist = smooth(clamp01((mistReach - r) / 0.20)) * smooth(clamp01((capillary - 0.36) / 0.38));
-    const envelope = clamp01(mainEdge * 0.80 + outerMist * 0.30);
-    const guard = smooth(clamp01((0.93 - r) / 0.04));
+    const innerBody = 0.96 + 0.02 * warpedGrain + 0.02 * warpedBroad;
+    const boundary = 0.86 + (capillary - 0.5) * 0.18;
+    const mainEdge = smooth(clamp01((boundary - r) / 0.16));
+    const mistReach = 0.93 + (capillary - 0.5) * 0.12;
+    const outerMist = smooth(clamp01((mistReach - r) / 0.12)) * smooth(clamp01((capillary - 0.38) / 0.32));
+    const envelope = Math.max(mainEdge * 0.98, outerMist * 0.45);
+    const guard = smooth(clamp01((0.96 - r) / 0.04));
     return envelope * innerBody * guard;
   };
 }
@@ -258,24 +264,17 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
         return (1 - level) + level * (0.02 + 0.98 * Math.pow(cotton, 1.85));
       });
     }
-    const broad = tiledNoise(PAPER, 5, 610);
-    const middle = tiledNoise(PAPER, 21, 611);
-    const fine = tiledNoise(PAPER, 83, 612);
+    const middle = tiledNoise(PAPER, 24, 611);
+    const fine = tiledNoise(PAPER, 72, 612);
     return toCanvas(factory, PAPER, PAPER, (x, y) => {
       const at = y * PAPER + x;
       const u = x / PAPER, v = y / PAPER;
-      const stripe = (angle: number, frequency: number, phase: number) => {
-        const wave = Math.cos((u * Math.cos(angle) + v * Math.sin(angle)) * frequency * Math.PI * 2 + phase);
-        return smooth(clamp01((wave + 0.25) / 1.1));
-      };
-      const fibres = Math.min(
-        stripe(0.22, 37, 0.4),
-        stripe(-0.31, 43, 1.7),
-        stripe(1.08, 29, 2.8),
-        stripe(-1.24, 23, 0.9),
-      );
-      const uneven = broad[at]! * 0.45 + middle[at]! * 0.35 + fine[at]! * 0.2;
-      return (1 - level) + level * clamp01(0.1 + fibres * 0.52 + (uneven - 0.5) * 0.22);
+      const warpA = 0.5 + 0.5 * Math.cos((u * 32 + (middle[at]! - 0.5) * 1.4) * Math.PI * 2);
+      const warpB = 0.5 + 0.5 * Math.cos((v * 28 + (fine[at]! - 0.5) * 1.1) * Math.PI * 2);
+      const crossWeave = warpA * 0.55 + warpB * 0.45;
+      const tooth = middle[at]! * 0.45 + fine[at]! * 0.35 + hash01(613, at) * 0.20;
+      const linen = Math.min(1, Math.max(0.42, 0.55 + 0.25 * crossWeave + 0.20 * tooth));
+      return (1 - level) + level * linen;
     });
   });
 }
