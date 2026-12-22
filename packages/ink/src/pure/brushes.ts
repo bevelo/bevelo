@@ -262,7 +262,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
     paint: {
       kind: "stamped", texture: "wax", spacing: 0.042,
       radiusSpacing: { base: 0.084 },
-      alpha: 0.162, scatter: 0, stretch: 1, variants: 1, particleBlend: "add", spin: "travelRandom",
+      alpha: 0.74, scatter: 0, stretch: 1, variants: 1, particleBlend: "sourceOver", spin: "travelRandom",
       mask: { texture: "crayonMask", depth: 1, scale: 0, scaleConstant: 118, movement: 1 },
     },
     dynamics: {
@@ -275,7 +275,7 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
         bezier("altitude", [1, 0.8], SMOOTH_POINTS),
       ],
       opacity: [
-        bezier("force", [0.42, 1.02], SMOOTH_POINTS),
+        bezier("force", [0.18, 0.98], SMOOTH_POINTS),
         bezier("altitude", [1, 0.8], SMOOTH_POINTS),
         piecewise("velocity", [200, 3500], [1, 0.85], [0.25, 0, 0.75, 1]),
       ],
@@ -319,11 +319,11 @@ export const INK_BRUSHES: Readonly<Record<BrushId, InkBrush>> = {
   watercolor: {
     id: "watercolor", label: "Watercolor", sizes: [10, 20, 40, 60, 80], defaultSize: 40, widthScale: 2,
     paint: {
-      kind: "stamped", texture: "wash", spacing: 0.185, radiusSpacing: { base: 0.37 },
-      alpha: 1.14, scatter: 0, stretch: 1, variants: 4, particleBlend: "sourceOver", spin: "random",
+      kind: "stamped", texture: "wash", spacing: 0.13, radiusSpacing: { base: 0.26 },
+      alpha: 0.84, scatter: 0, stretch: 1, variants: 4, particleBlend: "sourceOver", spin: "random",
       secondary: {
         texture: "washCore", spacing: 0.115, radiusSpacing: { base: 0.23 },
-        alpha: 1.1, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
+        alpha: 0.95, scatter: 0, stretch: 1, variants: 1, particleBlend: "max", spin: "random",
       },
     },
     dynamics: {

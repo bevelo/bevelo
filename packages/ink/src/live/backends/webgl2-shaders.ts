@@ -69,12 +69,13 @@ void main() {
   vec2 particleUv = vec2((tileU + v_variant) / u_variants, v_uv.y);
   float particle = texture(u_atlas, particleUv).a;
   vec2 maskUv = (v_center + (v_world - v_center) * u_maskMovement) / max(u_maskScale, 1e-5) + v_maskOffset;
-  vec2 uvA = vec2(maskUv.x * 0.56 - maskUv.y * 0.24, maskUv.x * 0.24 + maskUv.y * 0.56) + vec2(0.13, 0.29);
-  vec2 uvB = vec2(maskUv.x * 0.71 + maskUv.y * 0.38, -maskUv.x * 0.38 + maskUv.y * 0.71) + vec2(0.61, 0.17);
+  vec2 uvA = vec2(maskUv.x * 0.62 - maskUv.y * 0.26, maskUv.x * 0.26 + maskUv.y * 0.62) + vec2(0.13, 0.29);
+  vec2 uvB = vec2(maskUv.x * 0.79 + maskUv.y * 0.45, -maskUv.x * 0.45 + maskUv.y * 0.79) + vec2(0.61, 0.17);
   float m1 = texture(u_mask, maskUv).a;
   float ma = texture(u_mask, uvA).a;
   float mb = texture(u_mask, uvB).a;
-  float antiTiled = clamp((ma * 0.45 + mb * 0.55 - 0.16) / 0.68, 0.0, 1.0);
+  float mixM = ma * 0.44 + mb * 0.56;
+  float antiTiled = clamp((mix(mixM, ma * mb, 0.50) - 0.11) / 0.68, 0.0, 1.0);
   float mask = mix(1.0, mix(m1, antiTiled, step(0.5, u_maskMovement)), u_maskDepth);
   float value = particle * mask;
   float x = clamp((value - v_threshold) * 100.0, 0.0, 1.0);

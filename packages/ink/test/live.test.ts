@@ -442,12 +442,12 @@ describe("paint finishing", () => {
     expect(log.filter((c) => c.op === "putImageData").length).toBeGreaterThan(8);
   });
 
-  it("paints crayon strokes with additive travelRandom particles and cold-press crayonMask", () => {
+  it("paints crayon strokes with sourceOver travelRandom particles and cold-press crayonMask", () => {
     const { factory } = fakeFactory();
     const crayon = INK_BRUSHES.crayon;
     expect(crayon.paint.kind).toBe("stamped");
     if (crayon.paint.kind !== "stamped") return;
-    expect(crayon.paint.particleBlend).toBe("add");
+    expect(crayon.paint.particleBlend).toBe("sourceOver");
     expect(crayon.paint.spin).toBe("travelRandom");
     expect(crayon.paint.mask?.texture).toBe("crayonMask");
     expect(maskParameters(crayon.paint, crayon, 30)).toEqual([1, 118, 1, 1]);
@@ -482,28 +482,28 @@ describe("paint finishing", () => {
       return canvas;
     };
 
-    const stampBytes = (pressure: number): number[] => {
-      const width = 48, height = 32;
-      const canvas = backedFactory(width, height);
-      const layer = { ctx: canvas.getContext("2d") as InkContext, x: 0, y: 0, scale: 1, width, height };
-      prepareCoverage(layer);
-      const reds: number[] = [];
-      const layerCtx = {
-        ...(layer.ctx as unknown as Record<string, unknown>),
-        drawImage: (src: InkCanvas, _sx: number, _sy: number, sw: number, sh: number) => {
-          const srcCtx = src.getContext("2d") as InkContext;
-          const img = srcCtx.getImageData(0, 0, sw, sh).data;
-          if (img[0]! > 0) reds.push(img[0]!);
-        },
-      } as unknown as InkContext;
-      const built = buildSamples([
-        { x: 10, y: 16, time: 0, kind: "stylus", pressure, tilt: 0 },
-        { x: 38, y: 16, time: 100, kind: "stylus", pressure, tilt: 0 },
-      ], crayon, 20);
-      const walker = walkerFor({ brush: "crayon", nibAngle: 0, seed: 7 });
-      paintCoverage({ ...layer, ctx: layerCtx }, backedFactory, { brush: "crayon", nibAngle: 0, size: 20 }, built, 0, built.length, walker, true);
-      return reds;
-    };
+      const stampBytes = (pressure: number): number[] => {
+        const width = 48, height = 32;
+        const canvas = backedFactory(width, height);
+        const layer = { ctx: canvas.getContext("2d") as InkContext, x: 0, y: 0, scale: 1, width, height };
+        prepareCoverage(layer);
+        const alphas: number[] = [];
+        const layerCtx = {
+          ...(layer.ctx as unknown as Record<string, unknown>),
+          drawImage: (src: InkCanvas, _sx: number, _sy: number, sw: number, sh: number) => {
+            const srcCtx = src.getContext("2d") as InkContext;
+            const img = srcCtx.getImageData(0, 0, sw, sh).data;
+            if (img[3]! > 0) alphas.push(img[3]!);
+          },
+        } as unknown as InkContext;
+        const built = buildSamples([
+          { x: 10, y: 16, time: 0, kind: "stylus", pressure, tilt: 0 },
+          { x: 38, y: 16, time: 100, kind: "stylus", pressure, tilt: 0 },
+        ], crayon, 20);
+        const walker = walkerFor({ brush: "crayon", nibAngle: 0, seed: 7 });
+        paintCoverage({ ...layer, ctx: layerCtx }, backedFactory, { brush: "crayon", nibAngle: 0, size: 20 }, built, 0, built.length, walker, true);
+        return alphas;
+      };
 
     const light = stampBytes(0.25);
     const heavy = stampBytes(1);
