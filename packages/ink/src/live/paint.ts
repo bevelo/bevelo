@@ -3,7 +3,7 @@ import { sweepStroke } from "../pure/geometry";
 import { createStampWalker, type InkStamp, type InkStampWalker } from "../pure/stamps";
 import type { InkSample, InkStroke, Rect } from "../pure/types";
 import type { InkCanvas, InkCanvasFactory, InkContext } from "./surface";
-import { dabAtlas, maskTexture, PAPER_TEXELS, paperTexture } from "./textures";
+import { dabAtlas, maskTexture, paperTexture } from "./textures";
 
 /**
  * A pixel layer in world space: `ctx` maps world units to layer pixels, `x`/`y` is the world point
@@ -139,7 +139,7 @@ export function paintCoverage(
       target.drawImage(canvas, (stamp.variant + Math.max(0, stamp.uvStart)) * size, 0, (stamp.uvEnd - Math.max(0, stamp.uvStart)) * size, size, -stamp.length / 2, -stamp.width / 2, stamp.length, stamp.width);
     };
     for (const stamp of stamps) {
-      const exactParticles = layerConfig.particleBlend === "add" || layerConfig.particleBlend === "max";
+      const exactParticles = layerConfig.particleBlend === "add" || layerConfig.particleBlend === "max" || layerConfig.mask !== undefined;
       if (!exactParticles) {
         draw(ctx, stamp, 0, 0);
         continue;
@@ -182,29 +182,43 @@ export function paintCoverage(
           const weight = Math.max(-1, Math.min(1, -1 + 2 * (stroke.size - first) / Math.max(1e-9, last - first)));
           const maskScale = Math.max(1e-5, layerConfig.mask.scale * weight + layerConfig.mask.scaleConstant);
           const alpha = Math.min(1, stamp.alpha);
+          const sourceOverMask = layerConfig.particleBlend !== "add" && layerConfig.particleBlend !== "max";
           for (let py = 0; py < height; py += 1) {
             const worldY = layer.y + (oy + py + 0.5) / scale;
             for (let px = 0; px < width; px += 1) {
               const at = (py * width + px) * 4;
               const particle = data[at]! / 255;
-              if (particle <= 0) continue;
+              if (particle <= 0) {
+                if (sourceOverMask) data[at + 3] = 0;
+                continue;
+              }
               const worldX = layer.x + (ox + px + 0.5) / scale;
               const maskU = (stamp.x + (worldX - stamp.x) * layerConfig.mask.movement) / maskScale + stamp.maskX;
               const maskV = (stamp.y + (worldY - stamp.y) * layerConfig.mask.movement) / maskScale + stamp.maskY;
-              const maskSample = layerConfig.mask.movement > 0.5
-                ? Math.min(1, Math.max(0, (
-                  sampleMask(maskImage, maskU * 0.56 - maskV * 0.24 + 0.13, maskU * 0.24 + maskV * 0.56 + 0.29) * 0.45 +
-                  sampleMask(maskImage, maskU * 0.71 + maskV * 0.38 + 0.61, -maskU * 0.38 + maskV * 0.71 + 0.17) * 0.55 - 0.16
-                ) / 0.68))
-                : sampleMask(maskImage, maskU, maskV);
+              let maskSample: number;
+              if (layerConfig.mask.movement > 0.5) {
+                const ma = sampleMask(maskImage, maskU * 0.62 - maskV * 0.26 + 0.13, maskU * 0.26 + maskV * 0.62 + 0.29);
+                const mb = sampleMask(maskImage, maskU * 0.79 + maskV * 0.45 + 0.61, -maskU * 0.45 + maskV * 0.79 + 0.17);
+                const mixM = ma * 0.44 + mb * 0.56;
+                maskSample = Math.min(1, Math.max(0, ((mixM + (ma * mb - mixM) * 0.50) - 0.11) / 0.68));
+              } else {
+                maskSample = sampleMask(maskImage, maskU, maskV);
+              }
               const masked = 1 + (maskSample - 1) * layerConfig.mask.depth;
               const value = particle * masked;
               const thresholded = value * smoothstep(0, 1, (value - stamp.threshold) * 100);
               const coverage = Math.round(Math.min(1, thresholded * alpha) * 255);
-              data[at] = coverage;
-              data[at + 1] = coverage;
-              data[at + 2] = coverage;
-              data[at + 3] = 255;
+              if (sourceOverMask) {
+                data[at] = 255;
+                data[at + 1] = 255;
+                data[at + 2] = 255;
+                data[at + 3] = coverage;
+              } else {
+                data[at] = coverage;
+                data[at + 1] = coverage;
+                data[at + 2] = coverage;
+                data[at + 3] = 255;
+              }
             }
           }
           scratchCtx.putImageData(image, 0, 0);
@@ -258,21 +272,6 @@ export function finishLayer(layer: InkLayer, factory: InkCanvasFactory, stroke: 
       ctx.globalCompositeOperation = "destination-in";
       ctx.fillStyle = pattern;
       ctx.fillRect(area.x, area.y, area.width, area.height);
-    }
-  }
-  if (brush.paint.kind === "stamped") {
-    for (const stamped of [brush.paint, brush.paint.secondary]) {
-      if (stamped?.mask === undefined || stamped.particleBlend === "add" || stamped.particleBlend === "max") continue;
-      const pattern = ctx.createPattern(maskTexture(factory, stamped.mask.texture, stamped.mask.depth), "repeat");
-      if (pattern !== null) {
-        const first = brush.sizes[0] ?? stroke.size, last = brush.sizes.at(-1) ?? first;
-        const weight = Math.max(-1, Math.min(1, -1 + 2 * (stroke.size - first) / Math.max(1e-9, last - first)));
-        const texel = (stamped.mask.scale * weight + stamped.mask.scaleConstant) / PAPER_TEXELS;
-        pattern.setTransform({ a: texel, b: 0, c: 0, d: texel, e: 0, f: 0 });
-        ctx.globalCompositeOperation = "destination-in";
-        ctx.fillStyle = pattern;
-        ctx.fillRect(area.x, area.y, area.width, area.height);
-      }
     }
   }
   ctx.globalCompositeOperation = "source-in";

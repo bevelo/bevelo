@@ -141,40 +141,47 @@ function dabAlpha(kind: InkStampTexture, variant: number, size: number): (x: num
       return edge * cluster * speck * (0.45 + hash01(seed, at, 3) * 0.55);
     }
     if (kind === "wax") {
-      // Organic porous circular wax crayon tip. Dragged along a stroke with `add` blending and a
-      // per-stroke random angle (`travelRandom`), strong fine pore relief integrates into sharp
-      // longitudinal streaks while the full shoulder maintains stroke body width.
-      const edgeR = 0.98 + (broad[at]! - 0.5) * 0.12 + (grain[at]! - 0.5) * 0.09;
-      const disc = smooth(clamp01((edgeR - r) / 0.13));
-      const pores = smooth(clamp01((broad[at]! * 0.15 + grain[at]! * 0.4 + fine[at]! * 0.45 - 0.22) / 0.54));
-      return disc * (0.24 + 0.76 * pores);
+      // Crumbly porous wax crayon stub: soft rounded-squircle profile and balanced high-frequency
+      // chalky islands give diagonal stub ends without long horizontal barcode stripes.
+      const wx = x + (grain[at]! - 0.5) * 3;
+      const wy = y + (broad[at]! - 0.5) * 3;
+      const crumb = sampleTile(grain, size, wx, wy) * 0.40 + sampleTile(fine, size, wx, wy) * 0.44 + hash01(seed + 7, at) * 0.16;
+      const islands = smooth(clamp01((crumb - 0.25) / 0.46));
+      const rStub = Math.pow(Math.pow(Math.abs(u * 2), 2.6) + Math.pow(Math.abs(v * 2), 2.6), 1 / 2.6);
+      const edgeR = 0.94 + (broad[at]! - 0.5) * 0.08 + (grain[at]! - 0.5) * 0.14;
+      const disc = smooth(clamp01((edgeR - rStub) / 0.11));
+      const rimZone = smooth(clamp01((rStub - 0.64) / 0.28));
+      const edgeBreak = 1 - 0.56 * rimZone * (1 - islands);
+      return disc * edgeBreak * Math.pow(islands, 1.18);
     }
     if (kind === "washCore") {
-      // Watercolour's secondary particle lays a soft feathered inner pool underneath the primary wash.
+      // Watercolour's secondary particle reinforces only the inner wet pool so `max` blending never
+      // leaves a secondary ring near the feathery capillary rim.
       const wx = x + (broad[at]! - 0.5) * 4;
       const wy = y + (grain[at]! - 0.5) * 4;
       const mottle = sampleTile(broad, size, wx, wy) * 0.6 + sampleTile(grain, size, wx, wy) * 0.4;
-      const coreBoundary = 0.78 + (mottle - 0.5) * 0.14;
-      const coreEdge = smooth(clamp01((coreBoundary - r) / 0.24));
-      const coreGuard = smooth(clamp01((0.91 - r) / 0.06));
+      const coreBoundary = 0.68 + (mottle - 0.5) * 0.14;
+      const coreEdge = smooth(clamp01((coreBoundary - r) / 0.28));
+      const coreGuard = smooth(clamp01((0.86 - r) / 0.06));
       return coreEdge * coreGuard * (0.86 + 0.10 * mottle);
     }
-    // Watercolour primary wash: isotropic circular mop with a softly mottled core and gentle,
-    // blurry cotton tufts around the outer rim so layered sourceOver strokes look smooth and wet.
-    const wx = x + (broad[at]! - 0.5) * 5 + (grain[at]! - 0.5) * 2.5;
-    const wy = y + (grain[at]! - 0.5) * 5 - (broad[at]! - 0.5) * 2.5;
+    // Watercolour primary wash: silky wet core surrounded by fine high-frequency capillary cotton
+    // tufts so overlapping strokes dissolve without circular stamp rings.
+    const wx = x + (broad[at]! - 0.5) * 4.5 + (grain[at]! - 0.5) * 2.5;
+    const wy = y + (grain[at]! - 0.5) * 4.5 - (broad[at]! - 0.5) * 2.5;
     const warpedBroad = sampleTile(broad, size, wx, wy);
     const warpedGrain = sampleTile(grain, size, wx, wy);
     const warpedFine = sampleTile(fine, size, wx, wy);
-    const wisp = warpedBroad * 0.42 + warpedGrain * 0.42 + warpedFine * 0.16;
-    const mottle = warpedBroad * 0.55 + warpedGrain * 0.45;
-    const innerBody = 0.90 + 0.07 * smooth(clamp01((mottle - 0.2) / 0.6)) + 0.03 * warpedGrain;
-    const boundary = 0.83 + (wisp - 0.5) * 0.15;
-    const mainEdge = smooth(clamp01((boundary - r) / 0.22));
-    const mistReach = 0.90 + (wisp - 0.5) * 0.12;
-    const outerMist = smooth(clamp01((mistReach - r) / 0.22)) * smooth(clamp01((wisp - 0.34) / 0.42));
-    const envelope = clamp01(mainEdge * 0.84 + outerMist * 0.26);
-    const guard = smooth(clamp01((0.93 - r) / 0.05));
+    const fringe = smooth(clamp01((r - 0.56) / 0.18));
+    const speck = (hash01(seed + 19, at) - 0.5) * 0.14 * fringe;
+    const capillary = clamp01(warpedFine * 0.48 + warpedGrain * 0.34 + warpedBroad * 0.18 + speck);
+    const innerBody = 0.93 + 0.04 * warpedGrain + 0.03 * warpedBroad;
+    const boundary = 0.81 + (capillary - 0.5) * 0.24;
+    const mainEdge = smooth(clamp01((boundary - r) / 0.18));
+    const mistReach = 0.90 + (capillary - 0.5) * 0.16;
+    const outerMist = smooth(clamp01((mistReach - r) / 0.20)) * smooth(clamp01((capillary - 0.36) / 0.38));
+    const envelope = clamp01(mainEdge * 0.80 + outerMist * 0.30);
+    const guard = smooth(clamp01((0.93 - r) / 0.04));
     return envelope * innerBody * guard;
   };
 }
@@ -227,28 +234,28 @@ export function maskTexture(factory: InkCanvasFactory, kind: InkMaskTexture, dep
   const level = Math.round(Math.min(1, Math.max(0, depth)) * 100) / 100;
   return cached(factory, `mask:${kind}:${level}`, () => {
     if (kind === "crayonMask") {
-      const warpX = tiledNoise(PAPER, 14, 501);
-      const warpY = tiledNoise(PAPER, 14, 502);
-      const clouds = tiledNoise(PAPER, 20, 510);
-      const bumps = tiledNoise(PAPER, 32, 511);
-      const grain = tiledNoise(PAPER, 72, 512);
-      const ridgeSrc = tiledNoise(PAPER, 96, 515);
-      const fineTooth = tiledNoise(PAPER, 144, 513);
+      const warpX = tiledNoise(PAPER, 18, 501);
+      const warpY = tiledNoise(PAPER, 18, 502);
+      const clouds = tiledNoise(PAPER, 24, 510);
+      const bumps = tiledNoise(PAPER, 48, 511);
+      const grain = tiledNoise(PAPER, 96, 512);
+      const ridgeSrc = tiledNoise(PAPER, 128, 515);
+      const fineTooth = tiledNoise(PAPER, 160, 513);
       return toCanvas(factory, PAPER, PAPER, (x, y) => {
         const at = y * PAPER + x;
-        const dx = (warpX[at]! - 0.5) * 4;
-        const dy = (warpY[at]! - 0.5) * 4;
+        const dx = (warpX[at]! - 0.5) * 3.5;
+        const dy = (warpY[at]! - 0.5) * 3.5;
         const ridge = 1 - Math.abs(2 * ridgeSrc[at]! - 1);
         const raw =
-          sampleTile(clouds, PAPER, x + dx, y + dy) * 0.05 +
-          sampleTile(bumps, PAPER, x + dx * 0.5, y + dy * 0.5) * 0.18 +
-          sampleTile(grain, PAPER, x + dx * 0.25, y + dy * 0.25) * 0.29 +
-          ridge * 0.23 +
-          fineTooth[at]! * 0.17 +
-          hash01(514, at) * 0.08;
-        const pits = clamp01((raw - 0.3) / 0.4);
+          sampleTile(clouds, PAPER, x + dx, y + dy) * 0.10 +
+          sampleTile(bumps, PAPER, x + dx * 0.5, y + dy * 0.5) * 0.17 +
+          sampleTile(grain, PAPER, x + dx * 0.25, y + dy * 0.25) * 0.22 +
+          ridge * 0.18 +
+          fineTooth[at]! * 0.15 +
+          hash01(514, at) * 0.18;
+        const pits = clamp01((raw - 0.24) / 0.48);
         const cotton = 0.5 * pits + 0.5 * smooth(pits);
-        return (1 - level) + level * (0.17 + 0.83 * Math.pow(cotton, 1.5));
+        return (1 - level) + level * (0.02 + 0.98 * Math.pow(cotton, 1.85));
       });
     }
     const broad = tiledNoise(PAPER, 5, 610);
