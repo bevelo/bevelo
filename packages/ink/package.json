@@ -1,6 +1,6 @@
 {
   "name": "@bevelo/ink",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "type": "module",
   "description": "Freehand ink for a whiteboard: pressure and tilt brushes, textured and vector strokes, fill, lasso and erasers, with incremental live drawing and a byte-bounded raster cache.",
   "main": "./dist/index.cjs",
