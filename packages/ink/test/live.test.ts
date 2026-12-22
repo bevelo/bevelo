@@ -334,7 +334,7 @@ describe("gpu instances", () => {
     const canvas = { width: 1, height: 1 } as InkCanvas;
     growOutput(canvas, 300, 70);
     expect([canvas.width, canvas.height]).toEqual([512, 128]);
-    expect(nibFrame(INK_BRUSHES.calligraphy, { nibAngle: 1 })).toEqual({ rotation: 1, aspect: 0.1195652112364769 });
+    expect(nibFrame(INK_BRUSHES.calligraphy, { nibAngle: 1 })).toEqual({ rotation: 1, aspect: 0.14 });
     expect(nibFrame(INK_BRUSHES.pen, { nibAngle: 1 })).toEqual({ rotation: 0, aspect: 1 });
   });
 });

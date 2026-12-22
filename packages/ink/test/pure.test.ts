@@ -35,6 +35,25 @@ describe("brushes", () => {
     expect(isBrushId("crayon")).toBe(true);
     expect(isBrushId("airbrush")).toBe(false);
   });
+
+  it("models marker as a fixed horizontal chisel with denser overlap on horizontal travel", () => {
+    const vertical = stroke("mv", line({ x: 0, y: 0 }, { x: 0, y: 120 }, 24), "marker", 24);
+    const horizontal = stroke("mh", line({ x: 0, y: 0 }, { x: 120, y: 0 }, 24), "marker", 24);
+    const vStamps: { rotation: number; width: number; length: number }[] = [];
+    const hStamps: { rotation: number; width: number; length: number }[] = [];
+    const paint = INK_BRUSHES.marker.paint;
+    if (paint.kind !== "stamped") throw new Error("marker should be stamped");
+    createStampWalker(paint, vertical.seed).walk(vertical.samples, vertical.samples.length, (s) => vStamps.push(s));
+    createStampWalker(paint, horizontal.seed).walk(horizontal.samples, horizontal.samples.length, (s) => hStamps.push(s));
+    expect(vStamps.length).toBeGreaterThan(20);
+    expect(hStamps.length).toBeGreaterThan(20);
+    for (const s of [...vStamps, ...hStamps]) {
+      expect(s.rotation).toBe(0);
+      expect(s.length / s.width).toBeCloseTo(1 / 0.375, 2);
+    }
+    expect(INK_BRUSHES.marker.widthScale).toBeCloseTo(1.45, 2);
+    expect(INK_BRUSHES.marker.paint.kind).toBe("stamped");
+  });
 });
 
 
@@ -113,6 +132,16 @@ describe("stroke builder", () => {
     expect(values[0]).toBeCloseTo(values[1]!, 8);
     expect(values[0]).toBeCloseTo(values[2]!, 8);
     expect(values[0]).toBeCloseTo(Math.PI, 3);
+  });
+
+  it("keeps reed calligraphy threshold gentle across normal strokes", () => {
+    const paint = INK_BRUSHES.calligraphy.paint;
+    if (paint.kind !== "stamped") throw new Error("calligraphy should be stamped");
+    const samples = buildSamples(line({ x: 0, y: 0 }, { x: 140, y: 140 }, 24).map((i, idx) => ({ ...i, time: idx * 16, kind: "touch" as const })), INK_BRUSHES.calligraphy, 29);
+    const thresholds: number[] = [];
+    createStampWalker(paint, 1, Math.PI / 4).walk(samples, samples.length, (s) => thresholds.push(s.threshold));
+    expect(thresholds.length).toBeGreaterThan(20);
+    expect(Math.max(...thresholds)).toBeLessThanOrEqual(0.35);
   });
 
   it("never revises a sample once added, so a live stroke paints each once", () => {

@@ -80,7 +80,7 @@ function smoothstep(edge0: number, edge1: number, value: number): number {
   return t * t * (3 - 2 * t);
 }
 
-/** Crayon wax: the paper tooth sampled twice at crossed angles, so the tile's repeat does not show. */
+/** A world-anchored mask sampled twice at crossed angles, so the tile's repeat does not show. */
 function sampleCrossedMask(image: ImageData, u: number, v: number): number {
   const a = sampleMask(image, u * 0.62 - v * 0.26 + 0.13, u * 0.26 + v * 0.62 + 0.29);
   const b = sampleMask(image, u * 0.79 + v * 0.45 + 0.61, -u * 0.45 + v * 0.79 + 0.17);
