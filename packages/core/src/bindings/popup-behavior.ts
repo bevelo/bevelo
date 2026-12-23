@@ -18,7 +18,7 @@ interface PopupBindApi {
   isOpen(): boolean;
   setPhase(phase: LayerPhase): void;
   panelSettled?(open: boolean): void;
-  close(): void;
+  close(details?: { readonly reason: "focus-out"; readonly event: Event }): void;
   reconcile?(): void;
   cancel?(): void;
   startedOpen?(): boolean;
@@ -178,7 +178,7 @@ function controllerFor(
     ...(config.closeOnAnchorHidden
       ? { anchorHidden: () => controller.lastCtx.api.close() }
       : {}),
-    ...(config.closeOnFocusOut ? { focusOut: () => controller.lastCtx.api.close() } : {}),
+    ...(config.closeOnFocusOut ? { focusOut: (event: Event) => controller.lastCtx.api.close({ reason: "focus-out", event }) } : {}),
   });
 
   controller = {

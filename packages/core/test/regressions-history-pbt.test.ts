@@ -634,34 +634,37 @@ describe("historical fix regressions (property-based)", () => {
     );
   });
 
-  it("2847391f: non-modal popover that takes focus closes when focus moves to an outside element", () => {
-    forall(
-      gen.int(1, 3),
-      (outsideTagIdx) => {
-        const anchor = document.createElement("button");
-        const outside = document.createElement(outsideTagIdx === 1 ? "button" : outsideTagIdx === 2 ? "input" : "a");
-        if (outside.tagName === "A") (outside as HTMLAnchorElement).href = "#x";
-        document.body.append(anchor, outside);
-        anchor.focus();
+  it.each(["button", "input", "a"])("2847391f: non-modal popover that takes focus closes when focus moves to an outside %s", async (tag) => {
+    const anchor = document.createElement("button");
+    const outside = document.createElement(tag);
+    if (outside instanceof HTMLAnchorElement) outside.href = "#x";
+    document.body.append(anchor, outside);
+    anchor.focus();
 
-        const pop = popoverPrimitive({ anchor: () => anchor, modal: false });
-        const panel = document.createElement("div");
-        const innerBtn = document.createElement("button");
-        panel.append(innerBtn);
-        document.body.append(panel);
-        const bound = bindPart(pop, "root", panel);
-
-        pop.api.open();
-        bound.sync();
-        expect(pop.api.isOpen()).toBe(true);
-        innerBtn.focus();
-        outside.focus();
-        expect(pop.api.isOpen()).toBe(false);
-
-        bound.dispose();
-        pop.dispose();
+    const closes: (string | undefined)[] = [];
+    const pop = popoverPrimitive({
+      anchor: () => anchor,
+      modal: false,
+      onOpenChange: (open, details) => {
+        if (!open) closes.push(details?.reason);
       },
-      { runs: 25, seed: 0x28473 },
-    );
+    });
+    const panel = document.createElement("div");
+    const innerBtn = document.createElement("button");
+    panel.append(innerBtn);
+    document.body.append(panel);
+    const bound = bindPart(pop, "root", panel);
+
+    pop.api.open();
+    bound.sync();
+    expect(pop.api.isOpen()).toBe(true);
+    innerBtn.focus();
+    outside.focus();
+    await Promise.resolve();
+    expect(pop.api.isOpen()).toBe(false);
+    expect(closes).toEqual(["focus-out"]);
+
+    bound.dispose();
+    pop.dispose();
   });
 });

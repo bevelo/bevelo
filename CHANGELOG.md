@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.14
+
+`@bevelo/dom` 0.1.8 and `@bevelo/core` 0.1.12.
+
+- **A field that takes focus as a nested layer mounts.** An `autoFocus` input in a popover opened from another popover no longer closes the outer one. Whether focus left a layer is decided once the running code finishes, so the order in which the new layer takes focus and registers does not matter.
+- **`focus-out` as a close reason.** A non-modal popover that closes because focus left it reports `focus-out` to `onOpenChange`, with the event. It reported no reason before, which React showed as `dismiss`.
+
 ## 0.1.13
 
 `@bevelo/react` 0.1.13.

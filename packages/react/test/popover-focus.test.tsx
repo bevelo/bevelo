@@ -46,3 +46,42 @@ it("leaves focus alone when the panel is open from the start", () => {
   render(popover(true));
   expect(document.activeElement).toBe(document.body);
 });
+
+it("stays open when a field inside a nested panel takes focus as it mounts", async () => {
+  const changes: [boolean, string | undefined][] = [];
+  render(
+    <Popover onOpenChange={(open, details) => changes.push([open, details?.reason])}>
+      <PopoverTrigger><button id="outer">Outer</button></PopoverTrigger>
+      <PopoverContent keepMounted={false}>
+        <Popover>
+          <PopoverTrigger><button id="inner">Inner</button></PopoverTrigger>
+          <PopoverContent keepMounted={false}>
+            <input id="field" autoFocus />
+          </PopoverContent>
+        </Popover>
+      </PopoverContent>
+    </Popover>,
+  );
+  act(() => document.getElementById("outer")!.click());
+  await act(async () => document.getElementById("inner")!.click());
+
+  expect(document.activeElement?.id).toBe("field");
+  expect(changes).toEqual([[true, "trigger-press"]]);
+});
+
+it("reports focus leaving as the reason it closes", async () => {
+  const changes: [boolean, string | undefined][] = [];
+  render(
+    <>
+      <Popover onOpenChange={(open, details) => changes.push([open, details?.reason])}>
+        <PopoverTrigger><button id="outer">Outer</button></PopoverTrigger>
+        <PopoverContent keepMounted={false}><button>Inside</button></PopoverContent>
+      </Popover>
+      <button id="elsewhere">Elsewhere</button>
+    </>,
+  );
+  act(() => document.getElementById("outer")!.click());
+  await act(async () => document.getElementById("elsewhere")!.focus());
+
+  expect(changes).toEqual([[true, "trigger-press"], [false, "focus-out"]]);
+});
