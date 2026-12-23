@@ -247,6 +247,9 @@ interface LayerRecord {
 /** The last press in each document, for telling which layer a new one opened from. */
 const lastPresses = /* @__PURE__ */ new WeakMap<Document, { readonly target: Node | null; readonly at: number }>();
 
+/** Where focus was before its last move in each document. */
+const focusOrigins = /* @__PURE__ */ new WeakMap<Document, Node | null>();
+
 /** How long after a press a layer that opens counts as opened by it. */
 const PRESS_OPENS_WITHIN = 1000;
 
@@ -335,13 +338,16 @@ function layerHolding(doc: Document, nodes: readonly (Node | null | undefined)[]
 
 /**
  * The layer a new one opened from: the one holding the press that just opened
- * it, else the one holding focus, which is where a keyboard opened it from.
+ * it, else the one holding focus, which is where a keyboard opened it from. A
+ * field that took focus as the new layer mounted answers for where focus was.
  */
 function openerLayer(record: LayerRecord): LayerRecord | undefined {
   const doc = record.doc;
   const press = lastPresses.get(doc);
   const pressed = press !== undefined && performance.now() - press.at < PRESS_OPENS_WITHIN ? press.target : null;
-  return layerHolding(doc, [pressed], record) ?? layerHolding(doc, [deepActiveElement(doc)], record);
+  const active = deepActiveElement(doc);
+  const focused = logicallyContains(record.element, active) ? focusOrigins.get(doc) : active;
+  return layerHolding(doc, [pressed], record) ?? layerHolding(doc, [focused], record);
 }
 
 /** Whether `node` is inside the layer held by `element`, or any layer opened
@@ -491,12 +497,17 @@ function listenIn(doc: Document): DocumentListeners {
   const stopPointerDown = listen(doc, "pointerdown", onPointerDown, true);
   const stopPointerUp = listen(doc, "pointerup", onPointerUp, true);
   const stopClick = listen(doc, "click", onClick, true);
+  const stopFocusIn = listen(doc, "focusin", (event) => {
+    focusOrigins.set(doc, event.relatedTarget instanceof Node ? event.relatedTarget : null);
+  }, true);
   return {
     count: 0,
     stop() {
       stopKeyDown();
       stopPointerDown();
       stopPointerUp();
+      stopFocusIn();
+      focusOrigins.delete(doc);
       if (!swallowClick) {
         stopClick();
         return;
@@ -1396,6 +1407,10 @@ export interface DismissalOptions {
  * with nowhere to go counts too, but only when Tab caused it: a focused control
  * that goes away or turns disabled also blurs to nothing, and that is not the
  * user leaving.
+ *
+ * A field can take focus while its own layer is still mounting, before that
+ * layer is on the stack. The verdict on a focusin therefore waits for the
+ * running code to finish: by then the layer has named the one it opened from.
  */
 function watchFocusOut(record: LayerRecord, options: DismissalOptions, onFocusOut: (event: Event) => void): () => void {
   const doc = record.doc;
@@ -1416,9 +1431,15 @@ function watchFocusOut(record: LayerRecord, options: DismissalOptions, onFocusOu
     }, true),
     listen(doc, "focusin", (event) => {
       tabbing = false;
-      if (!insideRecord(record, composedTarget(event))) {
-        leaves(event);
+      const target = composedTarget(event);
+      if (insideRecord(record, target)) {
+        return;
       }
+      queueMicrotask(() => {
+        if (!insideRecord(record, target)) {
+          leaves(event);
+        }
+      });
     }),
     listen(record.element, "focusout", (event) => {
       if (!tabbing || event.relatedTarget !== null) {

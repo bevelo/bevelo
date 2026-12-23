@@ -380,6 +380,51 @@ describe("bindDismissals", () => {
   });
 });
 
+describe("focus moving into a layer that is not on the stack yet", () => {
+  const nested = (): { parent: HTMLElement; opener: HTMLElement; child: HTMLElement; field: HTMLElement } => {
+    const parent = make();
+    const opener = document.createElement("button");
+    parent.append(opener);
+    const child = make();
+    const field = document.createElement("input");
+    child.append(field, document.createElement("input"));
+    return { parent, opener, child, field };
+  };
+
+  it("keeps the parent when the child names its trigger after taking focus", async () => {
+    const { parent, opener, child, field } = nested();
+    const left = vi.fn();
+    track(bindDismissals(parent, () => true, { onFocusOut: left }));
+    opener.focus();
+    field.focus();
+    track(bindDismissals(child, () => true, { inside: () => [opener] }));
+    await tick();
+    expect(left).not.toHaveBeenCalled();
+  });
+
+  it("finds the parent of a child with no trigger from where focus was", async () => {
+    const { parent, opener, child, field } = nested();
+    const left = vi.fn();
+    track(bindDismissals(parent, () => true, { onFocusOut: left }));
+    opener.focus();
+    field.focus();
+    track(bindDismissals(child, () => true));
+    await tick();
+    expect(left).not.toHaveBeenCalled();
+  });
+
+  it("still reports focus moving to an unrelated element, once", async () => {
+    const { parent, opener } = nested();
+    const elsewhere = make("button");
+    const left = vi.fn();
+    track(bindDismissals(parent, () => true, { onFocusOut: left }));
+    opener.focus();
+    elsewhere.focus();
+    await tick();
+    expect(left).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("focusables", () => {
   it("keeps tabbable elements in document order", () => {
     const root = focusFixture(
