@@ -22,7 +22,7 @@ import type {
 import type { CanvasChange, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasBackendKind, CanvasBackendOptions, CanvasGpuEncoder, CanvasRenderBackend } from "./gpu";
 import { createCanvasBackend } from "./gpu";
-import { containsRect, rectsIntersect } from "./geometry";
+import { containsRect, outset, rectsIntersect } from "./geometry";
 
 /** What {@link createCanvasEngine} takes. */
 export interface CanvasEngineOptions<T extends CanvasElement> {
@@ -47,6 +47,16 @@ export interface CanvasEngineOptions<T extends CanvasElement> {
    * for points within `reach` world units of the bounds.
    */
   readonly hitsOutside?: { readonly reach: number; readonly hits: (element: T, point: Point) => boolean };
+  /** How far elements paint past their bounds, such as a shadow or a title above the box. Read by the 2D paint path. */
+  readonly paintsOutside?: CanvasPaintOutside<T> | undefined;
+}
+
+/** How far elements paint past their bounds, in world units. `scale` is device pixels per world unit. */
+export interface CanvasPaintOutside<T extends CanvasElement> {
+  /** The furthest any element paints past its bounds. An element that says more is held to this. */
+  reach(scale: number): number;
+  /** How far this element paints past its bounds, on every side. */
+  by(element: T, scale: number): number;
 }
 
 /** What {@link createCanvasEngineAsync} takes for autonomous WebGPU -> WebGL2 -> 2D backend setup. */
@@ -72,6 +82,8 @@ export interface CanvasEngine<_T extends CanvasElement> {
   hitTargetAt(screenPoint: Point): HitTarget | undefined;
   invalidate(): void;
   invalidateRect(rect: Rect): void;
+  /** Repaints where the element was last painted and where it is now. */
+  invalidateElement(id: string): void;
   paint(): CanvasFrame;
   dirty(): DirtyBatch;
   window(): Rect;
@@ -99,8 +111,11 @@ export function createCanvasEngine<T extends CanvasElement>(
   let destroyed = false;
   let visible: Rect = { x: 0, y: 0, width: 0, height: 0 };
   let batch: DirtyBatch = dirtyBatch(visible, options.maxDirtyRects === undefined ? {} : { maxRects: options.maxDirtyRects });
-  const boundsOf = new Map<string, Rect>();
-  let boundsStale = false;
+  const areaOf = new Map<string, Rect>();
+  let areasStale = false;
+  let deviceScale = 1;
+  let paintedWidth = -1;
+  let paintedHeight = -1;
   const retainedGpu = backend?.supportsRetained === true;
   let docRevision = 1;
   let uploadedRevision = 0;
@@ -125,6 +140,23 @@ export function createCanvasEngine<T extends CanvasElement>(
     return { x: ratio(target.width, w), y: ratio(target.height, h) };
   };
 
+  const paintReach = (): number => {
+    const reach = options.paintsOutside?.reach(deviceScale) ?? 0;
+    return reach > 0 && Number.isFinite(reach) ? reach : 0;
+  };
+
+  /** The world rect an element paints. */
+  const paintArea = (element: T): Rect => {
+    const by = options.paintsOutside?.by(element, deviceScale) ?? 0;
+    return by > 0 ? outset(element.bounds, Math.min(by, paintReach())) : element.bounds;
+  };
+
+  const measureScale = (): void => {
+    const ratio = ratioFor(canvas);
+    const next = camera.scale * Math.min(ratio.x, ratio.y);
+    deviceScale = Number.isFinite(next) && next > 0 ? next : 1;
+  };
+
   const rewindows = (): void => {
     visible = Number.isFinite(camera.scale) && camera.scale > 0
       ? cullRect(camera, surface())
@@ -132,8 +164,8 @@ export function createCanvasEngine<T extends CanvasElement>(
     batch = dirtyBatch(visible, options.maxDirtyRects === undefined ? {} : { maxRects: options.maxDirtyRects });
     batch = markEverythingDirty(batch);
     if (!retainedGpu) {
-      boundsOf.clear();
-      boundsStale = true;
+      areaOf.clear();
+      areasStale = true;
     }
   };
 
@@ -162,12 +194,12 @@ export function createCanvasEngine<T extends CanvasElement>(
       }
       return;
     }
-    if (boundsStale) return;
-    const previous = boundsOf.get(id);
+    if (areasStale) return;
+    const previous = areaOf.get(id);
     if (kind === "remove") {
       if (previous !== undefined) {
         batch = markDirty(batch, previous);
-        boundsOf.delete(id);
+        areaOf.delete(id);
       }
       return;
     }
@@ -175,13 +207,14 @@ export function createCanvasEngine<T extends CanvasElement>(
     if (element === undefined) {
       if (previous !== undefined) {
         batch = markDirty(batch, previous);
-        boundsOf.delete(id);
+        areaOf.delete(id);
       }
       return;
     }
     if (previous !== undefined) batch = markDirty(batch, previous);
-    batch = markDirty(batch, element.bounds);
-    boundsOf.set(id, element.bounds);
+    const area = paintArea(element);
+    batch = markDirty(batch, area);
+    areaOf.set(id, area);
   };
 
   rewindows();
@@ -297,6 +330,11 @@ export function createCanvasEngine<T extends CanvasElement>(
 
   const paint = (): CanvasFrame => {
     if (destroyed) return { rects: 0, drawn: 0, candidates: 0, overlay: false };
+    if (canvas.width !== paintedWidth || canvas.height !== paintedHeight) {
+      paintedWidth = canvas.width;
+      paintedHeight = canvas.height;
+      rewindows();
+    }
     const rects = dirtyRects(batch);
     const whole = batch.all;
     if (rects.length === 0 && !whole) {
@@ -389,16 +427,19 @@ export function createCanvasEngine<T extends CanvasElement>(
     const claimed = r2d.drawOverlay === undefined ? undefined : r2d.overlayBounds?.();
     const windowWide = r2d.drawOverlay !== undefined && claimed === undefined;
     const toPaint: readonly Rect[] = windowWide ? [visible] : whole ? [visible] : rects;
-    const recordBounds = boundsStale && toPaint.length === 1 && toPaint[0] === visible;
+    const recordAreas = areasStale && toPaint.length === 1 && toPaint[0] === visible;
+    measureScale();
+    const reach = paintReach();
     let drawn = 0;
     let candidates = 0;
 
     const drawRegion = (aligned: Rect): void => {
       c2d.clearRect(aligned.x, aligned.y, aligned.width, aligned.height);
-      for (const element of document.list(aligned)) {
+      for (const element of document.list(reach > 0 ? outset(aligned, reach) : aligned)) {
         candidates += 1;
-        if (intersectRects(element.bounds, aligned) === undefined) continue;
-        if (recordBounds) boundsOf.set(element.id, element.bounds);
+        const area = paintArea(element);
+        if (intersectRects(area, aligned) === undefined) continue;
+        if (recordAreas) areaOf.set(element.id, area);
         c2d.save();
         try {
           r2d.draw(c2d, element, camera);
@@ -425,7 +466,7 @@ export function createCanvasEngine<T extends CanvasElement>(
           c2d.restore();
         }
       }
-      if (recordBounds) boundsStale = false;
+      if (recordAreas) areasStale = false;
 
       const hasOverlay = r2d.drawOverlay !== undefined;
       if (windowWide) {
@@ -489,6 +530,11 @@ export function createCanvasEngine<T extends CanvasElement>(
       batch = markDirty(batch, rect);
     },
 
+    invalidateElement(id: string): void {
+      if (destroyed) return;
+      onElementChange("change", id);
+    },
+
     paint,
     dirty: () => batch,
     window: worldWindow,
@@ -498,7 +544,7 @@ export function createCanvasEngine<T extends CanvasElement>(
       destroyed = true;
       unsubscribe();
       observer?.disconnect();
-      boundsOf.clear();
+      areaOf.clear();
       orderOf.clear();
       dirtyIds.clear();
       backend?.destroy();

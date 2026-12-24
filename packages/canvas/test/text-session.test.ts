@@ -127,9 +127,9 @@ describe("canvas: session, beginEdit's ordering and invalidation", () => {
 
   it("invalidates the element's box when its edit opens, so the element is repainted away", () => {
     const { session } = editSession({ elements: [TEXT_A], editor: fakeEditor([]) });
-    const invalidate = vi.spyOn(session.engine, "invalidateRect");
+    const invalidate = vi.spyOn(session.engine, "invalidateElement");
     expect(session.beginEdit("a")).toBe(true);
-    expect(invalidate).toHaveBeenCalledWith(TEXT_A.bounds);
+    expect(invalidate).toHaveBeenCalledWith("a");
   });
 
   it("invalidates nothing when the edit does not open", () => {

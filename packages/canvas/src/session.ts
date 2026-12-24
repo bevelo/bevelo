@@ -4,7 +4,7 @@
 import { screenToWorld } from "./surface";
 import type { Camera, Point, Rect } from "./surface";
 import { createCanvasEngine } from "./engine";
-import type { CanvasEngine } from "./engine";
+import type { CanvasEngine, CanvasPaintOutside } from "./engine";
 import type { CanvasRenderBackend } from "./gpu";
 import { composeRenderer, resolveSelectionStyle, unionPainted } from "./compose";
 import type { CanvasSelectionStyle } from "./compose";
@@ -115,6 +115,8 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
    * box: `hits` is asked for points within `reach` world units of the bounds.
    */
   readonly hitOutside?: { readonly reach: number; readonly hits: (element: T, world: Point) => boolean };
+  /** How far elements paint past their bounds, such as a shadow or a title above the box. */
+  readonly paintOutside?: CanvasPaintOutside<T> | undefined;
   /** Alignment snapping configuration (`true` uses 6 px threshold). */
   readonly snap?:
     | boolean
@@ -337,6 +339,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
             hits: (element: T, point: Point) => structure.containerOf(element.id) !== "group" && hitOutside.hits(element, point),
           },
         }),
+    ...(options.paintOutside === undefined ? {} : { paintsOutside: options.paintOutside }),
     ...(options.camera === undefined ? {} : { camera: options.camera }),
     ...(options.maxDirtyRects === undefined ? {} : { maxDirtyRects: options.maxDirtyRects }),
   });
@@ -470,7 +473,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
     if (!options.editor.begin(id, engine.camera())) return false;
     // The host's renderer skips the element while it is open, so its box is repainted now, which
     // erases the pixels it left behind.
-    engine.invalidateRect(element.bounds);
+    engine.invalidateElement(id);
     return true;
   };
 
