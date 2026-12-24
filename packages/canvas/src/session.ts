@@ -5,6 +5,7 @@ import { screenToWorld } from "./surface";
 import type { Camera, Point, Rect } from "./surface";
 import { createCanvasEngine } from "./engine";
 import type { CanvasEngine, CanvasPaintOutside } from "./engine";
+import type { CanvasTileOptions } from "./tiles";
 import type { CanvasRenderBackend } from "./gpu";
 import { composeRenderer, resolveSelectionStyle, unionPainted } from "./compose";
 import type { CanvasSelectionStyle } from "./compose";
@@ -117,6 +118,8 @@ export interface CanvasSessionOptions<T extends CanvasElement = CanvasElement> {
   readonly hitOutside?: { readonly reach: number; readonly hits: (element: T, world: Point) => boolean };
   /** How far elements paint past their bounds, such as a shadow or a title above the box. */
   readonly paintOutside?: CanvasPaintOutside<T> | undefined;
+  /** Paints a crowded window through cached tiles; see `CanvasEngineOptions.tiles`. */
+  readonly tiles?: CanvasTileOptions | undefined;
   /** Alignment snapping configuration (`true` uses 6 px threshold). */
   readonly snap?:
     | boolean
@@ -340,6 +343,7 @@ export function createCanvasSession<T extends CanvasElement>(options: CanvasSess
           },
         }),
     ...(options.paintOutside === undefined ? {} : { paintsOutside: options.paintOutside }),
+    ...(options.tiles === undefined ? {} : { tiles: options.tiles }),
     ...(options.camera === undefined ? {} : { camera: options.camera }),
     ...(options.maxDirtyRects === undefined ? {} : { maxDirtyRects: options.maxDirtyRects }),
   });

@@ -22,6 +22,8 @@ import type {
 import type { CanvasChange, CanvasDocument, CanvasElement, CanvasRenderer } from "./types";
 import type { CanvasBackendKind, CanvasBackendOptions, CanvasGpuEncoder, CanvasRenderBackend } from "./gpu";
 import { createCanvasBackend } from "./gpu";
+import { createTileLayer } from "./tiles";
+import type { CanvasTileOptions, TileLayer } from "./tiles";
 import { containsRect, outset, rectsIntersect } from "./geometry";
 
 /** What {@link createCanvasEngine} takes. */
@@ -49,6 +51,12 @@ export interface CanvasEngineOptions<T extends CanvasElement> {
   readonly hitsOutside?: { readonly reach: number; readonly hits: (element: T, point: Point) => boolean };
   /** How far elements paint past their bounds, such as a shadow or a title above the box. Read by the 2D paint path. */
   readonly paintsOutside?: CanvasPaintOutside<T> | undefined;
+  /**
+   * Paints a crowded window through cached tiles, so that a pan or a zoom paints no element. A zoom
+   * stretches the tiles and sharpens them once it rests. Needs a document whose changes replace an
+   * element instead of mutating it, and a host that keeps calling `paint` while a frame is `pending`.
+   */
+  readonly tiles?: CanvasTileOptions | undefined;
 }
 
 /** How far elements paint past their bounds, in world units. `scale` is device pixels per world unit. */
@@ -71,6 +79,8 @@ export interface CanvasFrame {
   readonly drawn: number;
   readonly candidates: number;
   readonly overlay: boolean;
+  /** Whether another `paint` would show more, though nothing changed: tiles are still being painted. */
+  readonly pending?: boolean;
 }
 
 /** The handle a host keeps. */
@@ -140,20 +150,42 @@ export function createCanvasEngine<T extends CanvasElement>(
     return { x: ratio(target.width, w), y: ratio(target.height, h) };
   };
 
-  const paintReach = (): number => {
-    const reach = options.paintsOutside?.reach(deviceScale) ?? 0;
+  const paintReach = (scale = deviceScale): number => {
+    const reach = options.paintsOutside?.reach(scale) ?? 0;
     return reach > 0 && Number.isFinite(reach) ? reach : 0;
   };
 
   /** The world rect an element paints. */
-  const paintArea = (element: T): Rect => {
-    const by = options.paintsOutside?.by(element, deviceScale) ?? 0;
-    return by > 0 ? outset(element.bounds, Math.min(by, paintReach())) : element.bounds;
+  const paintArea = (element: T, scale = deviceScale): Rect => {
+    const by = options.paintsOutside?.by(element, scale) ?? 0;
+    return by > 0 ? outset(element.bounds, Math.min(by, paintReach(scale))) : element.bounds;
   };
+
+  const listAround = (rect: Rect, scale: number): readonly T[] => {
+    const reach = paintReach(scale);
+    return document.list(reach > 0 ? outset(rect, reach) : rect);
+  };
+
+  const tiles: TileLayer<T> | undefined =
+    options.tiles === undefined || backend !== undefined
+      ? undefined
+      : createTileLayer<T>(
+          {
+            list: listAround,
+            area: paintArea,
+            draw: (target, element, scale) => renderer!.draw(target, element, { scale: scale / screenRatio, offset: camera.offset }),
+          },
+          options.tiles,
+        );
+  const crowdedFrom = options.tiles?.from ?? 64;
+  let screenRatio = 1;
+  let crowded = false;
+  let tilesPending = false;
 
   const measureScale = (): void => {
     const ratio = ratioFor(canvas);
-    const next = camera.scale * Math.min(ratio.x, ratio.y);
+    screenRatio = Math.min(ratio.x, ratio.y);
+    const next = camera.scale * screenRatio;
     deviceScale = Number.isFinite(next) && next > 0 ? next : 1;
   };
 
@@ -193,6 +225,10 @@ export function createCanvasEngine<T extends CanvasElement>(
         }
       }
       return;
+    }
+    if (tiles !== undefined) {
+      tiles.change(kind, id, kind === "remove" ? undefined : document.get(id));
+      tilesPending = true;
     }
     if (areasStale) return;
     const previous = areaOf.get(id);
@@ -328,6 +364,30 @@ export function createCanvasEngine<T extends CanvasElement>(
     return r;
   };
 
+  /** Draws the whole window from tiles, with the overlay above. */
+  const paintTiles = (layer: TileLayer<T>): CanvasFrame => {
+    const target = ctx!;
+    target.save();
+    try {
+      target.setTransform(1, 0, 0, 1, 0, 0);
+      target.clearRect(0, 0, canvas.width, canvas.height);
+      const { drawn, pending } = layer.compose(target, camera, ratioFor(canvas));
+      tilesPending = pending;
+      const overlay = renderer?.drawOverlay !== undefined;
+      if (overlay) {
+        renderer!.overlayBounds?.();
+        applyCam(target, canvas);
+        renderer!.drawOverlay?.(target, camera);
+      }
+      return { rects: 1, drawn, candidates: 0, overlay, pending };
+    } finally {
+      target.restore();
+      areaOf.clear();
+      areasStale = true;
+      batch = dirtyBatch(visible, options.maxDirtyRects === undefined ? {} : { maxRects: options.maxDirtyRects });
+    }
+  };
+
   const paint = (): CanvasFrame => {
     if (destroyed) return { rects: 0, drawn: 0, candidates: 0, overlay: false };
     if (canvas.width !== paintedWidth || canvas.height !== paintedHeight) {
@@ -337,6 +397,22 @@ export function createCanvasEngine<T extends CanvasElement>(
     }
     const rects = dirtyRects(batch);
     const whole = batch.all;
+    if (tiles !== undefined && (whole || rects.length > 0 || tilesPending)) {
+      measureScale();
+      const was = crowded;
+      if (!was || !tilesPending) crowded = listAround(visible, deviceScale).length > crowdedFrom;
+      if (crowded) return paintTiles(tiles);
+      if (was) {
+        rewindows();
+        return paint();
+      }
+      if (tiles.total() <= crowdedFrom) tilesPending = false;
+      else if (rects.length === 0 && !whole) {
+        const warmed = tiles.warm(camera, ratioFor(canvas), surface());
+        tilesPending = warmed.pending;
+        return { rects: 0, drawn: warmed.drawn, candidates: 0, overlay: false, pending: tilesPending };
+      } else tilesPending = true;
+    }
     if (rects.length === 0 && !whole) {
       return { rects: 0, drawn: 0, candidates: 0, overlay: false };
     }
@@ -522,6 +598,7 @@ export function createCanvasEngine<T extends CanvasElement>(
         structureDirty = true;
         dirtyIds.clear();
       }
+      tiles?.invalidate();
       batch = markEverythingDirty(batch);
     },
 
@@ -548,6 +625,7 @@ export function createCanvasEngine<T extends CanvasElement>(
       orderOf.clear();
       dirtyIds.clear();
       backend?.destroy();
+      tiles?.destroy();
     },
   };
 }

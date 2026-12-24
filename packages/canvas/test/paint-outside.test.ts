@@ -5,86 +5,9 @@ import { describe, expect, it } from "vite-plus/test";
 import { forall, gen } from "../../../scripts/lib/verify-kit";
 import { createCanvasEngine } from "../src/engine";
 import { memoryDocument } from "../src/memory";
-import type { MemoryElement } from "../src/memory";
 import type { Camera } from "../src/types";
-
-const SIZE = 48;
-
-interface Card extends MemoryElement {
-  readonly shadow: number;
-}
-
-interface Box {
-  readonly left: number;
-  readonly top: number;
-  readonly right: number;
-  readonly bottom: number;
-}
-
-/** A canvas that keeps one value per pixel, for axis-aligned fills only. */
-function pixelCanvas(): { readonly canvas: HTMLCanvasElement; readonly pixels: () => string } {
-  const canvas = window.document.createElement("canvas");
-  canvas.width = SIZE;
-  canvas.height = SIZE;
-  let grid: string[] = Array.from({ length: SIZE * SIZE }, () => ".");
-  let state = { scale: 1, x: 0, y: 0, clip: { left: 0, top: 0, right: SIZE, bottom: SIZE } as Box };
-  const stack: (typeof state)[] = [];
-  let path: Box = state.clip;
-  const toDevice = (x: number, y: number, width: number, height: number): Box => ({
-    left: Math.round(x * state.scale + state.x),
-    top: Math.round(y * state.scale + state.y),
-    right: Math.round((x + width) * state.scale + state.x),
-    bottom: Math.round((y + height) * state.scale + state.y),
-  });
-  const within = (a: Box, b: Box): Box => ({
-    left: Math.max(a.left, b.left),
-    top: Math.max(a.top, b.top),
-    right: Math.min(a.right, b.right),
-    bottom: Math.min(a.bottom, b.bottom),
-  });
-  const put = (box: Box, value: string): void => {
-    const area = within(box, state.clip);
-    for (let y = area.top; y < area.bottom; y += 1) for (let x = area.left; x < area.right; x += 1) grid[y * SIZE + x] = value;
-  };
-  const ctx = {
-    fillStyle: "",
-    save: () => void stack.push({ ...state }),
-    restore: () => {
-      state = stack.pop() ?? state;
-    },
-    setTransform: (a: number, _b: number, _c: number, _d: number, e: number, f: number) => {
-      state = { ...state, scale: a, x: e, y: f };
-    },
-    translate: (x: number, y: number) => {
-      state = { ...state, x: state.x + x * state.scale, y: state.y + y * state.scale };
-    },
-    scale: (by: number) => {
-      state = { ...state, scale: state.scale * by };
-    },
-    beginPath: () => undefined,
-    rect: (x: number, y: number, width: number, height: number) => {
-      path = toDevice(x, y, width, height);
-    },
-    clip: () => {
-      state = { ...state, clip: within(state.clip, path) };
-    },
-    clearRect: (x: number, y: number, width: number, height: number) => put(toDevice(x, y, width, height), "."),
-    fillRect(this: { fillStyle: string }, x: number, y: number, width: number, height: number) {
-      put(toDevice(x, y, width, height), this.fillStyle);
-    },
-  };
-  canvas.getContext = (() => ctx) as unknown as HTMLCanvasElement["getContext"];
-  const resize = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, "width")!;
-  Object.defineProperty(canvas, "width", {
-    configurable: true,
-    get: () => resize.get!.call(canvas) as number,
-    set: (value: number) => {
-      resize.set!.call(canvas, value);
-      grid = grid.map(() => ".");
-    },
-  });
-  return { canvas, pixels: () => grid.join("") };
-}
+import { pixelCanvas, SIZE } from "./support/pixel-canvas";
+import type { Card } from "./support/pixel-canvas";
 
 function paintingOver(document: ReturnType<typeof memoryDocument<Card>>, camera: Camera) {
   const { canvas, pixels } = pixelCanvas();
