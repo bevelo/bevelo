@@ -1,4 +1,5 @@
 import type { Page } from "playwright/test";
+import { PLAYED_OUT, duringExit, watchExit } from "../motion";
 import { ENGINE_FRAMEWORKS, expect, openScenario, test } from "./support";
 
 /**
@@ -56,10 +57,11 @@ for (const framework of ENGINE_FRAMEWORKS) {
       await page.locator('[data-action="toggle"]').click();
       await expect(panel).toHaveAttribute("data-state", "entering");
       await expect(panel).toHaveAttribute("data-state", "open");
+      await expect(panel).toHaveCSS("opacity", "1");
+      const exit = await watchExit(panel, '[data-state="exiting"]');
       await page.locator('[data-action="toggle"]').click();
-      await expect(panel).toHaveAttribute("data-state", "exiting");
-      expect(await panel.evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
       await expect(panel).toHaveCount(0);
+      expect(await exit()).toEqual(PLAYED_OUT);
     });
 
     test("reopening during the exit cancels it and keeps the same element", async ({ page }) => {
@@ -67,10 +69,13 @@ for (const framework of ENGINE_FRAMEWORKS) {
       const panel = page.locator("[data-panel]");
       await page.locator('[data-action="toggle"]').click();
       await expect(panel).toHaveAttribute("data-state", "open");
-      await page.locator('[data-action="toggle"]').click();
-      await expect(panel).toHaveAttribute("data-state", "exiting");
       const element = await panel.elementHandle();
-      await page.locator('[data-action="toggle"]').click();
+      await duringExit(
+        panel,
+        () => page.locator('[data-action="toggle"]').click(),
+        () => document.querySelector<HTMLElement>('[data-action="toggle"]')!.click(),
+        '[data-state="exiting"]',
+      );
       await expect(panel).toHaveAttribute("data-state", "open");
       expect(await element?.evaluate((el) => el.isConnected)).toBe(true);
       await expect(panel).toHaveCSS("opacity", "1");

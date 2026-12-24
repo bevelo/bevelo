@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { duringExit } from "../../motion"
 import type { Page } from "playwright/test"
 import { collapsibleFixture as fixture } from "../fixtures/collapsible"
 import { expect, test } from "../fixtures"
@@ -48,9 +49,11 @@ test.describe("enhancements", { tag: "@enhancement" }, () => {
     open,
   }) => {
     await open("collapsible", { open: "", "keep-mounted": "", animate: "" })
-    await trigger(page).click()
-    await expect(panel(page)).toHaveAttribute("data-ending-style", "")
-    await panel(page).evaluate((el) => el.setAttribute("inert", ""))
+    await duringExit(
+      panel(page),
+      () => trigger(page).click(),
+      (el) => el.setAttribute("inert", "")
+    )
     await expect(panel(page)).not.toHaveAttribute("data-ending-style", "")
     await expect(output(page, "Last completed")).toHaveText("closed")
     await expect(panel(page)).toHaveAttribute("inert", "")

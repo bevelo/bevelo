@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import type { Page } from "playwright/test"
 import {
   entered,
@@ -378,9 +379,10 @@ test.describe("animation", () => {
     await hover(page, "Save")
     await expect(saveTip(page)).toBeVisible()
     await entered(page)
+    const exit = await watchExit(page.locator(".tooltip:visible"))
     await moveAway(page)
-    await expect(page.locator("[data-ending-style]")).toHaveCount(1)
     await expect(saveTip(page)).toBeHidden()
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 })
 

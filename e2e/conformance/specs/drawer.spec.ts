@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { duringExit } from "../../motion"
 import { expect, test } from "../fixtures"
 import {
   actionOutput,
@@ -430,14 +431,15 @@ test.describe("handle", { tag: "@enhancement" }, () => {
   test("a snap point a controller sets while it animates closed is where it opens next", async ({
     page,
   }) => {
-    await page.keyboard.press("Escape")
-    await expect(drawerDialog(page)).toHaveAttribute("data-ending-style")
-    await page.evaluate(() =>
-      (
-        window as unknown as {
-          drawer: { setSnapPoint: (point: number) => void }
-        }
-      ).drawer.setSnapPoint(1)
+    await duringExit(
+      drawerDialog(page),
+      () => page.keyboard.press("Escape"),
+      () =>
+        (
+          window as unknown as {
+            drawer: { setSnapPoint: (point: number) => void }
+          }
+        ).drawer.setSnapPoint(1)
     )
     await expect(page.getByRole("dialog")).toHaveCount(0)
     // open() resolves when it closes, so it isn't awaited.

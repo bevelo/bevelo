@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { watchExit } from "../../motion"
 import type { Page } from "playwright/test"
 import { expect, shortcutKeys, test } from "../fixtures"
 import { drawerFixture } from "../fixtures/drawer"
@@ -439,10 +440,9 @@ test.describe("page", { tag: "@enhancement" }, () => {
   }) => {
     await open("drawer", { dismissible: "false" })
     await openDrawer(page)
+    const nudge = await watchExit(drawerDialog(page), "*")
     await page.keyboard.press("Escape")
-    expect(
-      await drawerDialog(page).evaluate((el) => el.getAnimations().length)
-    ).toBeGreaterThan(0)
+    await expect.poll(async () => (await nudge()).painted).toBe(true)
     await waitForRest(page)
     await expect(drawerDialog(page)).toBeVisible()
   })

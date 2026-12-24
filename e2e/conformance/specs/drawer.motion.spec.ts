@@ -314,6 +314,15 @@ test.describe("keyboard", { tag: "@enhancement" }, () => {
       covered
     )
 
+  // Waits for the slide under way, if any, to finish, and for the frame that shows it.
+  const slideEnd = (page: Page) =>
+    drawerDialog(page).evaluate(async (el) => {
+      await Promise.all(
+        el.parentElement!.getAnimations().map((slide) => slide.finished)
+      )
+      await new Promise(requestAnimationFrame)
+    })
+
   for (const driver of ["pointer", "scroll-snap"]) {
     test(`with the ${driver} driver it slides up with the keyboard instead of jumping, and back down`, async ({
       page,
@@ -324,7 +333,7 @@ test.describe("keyboard", { tag: "@enhancement" }, () => {
       const before = (await sheetRect(page)).top
       const tops = await recordTops(page, async () => {
         await showKeyboard(page, 300)
-        await page.waitForTimeout(400)
+        await slideEnd(page)
       })
       expect(
         tops.some((top) => top < before - 30 && top > before - 270),
@@ -356,7 +365,7 @@ test.describe("keyboard", { tag: "@enhancement" }, () => {
       await page.evaluate(() =>
         (window as unknown as { __pan: (value: number) => void }).__pan(100)
       )
-      await page.waitForTimeout(300)
+      await slideEnd(page)
     })
     // The keyboard covers 100px less of the layout viewport: one step down, nothing in between.
     expect(tops.at(-1)).toBe(before + 100)
@@ -378,7 +387,7 @@ test.describe("keyboard", { tag: "@enhancement" }, () => {
     await openDrawer(page)
     const tops = await recordTops(page, async () => {
       await showKeyboard(page, 300)
-      await page.waitForTimeout(500)
+      await slideEnd(page)
     })
     const end = tops.at(-1)!
     expect(Math.min(...tops)).toBeGreaterThanOrEqual(end)

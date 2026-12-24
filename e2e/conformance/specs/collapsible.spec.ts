@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import type { Page } from "playwright/test"
 import { collapsibleFixture as fixture } from "../fixtures/collapsible"
 import { expect, lastAction, test } from "../fixtures"
@@ -267,11 +268,10 @@ test.describe("animation", () => {
     open,
   }) => {
     await open("collapsible", { open: "", animate: "" })
+    const exit = await watchExit(page.locator(".collapsible-panel"))
     await trigger(page).click()
-    await expect(
-      page.locator(".collapsible-panel[data-ending-style]")
-    ).toHaveCount(1)
     await expect(content(page)).toBeHidden()
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 
   test("a panel open from the start doesn't animate", async ({

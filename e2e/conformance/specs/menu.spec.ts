@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import type { Locator } from "playwright/test"
 import {
   expect,
@@ -729,8 +730,9 @@ test.describe("animation", () => {
     await expect(menu).toBeVisible()
     await transitionedIn(menu)
 
+    const exit = await watchExit(menu)
     await page.getByRole("button", { name: "File" }).click()
-    await expect(page.locator("[data-ending-style]")).toHaveCount(1)
     await expect(page.getByRole("menu")).toHaveCount(0)
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 })
