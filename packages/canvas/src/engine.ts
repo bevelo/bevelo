@@ -97,6 +97,8 @@ export interface CanvasEngine<_T extends CanvasElement> {
   paint(): CanvasFrame;
   dirty(): DirtyBatch;
   window(): Rect;
+  /** Gives back the memory of everything off screen, such as when the app goes to the background. It is painted again when needed. */
+  trimMemory(): void;
   destroy(): void;
 }
 
@@ -615,6 +617,10 @@ export function createCanvasEngine<T extends CanvasElement>(
     paint,
     dirty: () => batch,
     window: worldWindow,
+
+    trimMemory(): void {
+      tiles?.trim();
+    },
 
     destroy(): void {
       if (destroyed) return;

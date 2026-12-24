@@ -62,6 +62,7 @@ const step = gen.oneOf(
   gen.record({ kind: gen.constant("camera" as const), camera }),
   gen.record({ kind: gen.constant("camera" as const), camera }),
   gen.record({ kind: gen.constant("all" as const) }),
+  gen.record({ kind: gen.constant("trim" as const) }),
 );
 
 const cardsAt = (places: readonly { readonly at: { readonly x: number; readonly y: number }; readonly shadow: number }[]): Card[] =>
@@ -85,6 +86,7 @@ describe("tiles", () => {
         for (const { change, frames, rest } of steps) {
           if (change.kind === "camera") tiled.engine.setCamera(change.camera);
           else if (change.kind === "all") tiled.engine.invalidate();
+          else if (change.kind === "trim") tiled.engine.trimMemory();
           else {
             const id = NAMES[change.index]!;
             const element = document.get(id);
@@ -173,5 +175,37 @@ describe("tiles", () => {
     expect([...live].filter((canvas) => canvas.width > 0).length).toBeLessThanOrEqual(48);
     box.engine.destroy();
     expect([...live].filter((canvas) => canvas.width > 0)).toEqual([]);
+  });
+
+  it("give back what is off screen and keep the picture without painting it again", () => {
+    const { now, wait } = clocked();
+    const live = new Set<HTMLCanvasElement>();
+    const make = surfaces({ count: 0 });
+    const box = painting(crowd(), { scale: 1, offset: { x: 0, y: 0 } }, {
+      from: 0,
+      side: SIDE,
+      now,
+      createCanvas: (width, height) => {
+        const canvas = make(width, height);
+        live.add(canvas);
+        return canvas;
+      },
+    });
+    const held = () => [...live].filter((canvas) => canvas.width > 0).length;
+    settle(box, wait);
+    const atRest = held();
+    for (const scale of [2, 3, 1]) {
+      box.engine.setCamera({ scale, offset: { x: -20 * (scale - 1), y: 0 } });
+      settle(box, wait);
+    }
+    const picture = box.pixels();
+    expect(held()).toBeGreaterThan(atRest);
+    box.engine.trimMemory();
+    expect(held()).toBeLessThanOrEqual(atRest);
+    box.drawn.length = 0;
+    box.engine.setCamera({ scale: 1, offset: { x: 0, y: 0 } });
+    settle(box, wait);
+    expect(box.pixels()).toBe(picture);
+    expect(box.drawn).toEqual([]);
   });
 });
