@@ -60,6 +60,8 @@ export interface TileLayer<T> {
   /** How many elements the document holds. */
   total(): number;
   bytes(): number;
+  /** Gives back every tile the last frame did not draw, except the overview. */
+  trim(): void;
   destroy(): void;
 }
 
@@ -330,8 +332,8 @@ export function createTileLayer<T extends { readonly id: string }>(source: TileS
     height: height / ratio.y / camera.scale,
   });
 
-  const evict = (): void => {
-    if (made * tileBytes <= maxBytes) return;
+  const evict = (limit = maxBytes): void => {
+    if (made * tileBytes <= limit) return;
     while (spare.length > 0) {
       const canvas = spare.pop()!;
       canvas.width = 0;
@@ -343,7 +345,7 @@ export function createTileLayer<T extends { readonly id: string }>(source: TileS
       .filter(({ tile }) => tile.used !== clock)
       .sort((a, b) => a.tile.used - b.tile.used);
     for (const { sheet, key, tile } of idle) {
-      if (made * tileBytes <= maxBytes) return;
+      if (made * tileBytes <= limit) return;
       sheet.tiles.delete(key);
       tile.canvas.width = 0;
       tile.canvas.height = 0;
@@ -467,6 +469,11 @@ export function createTileLayer<T extends { readonly id: string }>(source: TileS
     },
 
     bytes: () => made * tileBytes,
+
+    trim() {
+      abandon();
+      evict(0);
+    },
 
     destroy() {
       abandon();
