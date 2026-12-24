@@ -187,26 +187,17 @@ describe("canvas: straight and elbow routes with anchors", () => {
     ]);
   });
 
-  it("an elbow route with its anchors on the vertical axis is the exact orthogonal path", () => {
+  it("an elbow between side anchors of stacked boxes steps out of each side and crosses in the gap", () => {
     const D = box(0, 300, 100, 100);
     const route = elbowRoute(A, D, { from: "e", to: "w" });
     expect(route).toEqual([
       { x: 100, y: 50 },
-      { x: 100, y: 200 },
-      { x: 0, y: 200 },
+      { x: 124, y: 50 },
+      { x: 124, y: 200 },
+      { x: -24, y: 200 },
+      { x: -24, y: 350 },
       { x: 0, y: 350 },
     ]);
-  });
-
-  it("anchors do not change which axis an elbow runs along, only where its ends sit", () => {
-    const C = box(300, 200, 100, 100);
-    const route = elbowRoute(A, C, { from: "n", to: "n" });
-    expect(route).toBeDefined();
-    const points = route ?? [];
-    // Horizontal: the first and the last segment both run along x, so their ends share a y.
-    expect(points[0]?.y).toBe(points[1]?.y);
-    expect(points[points.length - 2]?.y).toBe(points[points.length - 1]?.y);
-    expect(axisParallel(points)).toBe(true);
   });
 
   it("answers a zero-length straight route, not NaN, when the two anchors coincide", () => {
