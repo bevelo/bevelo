@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import type { Locator, Page } from "playwright/test"
 import {
   entered,
@@ -638,11 +639,11 @@ test.describe("animation", () => {
     await trigger(page, "Products").hover()
     await expect(link(page, "Analytics")).toBeVisible()
     await entered(page)
+    const exit = await watchExit(page.locator(".nav-viewport"))
     await moveAway(page)
-    await expect(page.locator(".nav-viewport[data-ending-style]")).toHaveCount(
-      1
-    )
+    await expect(viewport(page)).toBeHidden()
     await expect(link(page, "Analytics")).toBeHidden()
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 
   test("a menu opening from closed has no motion", async ({ page }) => {
@@ -714,10 +715,13 @@ test.describe("animation", () => {
     await expect(link(page, "Analytics")).toBeVisible()
     // A content leaving before it finished coming in reverses its entrance, which is shorter.
     await page.waitForFunction(() => document.getAnimations().length === 0)
+    const exit = await watchExit(
+      page.locator(".nav-content", { has: link(page, "Analytics") })
+    )
     await pointAt(page, trigger(page, "Resources"))
-    await expect(page.locator(".nav-content[data-ending-style]")).toHaveCount(1)
     await expect(link(page, "Analytics")).toBeHidden()
     await expect(link(page, "Blog")).toBeVisible()
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 })
 

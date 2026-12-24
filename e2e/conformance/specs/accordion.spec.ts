@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import {
   expect,
   lastAction,
@@ -453,11 +454,10 @@ test.describe("animation", () => {
     open,
   }) => {
     await open("accordion", { animate: "" })
+    const exit = await watchExit(regionNamed(page, "Shipping"))
     await triggerNamed(page, "Shipping").click()
-    await expect(
-      page.locator('[role="region"][data-ending-style]')
-    ).toHaveCount(1)
     await expect(page.getByRole("region")).toHaveCount(0)
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 
   test("an initially open panel does not animate", async ({ page, open }) => {

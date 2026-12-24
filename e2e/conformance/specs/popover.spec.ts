@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import type { Page } from "playwright/test"
 import {
   dialogNamesAtFocus,
@@ -870,11 +871,10 @@ test.describe("animation", () => {
     await trigger(page).click()
     await expect(dialog(page)).toBeVisible()
     await transitionedIn(dialog(page))
+    const exit = await watchExit(dialog(page))
     await trigger(page).click()
-    await expect(
-      page.locator('[role="dialog"][data-ending-style]')
-    ).toHaveCount(1)
     await expect(page.getByRole("dialog")).toHaveCount(0)
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 
   test("exit keyframes keyed on data-closed play before the popup unmounts", async ({

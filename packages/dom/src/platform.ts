@@ -1103,8 +1103,23 @@ function waitFor(element: HTMLElement, timeout: number): number {
   return motion === undefined ? timeout : Math.max(timeout, motion + 50);
 }
 
+/** How long until the last running animation that has an end reaches it, in ms; 0 when there is none. */
+function timeLeft(animations: readonly Animation[]): number {
+  let left = 0;
+  for (const animation of animations) {
+    const end = Number(animation.effect?.getComputedTiming().endTime);
+    if (animation.playState === "running" && Number.isFinite(end)) {
+      left = Math.max(left, (end - Number(animation.currentTime)) / Math.abs(animation.playbackRate));
+    }
+  }
+  return left;
+}
+
 export interface SettleOptions {
-  /** Longest the wait may last, in ms. Defaults to {@link PRESENCE_TIMEOUT}. */
+  /**
+   * How long to wait, in ms, for an animation that isn't getting nearer its end. A longer
+   * declared motion raises it. Defaults to {@link PRESENCE_TIMEOUT}.
+   */
   timeout?: number;
   /** The host's reduced-motion answer; omitted, the document's media query decides. */
   reducedMotion?: boolean;
@@ -1180,8 +1195,28 @@ export function whenSettled(
     }
     // The timeout is the safety net: a paused, stuck or infinitely looping
     // animation reports finished never, and a layer must not stay up forever.
-    const timer = setTimeout(finish, waitFor(element, timeout));
-    cancelWait = () => clearTimeout(timer);
+    // A busy page starts and paints a motion late, so one still moving toward
+    // its end when the timeout comes is waited for, not cut.
+    let left = Infinity;
+    const arm = (wait: number): void => {
+      const timer = setTimeout(() => {
+        if (doc.visibilityState === "hidden") {
+          finish();
+          return;
+        }
+        cancelWait = afterPaint(doc, () => {
+          const now = timeLeft(animations);
+          if (now > 0 && now < left) {
+            left = now;
+            arm(now + 50);
+          } else {
+            finish();
+          }
+        });
+      }, wait);
+      cancelWait = () => clearTimeout(timer);
+    };
+    arm(waitFor(element, timeout));
     void Promise.allSettled(animations.map((animation) => animation.finished)).then(finish);
   });
   return cleanup;

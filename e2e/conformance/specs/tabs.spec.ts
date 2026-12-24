@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, watchExit } from "../../motion"
 import {
   coversTab,
   expect,
@@ -634,13 +635,12 @@ test.describe("animation", () => {
   }) => {
     await open("tabs", { animate: "" })
     await expect(panelNamed(page, "Account")).toBeVisible()
+    const exit = await watchExit(panelNamed(page, "Account"))
     await tabNamed(page, "Password").click()
-    await expect(
-      page.locator('[role="tabpanel"][data-ending-style]')
-    ).toHaveCount(1)
     await expect(panelNamed(page, "Password")).toBeVisible()
     await expect(page.getByRole("tabpanel")).toHaveCount(1)
     await expect(panelNamed(page, "Account")).toBeHidden()
+    expect(await exit()).toEqual(PLAYED_OUT)
   })
 
   test("exit keyframes keyed on the selected state play on the previous panel", async ({

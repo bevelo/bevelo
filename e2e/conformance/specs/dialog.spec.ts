@@ -1,4 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
+import { PLAYED_OUT, duringExit, watchExit } from "../../motion"
 import type { Page } from "playwright/test"
 import {
   dialogNamesAtFocus,
@@ -991,9 +992,11 @@ test.describe("animation", () => {
     await open("dialog", { animate: "" })
     await openWithKeyboard(page)
     await entered(page)
-    await page.keyboard.press("Escape")
-    await expect(page.locator(".dialog[data-ending-style]")).toHaveCount(1)
-    await page.keyboard.press("Enter")
+    await duringExit(
+      page.locator(".dialog"),
+      () => page.keyboard.press("Escape"),
+      () => (document.activeElement as HTMLElement).click()
+    )
     await expect(field(page)).toBeFocused()
     await expect
       .poll(
@@ -1025,14 +1028,17 @@ test.describe("animation", () => {
         )
       )
       .toBe(true)
+    const exits = [
+      await watchExit(page.locator(".dialog")),
+      await watchExit(page.locator(".dialog-backdrop")),
+    ]
     await page.keyboard.press("Escape")
-    await expect(page.locator(".dialog[data-ending-style]")).toHaveCount(1)
-    await expect(
-      page.locator(".dialog-backdrop[data-ending-style]")
-    ).toHaveCount(1)
     // Custom elements stay in the page, hidden.
     await expect(page.locator(".dialog:visible")).toHaveCount(0)
     await expect(page.locator(".dialog-backdrop:visible")).toHaveCount(0)
+    for (const exit of exits) {
+      expect(await exit()).toEqual(PLAYED_OUT)
+    }
   })
 
   test("the dialog and its backdrop keep data-ending-style until they unmount", async ({

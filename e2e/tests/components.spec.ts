@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright/test";
+import { PLAYED_OUT, duringExit, watchExit } from "../motion";
 import { centerOf, drag, expect, expectSettled, openFixture, openScenario, press, stateText, test } from "./support";
 
 /**
@@ -154,13 +155,28 @@ for (const adapter of ADAPTERS) {
         await trigger(page).click();
         await expect(content(page)).toHaveAttribute("data-state", "open");
         await expect(content(page)).toHaveCSS("opacity", "1");
-        await page.keyboard.press("Escape");
         // The exit is a 400ms opacity transition: while it runs the closed content is still
         // painted, marked data-ending-style, with the transition running.
-        await expect(content(page)).toHaveAttribute("data-ending-style", "");
-        expect(await content(page).evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
-        await expect(content(page)).toBeVisible();
+        const exit = await watchExit(content(page));
+        await page.keyboard.press("Escape");
         await expect(content(page)).toBeHidden();
+        expect(await exit()).toEqual(PLAYED_OUT);
+      });
+
+      // A busy page starts and paints a motion late: the exit is then over later than its style says.
+      test("an exit that runs behind is not cut short", async ({ page }) => {
+        await openScenario(page, overlay, adapter);
+        await trigger(page).click();
+        await expect(content(page)).toHaveAttribute("data-state", "open");
+        await expect(content(page)).toHaveCSS("opacity", "1");
+        const exit = await watchExit(content(page));
+        await duringExit(
+          content(page),
+          () => page.keyboard.press("Escape"),
+          (el) => el.getAnimations().forEach((motion) => motion.updatePlaybackRate(0.5)),
+        );
+        await expect(content(page)).toBeHidden();
+        expect(await exit()).toEqual(PLAYED_OUT);
       });
 
       test("under reduced motion closes without an exit window", async ({ page }) => {
@@ -220,11 +236,26 @@ for (const adapter of ADAPTERS) {
       await trigger(page).click();
       await expect(content(page)).toHaveAttribute("data-state", "open");
       await expect(content(page)).toHaveCSS("opacity", "1");
+      const exit = await watchExit(content(page));
       await page.keyboard.press("Escape");
-      await expect(content(page)).toHaveAttribute("data-ending-style", "");
-      expect(await content(page).evaluate((el) => el.getAnimations().length)).toBeGreaterThan(0);
-      await expect(content(page)).toBeVisible();
       await expect(content(page)).toBeHidden();
+      expect(await exit()).toEqual(PLAYED_OUT);
+    });
+
+    // A busy page starts and paints a motion late: the exit is then over later than its style says.
+    test("an exit that runs behind is not cut short", async ({ page }) => {
+      await openScenario(page, "menu", adapter);
+      await trigger(page).click();
+      await expect(content(page)).toHaveAttribute("data-state", "open");
+      await expect(content(page)).toHaveCSS("opacity", "1");
+      const exit = await watchExit(content(page));
+      await duringExit(
+        content(page),
+        () => page.keyboard.press("Escape"),
+        (el) => el.getAnimations().forEach((motion) => motion.updatePlaybackRate(0.5)),
+      );
+      await expect(content(page)).toBeHidden();
+      expect(await exit()).toEqual(PLAYED_OUT);
     });
 
     test("under reduced motion closes without an exit window", async ({ page }) => {
