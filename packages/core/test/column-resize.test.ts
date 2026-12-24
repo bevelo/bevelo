@@ -59,6 +59,7 @@ function pointer(target: EventTarget, type: string, x: number, init: PointerEven
     new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
+      buttons: type === "pointermove" ? 1 : 0,
       pointerId: 1,
       pointerType: "mouse",
       isPrimary: true,

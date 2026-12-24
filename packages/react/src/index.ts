@@ -576,6 +576,7 @@ export { createRatingController, Rating, RatingItem } from "./rating";
 export type { RatingApi, RatingItemProps, RatingItemState, RatingProps } from "./rating";
 export {
   createResizableController,
+  createResizablePanelController,
   Resizable,
   ResizableHandle,
   ResizablePanel,
@@ -584,6 +585,7 @@ export {
 export type {
   ResizableController,
   ResizableHandleState,
+  ResizablePanelController,
   ResizablePanelState,
   ResizableProps,
 } from "./resizable";

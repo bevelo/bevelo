@@ -252,17 +252,21 @@ const FREE: ResizableBounds = {
 /**
  * A layout every panel allows that adds up to 100: scaled to 100 when it does
  * not, each size settled into its panel's bounds, and whatever that leaves
- * over or short shared out in order. A collapsed panel stays collapsed.
+ * over or short shared out in order. A collapsed panel stays collapsed, and one
+ * that `open` marks stops at its minimum instead of collapsing.
  */
 export function fitLayout(
   layout: readonly number[],
   bounds: readonly ResizableBounds[],
+  open: readonly boolean[] = [],
 ): readonly number[] {
   const sum = total(layout);
   const scale = sum > EPSILON && !sameSize(sum, 100) ? 100 / sum : 1;
   const next = layout.map((size, index) => {
     const panel = bounds[index];
-    return panel === undefined ? size * scale : settleSize(panel, size * scale, size * scale);
+    if (panel === undefined) return size * scale;
+    if (open[index] === true) return clampNumber(size * scale, panel.min, panel.max);
+    return settleSize(panel, size * scale, size * scale);
   });
   let left = 100 - total(next);
   for (let index = 0; index < next.length && Math.abs(left) > EPSILON; index += 1) {
@@ -293,6 +297,17 @@ export function fitLayout(
   return next;
 }
 
+/**
+ * Which panels are open, so bounds that move past an open panel's size, as they
+ * do when a window shrinks, hold it at its minimum rather than collapse it.
+ */
+export function openPanels(
+  layout: readonly number[],
+  bounds: readonly ResizableBounds[],
+): readonly boolean[] {
+  return layout.map((size, index) => size > (bounds[index]?.collapsed ?? 0) + EPSILON);
+}
+
 /** Where panels start: their own size, and what is left shared by the rest. */
 export function startingLayout(bounds: readonly ResizableBounds[]): readonly number[] {
   const given = bounds.filter((panel) => panel.initial !== undefined);
@@ -310,7 +325,11 @@ export function startingLayout(bounds: readonly ResizableBounds[]): readonly num
  * and the result fits.
  */
 export function carriedLayout(
-  previous: { readonly ids: readonly string[]; readonly layout: readonly number[] },
+  previous: {
+    readonly ids: readonly string[];
+    readonly layout: readonly number[];
+    readonly bounds: readonly ResizableBounds[];
+  },
   ids: readonly string[],
   bounds: readonly ResizableBounds[],
 ): readonly number[] {
@@ -321,9 +340,11 @@ export function carriedLayout(
   );
   const keptTotal = total(ids.map((id) => kept.get(id) ?? 0));
   const room = Math.max(0, 100 - total(fresh.map((size) => size ?? 0)));
+  const wasOpen = openPanels(previous.layout, previous.bounds);
   return fitLayout(
     ids.map((id, index) => fresh[index] ?? ((kept.get(id) ?? 0) / (keptTotal || 1)) * room),
     bounds,
+    ids.map((id) => wasOpen[previous.ids.indexOf(id)] === true),
   );
 }
 

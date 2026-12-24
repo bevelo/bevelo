@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.15
+
+`@bevelo/dom` 0.1.9, `@bevelo/core` 0.1.13 and `@bevelo/react` 0.1.14.
+
+- **One panel's controller.** `createResizablePanelController()` with `controller` on a `ResizablePanel` collapses, expands, resizes and reads that panel, for a host that holds the panel rather than the group. An order given in the same commit as new bounds applies to those bounds.
+- **`onResize` on a panel and `onDragging` on a handle.** A panel reports its own size however it changed. A handle reports a pointer drag as it starts, and as it ends, after the last size.
+- **`inertWhenCollapsed`.** Turn it off for a panel whose content shows elsewhere while collapsed, like a sidebar that floats over the page.
+- **Panels inside host components mount once.** Their content renders in the first commit and on the server, at the panel's own size, and is never mounted twice.
+- **Presses beside a handle.** Where the page shows the resize cursor, a press always drags, even over content that handles presses itself, and the area is slightly wider (5 pixels each side of a thin line, 15 for touch). A layer inside a panel that covers the handle keeps its presses.
+- **Bounds that move past an open panel** hold it at its minimum. It collapsed before when the minimum more than doubled its size, as in a window that narrows quickly.
+- **The resize cursor goes with the handle.** When a drag ends past a limit, or a key, a lock or a resized window moves the handle from under a resting pointer, the page's cursor and `data-hovering` clear at once.
+- **Prevented events.** A handle leaves a key or a double-click alone when the host prevented it.
+
 ## 0.1.14
 
 `@bevelo/dom` 0.1.8 and `@bevelo/core` 0.1.12.
