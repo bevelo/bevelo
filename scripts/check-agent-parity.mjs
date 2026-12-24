@@ -14,7 +14,7 @@
 // example variant. A framework whose fixture mounts another variant shows other
 // content, so it is not compared.
 //
-// Run after `pnpm build:apps` (it serves apps/playground/dist), or against a
+// Run after `pnpm --filter @bevelo/playground build` (it serves apps/playground/dist), or against a
 // running playground with `--base http://localhost:<port>`. `--only a,b` limits
 // the run to those components.
 import { chromium } from "playwright";
@@ -80,7 +80,7 @@ const MIME = {
 let server;
 if (origin === undefined) {
   if (!existsSync(dist)) {
-    console.log("agent-parity: apps/playground/dist is missing — run `pnpm build:apps` first");
+    console.log("agent-parity: apps/playground/dist is missing — run `pnpm --filter @bevelo/playground build` first");
     process.exit(1);
   }
   server = createServer((request, response) => {

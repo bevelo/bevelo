@@ -87,12 +87,28 @@ function run(cmd, args, cwd) {
   return result.stdout;
 }
 
-const packages = readdirSync(join(root, "packages"))
+const published = readdirSync(join(root, "packages"))
   .filter((dir) => !SKIP.has(dir))
   .map((dir) => ({ dir, path: join(root, "packages", dir) }))
   .filter(({ path }) => existsSync(join(path, "package.json")))
   .map((pkg) => ({ ...pkg, manifest: readJson(join(pkg.path, "package.json")) }))
   .filter(({ manifest }) => !manifest.private && (manifest.publishConfig?.exports ?? manifest.exports));
+
+/** The filtered packages and every workspace package a consumer installs with them. */
+function withDependencies(dirs) {
+  const wanted = new Set(dirs);
+  for (const dir of wanted) {
+    const manifest = published.find((pkg) => pkg.dir === dir)?.manifest;
+    if (manifest === undefined) throw new Error(`--filter names ${dir}, which is not a published package`);
+    for (const { dir: used, manifest: { name } } of published) {
+      if (name in { ...manifest.dependencies, ...manifest.peerDependencies }) wanted.add(used);
+    }
+  }
+  return wanted;
+}
+
+const needed = filter && withDependencies(filter);
+const packages = needed ? published.filter(({ dir }) => needed.has(dir)) : published;
 
 const missingDist = packages.filter(({ path }) => !existsSync(join(path, "dist")));
 if (missingDist.length > 0) {
