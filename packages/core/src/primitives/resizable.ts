@@ -51,6 +51,7 @@ import {
   isAbsoluteSize,
   isSizeCollapsed,
   keyMove,
+  openPanels,
   resizeLayoutAt,
   resizeLayoutPanel,
   sameLayout,
@@ -190,6 +191,7 @@ function signatureOf(panels: readonly ResizablePanel[]): string {
         panel.max ?? "",
         panel.collapsible === true ? "c" : "",
         panel.collapsedSize ?? "",
+        panel.inertWhenCollapsed === false ? "live" : "",
       ].join(":"),
     )
     .join("|");
@@ -307,7 +309,7 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
     const ids = panels.map((panel) => panel.id);
     const layout =
       state.ids.length > 0
-        ? carriedLayout({ ids: state.ids, layout: state.layout }, ids, bounds)
+        ? carriedLayout(state, ids, bounds)
         : seedLayout(options, ids, bounds);
     return { ...settings, signature, bounds, ids, layout };
   },
@@ -567,9 +569,10 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
         // A size in pixels is a different percentage of a different group, so
         // the panels move as the group does, with the `resize` reason.
         const bounds = boundsFor(panels, space);
+        const open = openPanels(current(), get().bounds);
         set({ bounds });
         if (drag !== undefined) return;
-        request(fitLayout(current(), bounds), "resize");
+        request(fitLayout(current(), bounds, open), "resize");
         // No gesture completes this one, so a controlled host that ignores it
         // leaves nothing asked for.
         requested = undefined;
@@ -595,10 +598,11 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
         const ended = drag;
         if (ended === undefined) return;
         drag = undefined;
-        set({ dragging: false, dragIndex: undefined });
         // Bounds that changed since the last move fit as part of the drag, so
         // this write cannot end it a second time.
         request(fitLayout(restore ? ended.base : current(), get().bounds), "drag", event);
+        // After the last layout, so whoever hears the drag end reads its result.
+        set({ dragging: false, dragIndex: undefined });
         complete(ended.base, "drag", event);
       },
       toggleAt,
@@ -707,7 +711,7 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
             ...(current.ids[index] === undefined ? {} : { id: current.ids[index] }),
           };
         },
-        live: (current, _options, address): Record<string, AttrValue> => {
+        live: (current, opts, address): Record<string, AttrValue> => {
           const index = address.index ?? 0;
           const size = current.layout[index] ?? 0;
           const bounds = current.bounds[index];
@@ -716,7 +720,12 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
             "data-size": size,
             "data-collapsed": collapsed ? "" : undefined,
             // Nothing shows, so nothing inside it takes focus or is read out.
-            inert: collapsed && sameSize(size, 0) ? "" : undefined,
+            inert:
+              collapsed &&
+              sameSize(size, 0) &&
+              (opts.panels ?? [])[index]?.inertWhenCollapsed !== false
+                ? ""
+                : undefined,
             // The basis is the panel's share of the whole group, and every
             // panel shrinks from it in proportion, so what the handles take
             // comes off each panel by its share and a panel's share of the
@@ -793,6 +802,7 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
           const api = ctx.api;
           return {
             keydown: (event) => {
+              if (event.defaultPrevented) return;
               const stroke = inputKeyStroke(event);
               if (stroke === undefined) return;
               // Alt, Control and Meta with an arrow belong to the browser and
@@ -812,7 +822,7 @@ export const resizablePrimitive = /* @__PURE__ */ definePrimitive<
               api.commitKeys();
             },
             dblclick: (event) => {
-              if (ctx.api.isLocked(index)) return;
+              if (event.defaultPrevented || ctx.api.isLocked(index)) return;
               ctx.api.toggleAt(index, event);
             },
           };

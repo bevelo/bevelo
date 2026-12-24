@@ -312,7 +312,7 @@ describe("@bevelo/dom helpers and platform surfaces", () => {
       onMove: (s) => moves.push(s.x),
       onEnd: (_e, canceled) => ends.push(canceled),
     });
-    document.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, clientX: 25, clientY: 10 }));
+    document.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, buttons: 1, clientX: 25, clientY: 10 }));
     document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(moves).toEqual([25]);
     expect(ends).toEqual([true]);
@@ -468,7 +468,9 @@ describe("@bevelo/dom helpers and platform surfaces", () => {
     expect(typeof isTabbable(r1)).toBe("boolean");
   });
 
-  it("covers resizable hover, crossing handles, click-swallow beside handle, touch hold, and track pointerup/cancel", () => {
+  it("covers resizable hover, crossing handles, click-swallow beside handle, touch hold, and track pointerup/cancel", async () => {
+    // The frame an earlier drag's end asked for.
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     vi.useFakeTimers();
     const root = document.createElement("div");
     root.setAttribute("data-part", "resizable");
@@ -521,7 +523,7 @@ describe("@bevelo/dom helpers and platform surfaces", () => {
     });
 
     const origElFromPoint = document.elementFromPoint;
-    document.elementFromPoint = () => insidePanel;
+    document.elementFromPoint = (x, y) => (x === 101 ? hX : y === 51 ? hY : insidePanel);
     try {
       document.dispatchEvent(new PointerEvent("pointermove", { pointerId: 1, buttons: 0, pointerType: "mouse", clientX: 100, clientY: 50 }));
       vi.advanceTimersByTime(32);
@@ -541,6 +543,28 @@ describe("@bevelo/dom helpers and platform surfaces", () => {
       Object.defineProperty(touchEnd, "touches", { value: [] });
       document.dispatchEvent(touchEnd);
       relX?.();
+
+      // A layer drawn over a handle keeps the presses beside it too.
+      relX = undefined as (() => void) | undefined;
+      document.elementFromPoint = () => insidePanel;
+      insidePanel.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: "mouse", clientX: 104, clientY: 20 }));
+      expect(relX).toBeUndefined();
+
+      // Beside a handle in view, the press is the handle's before the content hears it.
+      document.elementFromPoint = () => hX;
+      const heard = vi.fn((event: Event) => event.preventDefault());
+      insidePanel.addEventListener("pointerdown", heard);
+      insidePanel.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: "mouse", clientX: 104, clientY: 20 }));
+      expect(heard).not.toHaveBeenCalled();
+      expect(relX).toBeTypeOf("function");
+      relX?.();
+
+      // On the handle itself, a host that prevents the press keeps it.
+      relX = undefined as (() => void) | undefined;
+      hX.addEventListener("pointerdown", heard);
+      hX.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, isPrimary: true, pointerType: "mouse", clientX: 101, clientY: 20 }));
+      expect(heard).toHaveBeenCalledTimes(1);
+      expect(relX).toBeUndefined();
     } finally {
       document.elementFromPoint = origElFromPoint;
       unX();

@@ -17,6 +17,7 @@ import { resizablePrimitive } from "@bevelo/core/primitives/resizable";
 import type {
   PrimitiveResizableApi,
   PrimitiveResizableOptions,
+  PrimitiveResizableState,
   ResizableLayoutChangeDetails,
   ResizableLayoutCommitDetails,
 } from "@bevelo/core/primitives/resizable";
@@ -62,6 +63,22 @@ export interface ResizableController {
 /** Creates an imperative controller for a `Resizable` group. */
 export function createResizableController(): Controller<ResizableController> {
   return createController<ResizableController>();
+}
+
+/** One panel's imperative half, for a host that holds the panel rather than the group. */
+export interface ResizablePanelController {
+  /** The panel's size in percent, or undefined until the group has laid it out. */
+  getSize(): number | undefined;
+  isCollapsed(): boolean;
+  resize(size: ResizableSize): void;
+  collapse(): void;
+  /** Expands the panel to the size it had before it collapsed, or its minimum. */
+  expand(): void;
+}
+
+/** Creates an imperative controller for one `ResizablePanel`. */
+export function createResizablePanelController(): Controller<ResizablePanelController> {
+  return createController<ResizablePanelController>();
 }
 
 /** The state a panel's render function and class-name function receive. */
@@ -153,6 +170,7 @@ interface ResizableEntry {
   readonly max?: ResizableSize;
   readonly collapsible?: boolean;
   readonly collapsedSize?: ResizableSize;
+  readonly inertWhenCollapsed?: boolean;
   readonly disabled?: boolean;
 }
 
@@ -190,6 +208,7 @@ function panelEntry(token: string, props: Readonly<Record<string, unknown>>): Re
     ...(max === undefined ? {} : { max }),
     ...(collapsedSize === undefined ? {} : { collapsedSize }),
     ...(props["collapsible"] === true ? { collapsible: true } : {}),
+    ...(props["inertWhenCollapsed"] === false ? { inertWhenCollapsed: false } : {}),
   };
 }
 
@@ -210,6 +229,7 @@ function panelData(entries: readonly ResizableEntry[], seed: string): ResizableP
     ...(entry.max === undefined ? {} : { max: entry.max }),
     ...(entry.collapsible === true ? { collapsible: true } : {}),
     ...(entry.collapsedSize === undefined ? {} : { collapsedSize: entry.collapsedSize }),
+    ...(entry.inertWhenCollapsed === false ? { inertWhenCollapsed: false } : {}),
   }));
 }
 
@@ -224,6 +244,7 @@ function panelsSignature(panels: readonly ResizablePanelData[]): string {
         panel.max ?? "",
         panel.collapsible === true ? "c" : "",
         panel.collapsedSize ?? "",
+        panel.inertWhenCollapsed === false ? "live" : "",
       ].join(":"),
     )
     .join("|");
@@ -252,15 +273,30 @@ function panelContent(children: ReactNode | readonly Child[] | undefined): React
   return Children.toArray(children);
 }
 
+/** The index of a panel the group has not placed yet. No panel has it, so its part is absent. */
+const UNPLACED = Number.MAX_SAFE_INTEGER;
+
+/**
+ * The flex of a panel before the group places it, on the server and in the
+ * first commit: its own size, or an equal share of what is left.
+ */
+function unplacedFlex(size: ResizableSize | undefined): string {
+  if (size === undefined) return "1 1 0%";
+  const text = String(size);
+  return text.endsWith("px") || text.endsWith("rem") ? `0 1 ${text}` : `${String(parseFloat(text))} 1 0%`;
+}
+
 /** One panel: a component so the hook count follows this panel, not the group. */
 function ResizablePanelAt(props: {
   readonly handle: ResizableHandle;
   readonly index: number;
   readonly content: ReactNode;
+  readonly state?: ResizablePanelState;
+  readonly defaultSize?: ResizableSize | undefined;
   readonly hostProps?: Record<string, unknown> | undefined;
 }): ReactNode {
   const { content, hostProps } = props;
-  return usePart(
+  const part = usePart(
     props.handle,
     "panel",
     {
@@ -269,6 +305,29 @@ function ResizablePanelAt(props: {
     },
     undefined,
     { index: props.index },
+  );
+  if (part !== null) return part;
+  // The group has no such panel yet: it learns of one after the commit that
+  // mounts it. This is the element the part then takes over, so the content
+  // mounts once.
+  const className = hostProps?.["className"];
+  return createElement(
+    "div",
+    {
+      "data-panel": "",
+      "data-slot": "resizable-panel",
+      "data-part": "panel",
+      ...hostProps,
+      className: typeof className === "function" ? className(props.state) : className,
+      style: {
+        flex: unplacedFlex(props.defaultSize),
+        minWidth: 0,
+        minHeight: 0,
+        overflow: "hidden",
+        ...(hostProps?.["style"] as CSSProperties | undefined),
+      },
+    } as Record<string, unknown>,
+    content,
   );
 }
 
@@ -284,7 +343,7 @@ function ResizableHandleAt(props: {
   });
 }
 
-type PanelProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "className"> & {
+type PanelProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "className" | "onResize"> & {
   readonly defaultSize?: ResizableSize | undefined;
   readonly minSize?: ResizableSize | undefined;
   readonly maxSize?: ResizableSize | undefined;
@@ -292,6 +351,19 @@ type PanelProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "className"
   readonly collapsible?: boolean | undefined;
   /** The size a collapsible panel collapses to. Defaults to 0. */
   readonly collapsedSize?: ResizableSize | undefined;
+  /**
+   * Whether the panel is `inert` while collapsed to nothing. Defaults to true.
+   * Turn it off when its content shows elsewhere meanwhile, like a sidebar that
+   * floats over the page.
+   */
+  readonly inertWhenCollapsed?: boolean | undefined;
+  /**
+   * Reports the panel's size in percent once it is laid out and on every
+   * change, whatever made it, including each frame of a drag.
+   */
+  readonly onResize?: ((size: number, previous: number | undefined) => void) | undefined;
+  /** Resizes, collapses and reads this panel. */
+  readonly controller?: Controller<ResizablePanelController> | undefined;
   readonly className?: string | ((state: ResizablePanelState) => string) | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly children?: ReactNode | ((state: ResizablePanelState) => ReactNode);
@@ -304,6 +376,8 @@ type HandleProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "className
     | undefined;
   /** Stops this handle: no drags and no keys, and it leaves the tab order. */
   readonly disabled?: boolean | undefined;
+  /** Reports a pointer drag as it starts, and as it ends, after the last size. */
+  readonly onDragging?: ((dragging: boolean) => void) | undefined;
   readonly className?: string | ((state: ResizableHandleState) => string) | undefined;
   readonly ref?: Ref<HTMLDivElement> | undefined;
   readonly children?: ReactNode | ((state: ResizableHandleState) => ReactNode);
@@ -319,7 +393,8 @@ type HandleProps = Omit<ComponentPropsWithoutRef<"div">, "children" | "className
 function ComposedPanel(props: PanelProps & { readonly walkIndex?: number | undefined }): ReactNode {
   const ctx = useContext(ResizableCompoundContext);
   const token = useId();
-  const partRef = useCollectionItem(ctx?.register, panelEntry(token, props));
+  const entry = panelEntry(token, props);
+  const partRef = useCollectionItem(ctx?.register, entry);
   const readsSize = useRef(false);
   const readsCollapsed = useRef(false);
   const collapsedNow = useRef<() => boolean>(() => false);
@@ -344,15 +419,20 @@ function ComposedPanel(props: PanelProps & { readonly walkIndex?: number | undef
     maxSize: _max,
     collapsible: _collapsible,
     collapsedSize: _collapsed,
+    inertWhenCollapsed: _inert,
+    onResize,
+    controller,
     children,
     walkIndex,
     ref,
     ...rest
   } = props;
+  // A panel inside a host component has no index until its registration lands,
+  // in the commit that mounts it. Its content renders from the start.
+  const index = ctx?.indexOf.get(token) ?? walkIndex ?? UNPLACED;
+  const placed = ctx?.indexOf.has(token) === true ? ctx.panels : EMPTY_PANELS;
+  usePanelReports(ctx?.handle, placed, index, entry, onResize, controller);
   if (ctx === null) return null;
-  const index = ctx.indexOf.get(token) ?? walkIndex;
-  // A panel inside a host component has no index until its registration lands.
-  if (index === undefined) return createElement("div", { ref: partRef, hidden: true });
   const api = apiOf(ctx.handle);
   const size = api.getLayout()[index] ?? 0;
   const collapsed = api.isCollapsed(index);
@@ -374,8 +454,110 @@ function ComposedPanel(props: PanelProps & { readonly walkIndex?: number | undef
     handle: ctx.handle,
     index,
     content: body,
+    state,
+    defaultSize: props.defaultSize,
     hostProps: { ...rest, ref: ref === undefined ? partRef : mergeRefs(partRef, ref) },
   });
+}
+
+/**
+ * Reports one panel's sizes to its host, and attaches its controller.
+ *
+ * The group takes a panel's new props one commit after the panel does, so an
+ * order given in between waits for the bounds it was meant for. It runs before
+ * the browser paints.
+ */
+function usePanelReports(
+  handle: ResizableHandle | undefined,
+  panels: readonly ResizablePanelData[],
+  index: number,
+  entry: ResizableEntry,
+  onResize: PanelProps["onResize"],
+  controller: PanelProps["controller"],
+): void {
+  const latest = useRef({ panels, index, entry, onResize });
+  const reported = useRef<number | undefined>(undefined);
+  const waiting = useRef<((group: PrimitiveResizableApi, index: number) => void)[]>([]);
+  const instance = handle?.instance;
+  const { api, settle, report } = useMemo(() => {
+    const placed = (): PrimitiveResizableApi | undefined => {
+      const now = latest.current;
+      if (instance === undefined || now.panels[now.index] === undefined) return undefined;
+      const { ids } = instance.get() as PrimitiveResizableState;
+      const agrees = ids.length === now.panels.length && now.panels.every((panel, at) => panel.id === ids[at]);
+      return agrees ? (instance.api as PrimitiveResizableApi) : undefined;
+    };
+    const settled = (): PrimitiveResizableApi | undefined => {
+      const now = latest.current;
+      const known = (instance?.options() as PrimitiveResizableOptions | undefined)?.panels?.[now.index];
+      const own = panelData([now.entry], "")[0];
+      if (known === undefined || own === undefined) return undefined;
+      return panelsSignature([{ ...own, id: known.id }]) === panelsSignature([known]) ? placed() : undefined;
+    };
+    const order = (run: (group: PrimitiveResizableApi, index: number) => void): void => {
+      const group = settled();
+      if (group === undefined) waiting.current.push(run);
+      else run(group, latest.current.index);
+    };
+    const panel: ResizablePanelController = {
+      getSize: () => placed()?.getLayout()[latest.current.index],
+      isCollapsed: () => placed()?.isCollapsed(latest.current.index) === true,
+      resize: (size) => order((group, at) => group.resize(at, size)),
+      collapse: () => order((group, at) => group.collapse(at)),
+      expand: () => order((group, at) => group.expand(at)),
+    };
+    return {
+      api: panel,
+      settle: (): void => {
+        const group = waiting.current.length === 0 ? undefined : settled();
+        if (group === undefined) return;
+        for (const run of waiting.current.splice(0)) run(group, latest.current.index);
+      },
+      report: (): void => {
+        const size = panel.getSize();
+        const previous = reported.current;
+        if (size === undefined || size === previous) return;
+        reported.current = size;
+        latest.current.onResize?.(size, previous);
+      },
+    };
+  }, [instance]);
+  useIsomorphicLayoutEffect(() => {
+    latest.current = { panels, index, entry, onResize };
+    settle();
+    report();
+  });
+  useIsomorphicLayoutEffect(() => instance?.subscribeLive(report), [instance, report]);
+  useControllerAttach(controller, api);
+}
+
+/** Reports a separator's drag to its host, and ends it if the separator leaves. */
+function useDragReports(
+  handle: ResizableHandle | undefined,
+  index: number | undefined,
+  onDragging: HandleProps["onDragging"],
+): void {
+  const listener = useRef(onDragging);
+  useIsomorphicLayoutEffect(() => {
+    listener.current = onDragging;
+  });
+  useIsomorphicLayoutEffect(() => {
+    if (handle === undefined || index === undefined) return;
+    let dragging = false;
+    const report = (next: boolean): void => {
+      if (next === dragging) return;
+      dragging = next;
+      listener.current?.(next);
+    };
+    const stop = handle.instance.subscribe(() => {
+      const state = handle.instance.get() as PrimitiveResizableState;
+      report(state.dragging && state.dragIndex === index);
+    });
+    return () => {
+      stop();
+      report(false);
+    };
+  }, [handle?.instance, index]);
 }
 
 /** A composed separator: indexed like a composed panel, among the separators. */
@@ -383,9 +565,10 @@ function ComposedHandle(props: HandleProps & { readonly walkIndex?: number | und
   const ctx = useContext(ResizableCompoundContext);
   const token = useId();
   const partRef = useCollectionItem(ctx?.register, handleEntry(token, props));
-  const { render, disabled: _disabled, children, walkIndex, ref, ...rest } = props;
+  const { render, disabled: _disabled, onDragging, children, walkIndex, ref, ...rest } = props;
+  const index = ctx?.indexOf.get(token) ?? walkIndex;
+  useDragReports(ctx?.handle, index, onDragging);
   if (ctx === null) return null;
-  const index = ctx.indexOf.get(token) ?? walkIndex;
   if (index === undefined) return createElement("div", { ref: partRef, hidden: true });
   const content =
     typeof children === "function"
@@ -608,6 +791,9 @@ export function ResizablePanel(props: PanelProps): ReactNode {
     maxSize: _max,
     collapsible: _collapsible,
     collapsedSize: _collapsedSize,
+    inertWhenCollapsed: _inert,
+    onResize: _onResize,
+    controller: _controller,
     className,
     children,
     ...rest
@@ -625,7 +811,7 @@ export function ResizablePanel(props: PanelProps): ReactNode {
 export function ResizableHandle(props: HandleProps): ReactNode {
   const ctx = useContext(ResizableCompoundContext);
   if (ctx !== null) return createElement(ComposedHandle, props);
-  const { render, disabled, className, children, ...rest } = props;
+  const { render, disabled, onDragging: _onDragging, className, children, ...rest } = props;
   const state: ResizableHandleState = {
     dragging: false,
     disabled: disabled === true,

@@ -27,6 +27,12 @@ export interface ResizablePanel {
   readonly collapsible?: boolean;
   /** The size a collapsible panel collapses to. Defaults to 0. */
   readonly collapsedSize?: ResizableSize;
+  /**
+   * Whether a panel collapsed to nothing is `inert`. Defaults to true. Turn it
+   * off for a panel whose content shows elsewhere meanwhile, like a sidebar
+   * that floats over the page.
+   */
+  readonly inertWhenCollapsed?: boolean;
 }
 
 /** The axis panels are laid out along. */

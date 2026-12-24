@@ -101,7 +101,7 @@ Set `orientation="vertical"` to stack the panels, and give the group a height. A
 
 ## Handle
 
-Put anything inside a handle, like a grip that shows it can be dragged. The handle can stay a thin line: its hit area is at least 10 pixels across, centered on it, and 24 for touch, without any styles.
+Put anything inside a handle, like a grip that shows it can be dragged. The handle can stay a thin line: its hit area is at least 11 pixels across, centered on it, and 31 for touch, without any styles. A press there drags even over content that handles presses itself. `onDragging` reports a pointer drag as it starts and ends.
 
 <ComponentExample
   name="resizable/handle"
@@ -134,6 +134,20 @@ A controller, from `createResizableController()`, collapses, expands and resizes
   name="resizable/controller"
   caption="Use Collapse, Expand and 240px to move Files from outside the group, and Read to log its sizes."
 />
+
+### One Panel
+
+`createResizablePanelController()` controls a single panel through its `controller` prop, for a component that renders the panel but not the group. `onResize` on the panel reports its size however it changed.
+
+```tsx
+const sidebar = createResizablePanelController()
+
+<ResizablePanel controller={sidebar} collapsible minSize={15} onResize={(size) => save(size)}>
+  <Sidebar />
+</ResizablePanel>
+```
+
+A panel collapsed to nothing is `inert`. Pass `inertWhenCollapsed={false}` when its content shows elsewhere meanwhile, like a sidebar that floats over the page.
 
 ## Disabled
 

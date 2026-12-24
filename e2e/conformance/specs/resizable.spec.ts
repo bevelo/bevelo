@@ -483,6 +483,71 @@ test.describe("pages around a group", () => {
     )
   })
 
+  test("a layer inside a panel that covers a handle keeps its presses", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const layer = document.createElement("div")
+      layer.style.cssText = "position:fixed;inset:0;z-index:60;background:white"
+      document.querySelector('[aria-label="Main"]')!.append(layer)
+    })
+    const point = await center(sidebarHandle(page))
+    await drag(page, point, { x: 40 })
+    await drag(page, { x: point.x + 3, y: point.y }, { x: 40 })
+    await expect(sidebarHandle(page)).toHaveAttribute("aria-valuenow", "25")
+  })
+
+  test("a press beside a handle drags, whatever is under it does with presses", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const main = document.querySelector<HTMLElement>('[aria-label="Main"]')!
+      main.style.position = "relative"
+      const card = document.createElement("div")
+      card.style.cssText =
+        "position:absolute;left:0;top:0;width:60px;height:200px;z-index:1"
+      card.addEventListener("pointerdown", (event) => {
+        event.preventDefault()
+        event.stopPropagation()
+      })
+      main.append(card)
+    })
+    const box = (await sidebarHandle(page).boundingBox())!
+    await drag(page, { x: box.x + box.width + 3, y: box.y + 50 }, { x: 40 })
+    expect(await sizeOf(panel(page, "Sidebar"))).toBeCloseTo(
+      editorSpace / 4 + 40,
+      0
+    )
+  })
+
+  test("the resize cursor goes when a handle stops short of the pointer", async ({
+    page,
+  }) => {
+    const cursor = () =>
+      page.evaluate(
+        () =>
+          getComputedStyle(document.querySelector('[aria-label="Main"]')!)
+            .cursor
+      )
+    const point = await center(sidebarHandle(page))
+    await page.mouse.move(point.x, point.y)
+    await expect.poll(cursor).toMatch(/-resize$/)
+    await drag(page, point, { x: 500 })
+    await expect.poll(cursor).toBe("auto")
+    await expect(sidebarHandle(page)).not.toHaveAttribute("data-hovering")
+  })
+
+  test("the resize cursor goes when a key moves the handle off the pointer", async ({
+    page,
+  }) => {
+    const point = await center(sidebarHandle(page))
+    await page.mouse.move(point.x, point.y)
+    await expect(sidebarHandle(page)).toHaveAttribute("data-hovering")
+    await sidebarHandle(page).focus()
+    await page.keyboard.press("End")
+    await expect(sidebarHandle(page)).not.toHaveAttribute("data-hovering")
+  })
+
   test("only the main button drags", async ({ page }) => {
     const point = await center(sidebarHandle(page))
     for (const button of ["right", "middle"] as const) {

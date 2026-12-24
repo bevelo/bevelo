@@ -364,6 +364,7 @@ export function bindResizableRoot<Options extends PrimitiveOptions>(
     frame ||= view.requestAnimationFrame(() => {
       frame = 0;
       measureResizable(el, ctx);
+      refreshResizableCursor(el.ownerDocument);
     });
   });
   observer.observe(el);
@@ -416,6 +417,10 @@ export function bindResizableHandle<Options extends PrimitiveOptions>(
       const origin = vertical ? event.clientY : event.clientX;
       stopDrag = trackResizableDrag(el, event, {
         onMove: (sample) => {
+          if (ctx.api.isLocked(index())) {
+            stopDrag?.();
+            return;
+          }
           const moved = (vertical ? sample.y : sample.x) - origin;
           ctx.api.dragBy(((rtl ? -moved : moved) / space) * 100, sample.event);
           refreshResizableCursor(el.ownerDocument);
@@ -432,7 +437,12 @@ export function bindResizableHandle<Options extends PrimitiveOptions>(
     },
   };
   const unregister = registerResizableHandle(target);
+  // A key, a controller or a lock can take the handle from a pointer that rests on it.
+  const stopWatching = ctx.subscribeLive(() => {
+    if (ctx.get().hoverIndex === index()) refreshResizableCursor(el.ownerDocument);
+  });
   return () => {
+    stopWatching();
     stopDrag?.();
     unregister();
   };

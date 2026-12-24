@@ -40,13 +40,14 @@ export interface ResizableDragSample {
  * line stays easy to grab, and a touch gets the smallest target size the
  * accessibility guidelines ask for.
  */
-const HIT_SIZE = { fine: 10, coarse: 24 };
+const HIT_SIZE = { fine: 11, coarse: 31 };
 
 /** Sizes nearer than this are the same, so a limit reads as reached. */
 const EPSILON = 1e-6;
 
 const targets = /* @__PURE__ */ new Set<ResizableHandleTarget>();
-const listening = /* @__PURE__ */ new WeakSet<Document>();
+/** Looks again, next frame, at what the resting pointer is on. */
+const recheck = /* @__PURE__ */ new WeakMap<Document, () => void>();
 let hovered: ResizableHandleTarget[] = [];
 let active: ResizableHandleTarget[] = [];
 let activeTouch = false;
@@ -81,12 +82,20 @@ export function releaseResizableHandle(target: ResizableHandleTarget): void {
   active = active.filter((other) => other !== target);
   // A handle taken off the page never hears its touchend, so the drag's end,
   // not the finger's, lets the page pan again.
-  if (active.length === 0) releaseTouch();
+  if (active.length === 0) {
+    releaseTouch();
+    // The pointer may have left the handle behind, at a limit or a collapse.
+    recheck.get(target.el.ownerDocument)?.();
+  }
   updateCursor(target.el.ownerDocument);
 }
 
-/** The cursor may have changed, as it does when a handle reaches a limit. */
+/**
+ * The cursor may have changed, as it does when a handle reaches a limit, or
+ * moves or locks under a pointer that rests.
+ */
 export function refreshResizableCursor(doc: Document): void {
+  if (hovered.length > 0 && active.length === 0) recheck.get(doc)?.();
   updateCursor(doc);
 }
 
@@ -148,6 +157,12 @@ export function trackResizableDrag(
   const move = (next: Event): void => {
     const pointer = next as PointerEvent;
     if (pointer.pointerId !== pointerId) return;
+    // The release happened where the page could not hear it, like over another
+    // process's view, so this move belongs to no drag.
+    if (pointer.pointerType === "mouse" && pointer.buttons === 0) {
+      finish(pointer, false);
+      return;
+    }
     handlers.onMove({ x: pointer.clientX, y: pointer.clientY, event: pointer });
   };
   const up = (next: Event): void => {
@@ -187,6 +202,29 @@ function someOwns(top: Element): boolean {
   return false;
 }
 
+/**
+ * Whether something is drawn over a handle beside the point, like a full-screen
+ * layer inside a panel. The handle under it is out of reach.
+ */
+function covered(el: HTMLElement, rect: DOMRect, axis: "x" | "y", x: number, y: number): boolean {
+  const doc = el.ownerDocument;
+  if (typeof doc.elementFromPoint !== "function") return false;
+  // Across the whole thickness: a thin line rarely sits on whole pixels, and at
+  // its edge the page may answer with the panel beside it.
+  return [0, 0.5, 1].every((part) => {
+    const top =
+      axis === "x"
+        ? doc.elementFromPoint(rect.left + rect.width * part, clampTo(y, rect.top, rect.bottom))
+        : doc.elementFromPoint(clampTo(x, rect.left, rect.right), rect.top + rect.height * part);
+    return top !== null && !el.contains(top) && !top.contains(el);
+  });
+}
+
+/** A coordinate inside an edge pair; the far edge itself is already outside. */
+function clampTo(value: number, start: number, end: number): number {
+  return Math.max(start, Math.min(value, end - 0.5));
+}
+
 /** The handles at a point: the nearest, plus one of the other axis where two meet. */
 function hitTest(
   x: number,
@@ -208,7 +246,10 @@ function hitTest(
     const reach = Math.max(0, (pad - thickness) / 2);
     const dx = Math.max(rect.left - x, 0, x - rect.right);
     const dy = Math.max(rect.top - y, 0, y - rect.bottom);
-    if (dx <= reach && dy <= reach) {
+    // A handle's own element counts in full, so a line widened by a
+    // pseudo-element drags everywhere it shows its cursor.
+    const own = top !== null && target.el.contains(top);
+    if (own || (dx <= reach && dy <= reach && !covered(target.el, rect, axis, x, y))) {
       hits.push({ target, axis, distance: Math.hypot(dx, dy) });
     }
   }
@@ -221,26 +262,39 @@ function hitTest(
 }
 
 function bindDocument(doc: Document): void {
-  if (listening.has(doc)) return;
-  listening.add(doc);
+  if (recheck.has(doc)) return;
   const view = doc.defaultView ?? window;
   let frame = 0;
   let point: { x: number; y: number; coarse: boolean } | undefined;
+  const look = (): void => {
+    frame ||= view.requestAnimationFrame(() => {
+      frame = 0;
+      if (active.length > 0) return;
+      const top =
+        point !== undefined && typeof doc.elementFromPoint === "function"
+          ? doc.elementFromPoint(point.x, point.y)
+          : null;
+      setHovered(point === undefined ? [] : hitTest(point.x, point.y, point.coarse, top));
+      updateCursor(doc);
+    });
+  };
+  recheck.set(doc, look);
 
-  // Bubbling, after the page's own handlers, so one that prevents the press
-  // keeps it, like a button inside a panel.
-  doc.addEventListener("pointerdown", (event) => {
+  const press = (event: PointerEvent, capturing: boolean): void => {
     if (event.button !== 0 || !event.isPrimary || event.defaultPrevented || targets.size === 0) {
       return;
     }
     const top = event.target instanceof Element ? event.target : null;
     const hits = hitTest(event.clientX, event.clientY, event.pointerType !== "mouse", top);
     if (hits.length === 0) return;
+    const beside = top !== null && !hits.some((hit) => hit.el.contains(top));
+    if (beside !== capturing) return;
+    if (beside) event.stopImmediatePropagation();
     // No text selection and no focus change: focus stays where the user left it.
     event.preventDefault();
     // A press beside a handle, over a panel's content, drags. Its release would
     // otherwise click whatever sits under it.
-    if (top !== null && !hits.some((hit) => hit.el.contains(top))) swallowNextClick(doc);
+    if (beside) swallowNextClick(doc);
     active = hits;
     activeTouch = event.pointerType === "touch";
     if (activeTouch) holdTouch(doc);
@@ -248,24 +302,24 @@ function bindDocument(doc: Document): void {
       hit.start(event, () => releaseResizableHandle(hit));
     }
     updateCursor(doc);
-  });
+  };
+  // A press beside a handle, where the page shows the resize cursor, is the
+  // handle's before the content under it hears it. A press on the handle itself
+  // comes after the page's own handlers, so one that prevents it keeps it.
+  doc.documentElement.addEventListener("pointerdown", (event) => press(event, true), true);
+  doc.addEventListener("pointerdown", (event) => press(event, false));
 
   // A hover near a handle highlights it and shows its cursor, once a frame.
   doc.addEventListener(
     "pointermove",
     (event) => {
-      if (event.buttons !== 0 || active.length > 0 || targets.size === 0) return;
-      point = { x: event.clientX, y: event.clientY, coarse: event.pointerType !== "mouse" };
-      frame ||= view.requestAnimationFrame(() => {
-        frame = 0;
-        if (point === undefined || active.length > 0) return;
-        const top =
-          typeof doc.elementFromPoint === "function"
-            ? doc.elementFromPoint(point.x, point.y)
-            : null;
-        setHovered(hitTest(point.x, point.y, point.coarse, top));
-        updateCursor(doc);
-      });
+      if (targets.size === 0) return;
+      // A finger that lifts rests nowhere.
+      point =
+        event.pointerType === "touch"
+          ? undefined
+          : { x: event.clientX, y: event.clientY, coarse: event.pointerType !== "mouse" };
+      if (event.buttons === 0 && active.length === 0) look();
     },
     { passive: true },
   );
@@ -344,7 +398,7 @@ function updateCursor(doc: Document): void {
   const cursor = shown.length > 1 || first === undefined ? "move" : first.cursor();
   const dragging =
     active.length > 0
-      ? "user-select:none!important;-webkit-user-select:none!important}iframe{pointer-events:none!important"
+      ? "user-select:none!important;-webkit-user-select:none!important}iframe,webview{pointer-events:none!important"
       : "";
   setPageStyle(doc, `*,*::before,*::after{cursor:${cursor}!important;${dragging}}`);
 }
