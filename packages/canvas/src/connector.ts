@@ -7,11 +7,12 @@
 // hit-tests by is `bounds`, which the session derives on read from the same function (connector-derive.ts).
 //
 // The three routings are the three answers a user can ask for. A straight connector runs centre to
-// centre and stops where it leaves each box. An elbow connector is orthogonal: it leaves and enters
-// through the edge midpoints that face the other box, and it has no legal orthogonal route when the
-// boxes overlap, so it has none at all rather than a diagonal fallback. A curved connector is a cubic
-// Bézier between the two ends, sampled into a polyline; its bounds are the box of its control polygon,
-// which contains the curve, so culling and dirty rects stay exact.
+// centre and stops where it leaves each box. An elbow connector is orthogonal: each end leaves
+// straight out of the side it is anchored to, or of the side that faces the other box when it is unset
+// (connector-elbow.ts). It has no legal orthogonal route when the boxes overlap, so it has none at all
+// rather than a diagonal fallback. A curved connector is a cubic Bézier between the two ends, sampled
+// into a polyline; its bounds are the box of its control polygon, which contains the curve, so culling
+// and dirty rects stay exact.
 //
 // A fourth routing, "elbow-avoid", is the elbow that steps around other elements. It is opt-in per
 // connector because its answer depends on more than the two endpoint boxes: the caller passes the
@@ -41,6 +42,8 @@ import type { Point, Rect } from "./surface";
 import { outset, rectsIntersect } from "./geometry";
 import { orthogonalRoute, polylineCrosses, stubFor } from "./connector-avoid";
 import type { Heading, RoutePort } from "./connector-avoid";
+import { elbowPath } from "./connector-elbow";
+import type { ElbowEnd, ElbowPath } from "./connector-elbow";
 import type { CanvasElement } from "./types";
 
 /**
@@ -115,9 +118,8 @@ export interface CanvasConnectorFields {
   /**
    * How far a curved connector's middle is pulled from where the routing puts it, in world units.
    * The curve passes through its unbent middle plus this offset, so the offset moves with the boxes.
-   * An elbow connector moves its middle segment by the offset's part across that segment: `x` for a
-   * route that runs left to right, `y` for one that runs top to bottom. Unset or non-finite is no
-   * bend; other routings ignore it.
+   * An elbow connector moves one segment by the offset's part along {@link ConnectorGeometry.bendAxis}.
+   * Unset or non-finite is no bend; other routings ignore it.
    */
   readonly bend?: Point | undefined;
 }
@@ -427,55 +429,57 @@ function withoutRepeats(points: readonly Point[]): Point[] {
   return kept;
 }
 
-/** The point an anchored end sits on, or `undefined` when the end is unset or unusable. */
-function attachedPoint(box: Rect, anchor: ConnectorAnchor | undefined): Point | undefined {
-  const attached = validAnchor(anchor);
-  return attached === undefined ? undefined : anchorPoint(box, attached);
-}
-
 /** The bend an elbow or curve takes, or none when it is unset or not finite. */
 function bendOf(anchors: ConnectorAnchors | undefined): Point {
   return anchors?.bend !== undefined && allFinite([anchors.bend]) ? anchors.bend : { x: 0, y: 0 };
 }
 
+/** The side of a box that faces another, along the axis whose centres are further apart. */
+function facingSide(box: Rect, other: Rect): Heading {
+  const from = centreOf(box);
+  const to = centreOf(other);
+  const horizontal =
+    separatedX(box, other) && (!separatedY(box, other) || Math.abs(to.x - from.x) >= Math.abs(to.y - from.y));
+  if (horizontal) return box.x + box.width <= other.x ? "e" : "w";
+  return box.y + box.height <= other.y ? "s" : "n";
+}
+
 /**
- * The orthogonal route between two boxes: at most four points, every segment axis-parallel.
+ * Where an elbow leaves a box, and through which side. An unset end is the middle of `facing`, the side
+ * toward the other box. An anchor that lies as near several sides takes the facing one, then one that
+ * does not face away.
+ */
+function elbowEnd(box: Rect, facing: Heading, anchor: ConnectorAnchor | undefined): ElbowEnd {
+  const attached = validAnchor(anchor);
+  if (attached === undefined) return { box, point: anchorPoint(box, facing), heading: facing };
+  const sides = portHeadings(box, attached);
+  const heading = sides.includes(facing) ? facing : (sides.find((side) => side !== OPPOSITE[facing]) ?? sides[0] ?? facing);
+  return { box, point: anchorPoint(box, attached), heading };
+}
+
+const OPPOSITE: Readonly<Record<Heading, Heading>> = { e: "w", w: "e", n: "s", s: "n" };
+
+/** The path an elbow takes between two boxes, or `undefined` when they have no route. */
+function elbowBetween(from: Rect, to: Rect, anchors: ConnectorAnchors | undefined): ElbowPath | undefined {
+  if (!routable(from, to)) return undefined;
+  const facing = facingSide(from, to);
+  const path = elbowPath(elbowEnd(from, facing, anchors?.from), elbowEnd(to, OPPOSITE[facing], anchors?.to), bendOf(anchors));
+  if (path === undefined || !allFinite(path.points)) return undefined;
+  return { points: withoutRepeats(path.points), bendAxis: path.bendAxis };
+}
+
+/**
+ * The orthogonal route between two boxes: at most six points, every segment axis-parallel.
  *
- * The route runs along one axis, and the axis is set by how the boxes are separated, never by an anchor.
- * An unset end is the edge midpoint that faces the other box, as it always was. Two midpoints, one on
- * each side of the gap between the boxes, join them through a perpendicular segment. An anchored end
- * replaces its midpoint with the anchor; the first and last segments are still axis-parallel, because the
- * route leaves the anchor along the chosen axis. When the boxes are separated on both axes, the axis with
- * the larger centre-to-centre distance wins, and a tie goes to the horizontal axis. `undefined` under the
- * same conditions as {@link straightRoute}, and when a point is not finite.
+ * Each end leaves its box straight out of the side it is anchored to, and the route passes through
+ * neither box: facing sides join through the middle of the gap, perpendicular sides through one corner,
+ * equal sides in a U-turn, and sides facing away around the boxes. An unset end is the edge midpoint that
+ * faces the other box, along the axis with the larger centre-to-centre distance when the boxes are
+ * separated on both; a tie goes to the horizontal axis. A bend moves one segment and may take it through
+ * a box. `undefined` under the same conditions as {@link straightRoute}, and when a point is not finite.
  */
 export function elbowRoute(from: Rect, to: Rect, anchors?: ConnectorAnchors): readonly Point[] | undefined {
-  if (!routable(from, to)) return undefined;
-  const sepX = separatedX(from, to);
-  const sepY = separatedY(from, to);
-  const cf = centreOf(from);
-  const ct = centreOf(to);
-  const horizontal = sepX && (!sepY || Math.abs(ct.x - cf.x) >= Math.abs(ct.y - cf.y));
-  const anchoredStart = attachedPoint(from, anchors?.from);
-  const anchoredEnd = attachedPoint(to, anchors?.to);
-
-  if (horizontal) {
-    // From lies left of To, or right of it. The facing edges are the two that point at each other.
-    const rightward = from.x + from.width <= to.x;
-    const start: Point = anchoredStart ?? { x: rightward ? from.x + from.width : from.x, y: cf.y };
-    const end: Point = anchoredEnd ?? { x: rightward ? to.x : to.x + to.width, y: ct.y };
-    const midX = (start.x + end.x) / 2 + bendOf(anchors).x;
-    const route = withoutRepeats([start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
-    return allFinite(route) ? route : undefined;
-  }
-
-  // Vertical: From lies above To, or below it.
-  const downward = from.y + from.height <= to.y;
-  const start: Point = anchoredStart ?? { x: cf.x, y: downward ? from.y + from.height : from.y };
-  const end: Point = anchoredEnd ?? { x: ct.x, y: downward ? to.y : to.y + to.height };
-  const midY = (start.y + end.y) / 2 + bendOf(anchors).y;
-  const route = withoutRepeats([start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
-  return allFinite(route) ? route : undefined;
+  return elbowBetween(from, to, anchors)?.points;
 }
 
 /**
@@ -1014,6 +1018,8 @@ export interface ConnectorGeometry {
   readonly labelBox: Rect | undefined;
   /** The box the connector paints in: the route's reach, the arrowheads and the label. */
   readonly bounds: Rect;
+  /** The axis an elbow's bend moves a segment along, for a handle that drags it. Set for `elbow` only. */
+  readonly bendAxis?: "x" | "y" | undefined;
 }
 
 /**
@@ -1037,14 +1043,17 @@ export function connectorGeometry(
     fromOutline: outlines?.from,
     toOutline: outlines?.to,
   };
-  const route = connectorRoute(connector.routing, from, to, anchors, obstacles);
+  const elbow =
+    connector.routing === "elbow" && isUsableBox(from) && isUsableBox(to) ? elbowBetween(from, to, anchors) : undefined;
+  const route =
+    elbow === undefined ? connectorRoute(connector.routing, from, to, anchors, obstacles) : landElbow(elbow.points, anchors);
   if (route === undefined || !spanIsFinite(route)) return undefined;
   const extent = connector.routing === "curved" ? connectorExtent("curved", from, to, anchors) : route;
   if (extent === undefined) return undefined;
   const lineBox = connectorBounds(extent, connector.strokeWidth);
   const labelBox = connectorLabelBox(route, connector.label);
   const bounds = labelBox === undefined ? lineBox : unionRect(lineBox, labelBox);
-  return { route, labelBox, bounds };
+  return elbow === undefined ? { route, labelBox, bounds } : { route, labelBox, bounds, bendAxis: elbow.bendAxis };
 }
 
 /** The anchors a connector end snaps to while it is drawn: the four corners and four edge midpoints. */
