@@ -382,6 +382,7 @@ test.describe("animation", () => {
     const exit = await watchExit(page.locator(".tooltip:visible"))
     await moveAway(page)
     await expect(saveTip(page)).toBeHidden()
+    await expect(page.locator(".tooltip:visible")).toHaveCount(0)
     expect(await exit()).toEqual(PLAYED_OUT)
   })
 })

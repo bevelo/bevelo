@@ -641,6 +641,7 @@ test.describe("animation", () => {
     await entered(page)
     const exit = await watchExit(page.locator(".nav-viewport"))
     await moveAway(page)
+    await expect(viewport(page)).toBeHidden()
     await expect(link(page, "Analytics")).toBeHidden()
     expect(await exit()).toEqual(PLAYED_OUT)
   })

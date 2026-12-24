@@ -174,6 +174,7 @@ test.describe("animation", () => {
     const exit = await watchExit(page.locator(".hover-card"))
     await moveAway(page)
     await expect(card(page)).toBeHidden()
+    await expect(page.locator(".hover-card:visible")).toHaveCount(0)
     expect(await exit()).toEqual(PLAYED_OUT)
   })
 })

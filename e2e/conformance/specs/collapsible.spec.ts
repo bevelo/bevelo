@@ -271,6 +271,7 @@ test.describe("animation", () => {
     const exit = await watchExit(page.locator(".collapsible-panel"))
     await trigger(page).click()
     await expect(content(page)).toBeHidden()
+    await expect(page.locator(".collapsible-panel:visible")).toHaveCount(0)
     expect(await exit()).toEqual(PLAYED_OUT)
   })
 
