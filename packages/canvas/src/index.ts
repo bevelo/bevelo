@@ -154,6 +154,7 @@ export type {
 
 export { createCanvasEngine, createCanvasEngineAsync } from "./engine";
 export type { CanvasAsyncEngineOptions, CanvasEngine, CanvasEngineOptions, CanvasFrame, CanvasPaintOutside } from "./engine";
+export type { CanvasTileOptions } from "./tiles";
 
 export { createCanvasBackend, createGpuAtlas, createGpuBatch, parseGpuColor, probeCanvasBackend } from "./gpu";
 export type {
