@@ -1,21 +1,21 @@
-# The repo's real gates on every pull request and every push to main.
+# The repo's real gates: on a pull request the ones its change can affect, on a
+# push to main all of them, because release.yml releases a commit only when this
+# run passed on it.
 #
-# Independent jobs, because they answer different questions and fail for
-# different reasons. They run in parallel: none of the browser shards needs
-# another's output (each builds what it tests), so a red docs build does not
-# hide a red e2e run.
+#   plan             picks the jobs below from the changed files (scripts/ci-plan.mjs)
+#   source           typecheck, comment hygiene, dependency, purity, parity,
+#                    export, CSS, SSR and a11y gates; runs on every change
+#   packages         library builds and the types they ship
+#   playground       experiment gallery, agent parity and reorder gates in Chrome
+#   tests            unit suites with coverage, sharded by package
+#   docs             docs build, then the layout gate against it
+#   e2e engines      Playwright x2 - playground smoke plus interaction engines
+#   e2e conformance  Playwright x6 - component conformance
+#   e2e docs         Playwright    - docs routes and handlers
+#   e2e, ci          aggregates; `ci` covers every job and is the one to require
 #
-#   gates            pnpm verify:source, verify:build
-#                                      - typecheck, comment hygiene, dependency,
-#                                        purity, parity and export gates,
-#                                        CSS, SSR, a11y, all builds, packed
-#                                        types, browser gates
-#   tests            pnpm verify:tests - every unit suite, with coverage
-#   e2e engines      Playwright        - playground smoke plus interaction engines
-#   e2e conformance  Playwright x4     - sharded component conformance
-#   e2e docs         Playwright        - docs routes and handlers
-#   e2e              aggregate         - stable branch-protection signal
-#   docs             docs build        - one obvious red job for a broken docs build
+# The jobs run in parallel and none needs another's output (each builds what it
+# tests), so a red docs build does not hide a red e2e run.
 #
 # What each job proves, how to run the same commands locally, and what this
 # workflow does not check: README.md here.
@@ -42,110 +42,175 @@ env:
   CI: "true"
 
 jobs:
-  gates:
-    name: gates
+  plan:
+    name: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
+    outputs:
+      selected: ${{ steps.plan.outputs.selected }}
+      typecheck: ${{ steps.plan.outputs.typecheck }}
+      build: ${{ steps.plan.outputs.build }}
+      packed: ${{ steps.plan.outputs.packed }}
+      fixtures: ${{ steps.plan.outputs.fixtures }}
+      tests: ${{ steps.plan.outputs.tests }}
+    steps:
+      # A pull request checks out its merge into the base branch, so the first
+      # parent is the base and the difference is what the pull request changes.
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Choose the jobs
+        id: plan
+        run: node scripts/ci-plan.mjs ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--all' }}
+
+  source:
+    name: source
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # version is omitted on purpose: pnpm/action-setup reads packageManager
-      # from package.json (pnpm@12.18.0), so CI runs the client that wrote the
-      # lockfile rather than a version someone has to remember to bump here.
-      - name: pnpm
-        uses: pnpm/action-setup@v6
+      - name: Set up
+        uses: ./.github/actions/setup
 
-      # There is no .nvmrc. Node 24 matches local development and is supported
-      # by Vite 7 and 8 and the workspace tooling. setup-node's pnpm cache
-      # keeps the store between runs, keyed on pnpm-lock.yaml.
-      - name: Node 24 with the pnpm store cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      - name: Repository gates
+        run: pnpm check:static
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        if: needs.plan.outputs.typecheck != ''
+        run: pnpm exec vp run --fail-if-no-match ${{ needs.plan.outputs.typecheck }} typecheck
 
-      # pnpm verify without its two test steps, which the tests job runs. A failure
-      # in the middle is visible in the log with the gate's own name.
-      - name: Source and build gates
-        timeout-minutes: 25
-        run: pnpm verify:source && pnpm verify:build
+  packages:
+    name: packages
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'packages')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Build the packages
+        run: pnpm build:packages --filter ${{ needs.plan.outputs.build }}
+
+      - name: Check the types they ship
+        run: pnpm check:packed-types --filter ${{ needs.plan.outputs.packed }}
+
+  playground:
+    name: playground
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'playground')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      - name: Build the playground
+        run: pnpm --filter @bevelo/playground build
+
+      - name: Experiment gallery
+        run: pnpm check:examples
+
+      - name: Agent parity
+        if: needs.plan.outputs.fixtures == 'true'
+        run: pnpm check:agent-parity
+
+      - name: Reorder cost
+        run: pnpm check:reorder
 
   tests:
-    name: tests
+    name: tests ${{ matrix.shard.name }}
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'tests')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.tests) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: pnpm
-        uses: pnpm/action-setup@v6
+      - name: Set up
+        uses: ./.github/actions/setup
 
-      - name: Node 24 with the pnpm store cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+      # The examples have a suite but no coverage gate.
+      - name: Examples suite
+        if: matrix.shard.examples
+        run: pnpm --filter @bevelo/examples test
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      # Coverage runs every package's whole suite, so a separate pnpm test would
-      # only repeat it. The examples have a suite but no coverage gate.
+      # Coverage runs a package's whole suite, so a separate pnpm test would
+      # only repeat it.
       - name: Unit suites with coverage
-        timeout-minutes: 25
-        run: pnpm verify:tests
+        if: matrix.shard.coverage != ''
+        run: pnpm coverage --only ${{ matrix.shard.coverage }}
+
+  docs:
+    name: docs
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'docs')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up
+        uses: ./.github/actions/setup
+
+      # The app's own build script regenerates src/generated from the examples
+      # and the framework metadata before running vite build.
+      - name: Build the docs app
+        run: pnpm --filter @bevelo/docs build
+
+      # A build that produced no deployable output is a failure even when vite
+      # build exits 0: the server entry and the static client are what
+      # server.mjs serves, and a deployment reads the same two directories.
+      - name: Prove the build wrote a deployable app
+        run: |
+          test -f apps/docs/dist/server/server.js
+          test -f apps/docs/dist/client/icon.svg
+          du -sh apps/docs/dist/client apps/docs/dist/server
+
+      - name: Layout, pointer and focus in Chrome
+        run: pnpm check:browser
 
   e2e-engines:
-    name: e2e engines
+    name: e2e engines ${{ matrix.shard }}/2
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'e2e-engines')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Node 24 with the pnpm store cache
-        uses: actions/setup-node@v7
+      - name: Set up
+        uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      # playwright.config.ts imports playwright/test, so the runner needs the
-      # suite's Node dependency plus the Linux libraries Chromium wants. This is
-      # the browser the suite can fall back to; the channel it actually launches
-      # is Chrome (see the next step).
-      - name: Install Chromium and its system libraries
-        run: pnpm exec playwright install --with-deps chromium
-
-      # e2e/playwright.config.ts pins channel: "chrome" - the suite drives the
-      # Chrome the machine already has, the same engine check-browser.mjs
-      # drives. The GitHub runner image ships Google Chrome, so this normally
-      # just prints its version; if an image ever drops it, install it instead
-      # of silently testing a browser the suite did not ask for.
-      - name: Ensure the Chrome channel the suite launches
-        run: |
-          if command -v google-chrome >/dev/null 2>&1; then
-            google-chrome --version
-          else
-            pnpm exec playwright install --with-deps chrome
-          fi
+          browser: "true"
 
       - name: Build the playground
         run: pnpm --filter @bevelo/playground build
 
       - name: Playground and engine suite
-        timeout-minutes: 15
-        run: E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=playground --project=engines
+        run: E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=playground --project=engines --shard=${{ matrix.shard }}/2
 
       # traces are retain-on-failure and screenshots only-on-failure, written
       # under e2e/test-results; without an upload the failure leaves no artefact.
@@ -153,7 +218,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: e2e-engines-test-results-attempt-${{ github.run_attempt }}
+          name: e2e-engines-${{ matrix.shard }}-test-results-attempt-${{ github.run_attempt }}
           path: |
             e2e/test-results
             e2e/playwright-report
@@ -161,46 +226,29 @@ jobs:
           retention-days: 7
 
   e2e-conformance:
-    name: e2e conformance ${{ matrix.shard }}/4
+    name: e2e conformance ${{ matrix.shard }}/6
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'e2e-conformance')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Node 24 with the pnpm store cache
-        uses: actions/setup-node@v7
+      - name: Set up
+        uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Chromium and its system libraries
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Ensure the Chrome channel the suite launches
-        run: |
-          if command -v google-chrome >/dev/null 2>&1; then
-            google-chrome --version
-          else
-            pnpm exec playwright install --with-deps chrome
-          fi
+          browser: "true"
 
       - name: Build the playground
         run: pnpm --filter @bevelo/playground build
 
       - name: Conformance shard
-        timeout-minutes: 12
-        run: E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=conformance --shard=${{ matrix.shard }}/4
+        run: E2E_SKIP_DOCS=1 pnpm exec playwright test -c e2e/playwright.config.ts --project=conformance --shard=${{ matrix.shard }}/6
 
       - name: Upload traces and screenshots on failure
         if: failure()
@@ -215,40 +263,23 @@ jobs:
 
   e2e-docs:
     name: e2e docs
+    needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'e2e-docs')
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Node 24 with the pnpm store cache
-        uses: actions/setup-node@v7
+      - name: Set up
+        uses: ./.github/actions/setup
         with:
-          node-version: 24
-          cache: pnpm
-
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      - name: Install Chromium and its system libraries
-        run: pnpm exec playwright install --with-deps chromium
-
-      - name: Ensure the Chrome channel the suite launches
-        run: |
-          if command -v google-chrome >/dev/null 2>&1; then
-            google-chrome --version
-          else
-            pnpm exec playwright install --with-deps chrome
-          fi
+          browser: "true"
 
       - name: Build the apps
         run: pnpm build:apps
 
       - name: Docs end-to-end suite
-        timeout-minutes: 10
         run: pnpm exec playwright test -c e2e/playwright.config.ts --project=docs --project=docs-app
 
       - name: Upload traces and screenshots on failure
@@ -262,64 +293,34 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Branch protection and the PR checks list keep one stable e2e signal. The
-  # real work runs in the parallel jobs above; this job only fails when one of
-  # them did not succeed.
+  # The aggregates pass only when the plan succeeded and every job it selected
+  # did too. A skipped job passes only when the plan left it out.
   e2e:
     name: e2e
-    runs-on: ubuntu-latest
-    needs: [e2e-engines, e2e-conformance, e2e-docs]
+    needs: [plan, e2e-engines, e2e-conformance, e2e-docs]
     if: always()
-    timeout-minutes: 5
-    steps:
-      - name: Require every end-to-end shard
-        env:
-          NEEDS: ${{ toJson(needs) }}
-        run: |
-          node <<'EOF'
-          const needs = JSON.parse(process.env.NEEDS ?? "{}");
-          const failed = Object.entries(needs).filter(([, job]) => job.result !== "success");
-          for (const [name, job] of Object.entries(needs)) {
-            console.log(`${name}: ${job.result}`);
-          }
-          if (failed.length > 0) {
-            process.exitCode = 1;
-          }
-          EOF
-
-  docs:
-    name: docs
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 5
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: pnpm
-        uses: pnpm/action-setup@v6
+      - name: Require every selected end-to-end job
+        env:
+          NEEDS: ${{ toJson(needs) }}
+        run: node scripts/ci-plan.mjs --verdict
 
-      - name: Node 24 with the pnpm store cache
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
+  ci:
+    name: ci
+    needs: [plan, source, packages, playground, tests, docs, e2e-engines, e2e-conformance, e2e-docs, e2e]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      - name: Install
-        run: pnpm install --frozen-lockfile
-
-      # This is the app's own build script, which regenerates src/generated from
-      # the examples and the framework metadata before running vite build; the
-      # same script runs inside pnpm verify. As its own job it is a fast, named
-      # signal when only the docs app breaks.
-      - name: Build the docs app
-        timeout-minutes: 25
-        run: pnpm --filter @bevelo/docs build
-
-      # A build that produced no deployable output is a failure even when vite
-      # build exits 0: the server entry and the static client are what
-      # server.mjs serves, and a deployment reads the same two directories.
-      - name: Prove the build wrote a deployable app
-        run: |
-          test -f apps/docs/dist/server/server.js
-          test -f apps/docs/dist/client/icon.svg
-          du -sh apps/docs/dist/client apps/docs/dist/server
+      - name: Require every selected job
+        env:
+          NEEDS: ${{ toJson(needs) }}
+        run: node scripts/ci-plan.mjs --verdict --complete

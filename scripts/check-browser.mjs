@@ -8,7 +8,7 @@
 // No dependency: Chrome is driven over the DevTools protocol with the WebSocket
 // client Node already has. This covers the four things only a browser can answer.
 //
-// Run after `pnpm build` (it needs apps/docs/dist): `pnpm check:browser`.
+// Run after `pnpm --filter @bevelo/docs build` (it needs apps/docs/dist): `pnpm check:browser`.
 //
 // The docs site is a server-rendered app, not a directory of files: the gate
 // starts its built server (apps/docs/server.mjs over dist/) on a free
@@ -35,7 +35,7 @@ const CHROME =
   ].find((candidate) => existsSync(candidate));
 
 if (!existsSync(join(docsDist, "server", "server.js"))) {
-  console.log("browser: apps/docs/dist is missing — run `pnpm build` first");
+  console.log("browser: apps/docs/dist is missing — run `pnpm --filter @bevelo/docs build` first");
   process.exit(1);
 }
 if (CHROME === undefined) {

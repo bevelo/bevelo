@@ -30,6 +30,8 @@
 //    Lowering one on purpose is a change to this script and to coverage.json,
 //    which is a conversation, not a keystroke.
 //
+// `--only core,vue` runs those packages alone; the gate file is still checked whole.
+//
 // The one exception to "every package": a package with no test suite (styles)
 // has nothing to measure and no gate to enforce, so it is skipped by both the
 // discovery and coverage.json.
@@ -38,6 +40,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
 import { createCoverageMap } from "@vitest/istanbul-lib-coverage";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -358,8 +361,14 @@ function main() {
       throw new Error(`coverage.json has no thresholds for ${name}; every package with a test suite needs one`);
     }
   }
+  const only = parseArgs({ options: { only: { type: "string" } } }).values.only?.split(",").map((name) => `@bevelo/${name}`);
+  for (const name of only ?? []) {
+    if (!names.has(name)) {
+      throw new Error(`--only names ${name}, which is not a package with a test suite`);
+    }
+  }
   const reports = [];
-  for (const pkg of packages) {
+  for (const pkg of packages.filter(({ name }) => only === undefined || only.includes(name))) {
     reports.push(runPackage(pkg, gate.get(pkg.name)));
   }
   printReport(reports);

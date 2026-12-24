@@ -1,0 +1,56 @@
+# The toolchain every CI job starts from: pnpm, Node with the store cache, the
+# workspace install and, for the jobs that drive Playwright, a browser.
+
+name: setup
+description: Install the toolchain and the workspace
+
+inputs:
+  browser:
+    description: Install Chromium's system libraries and check for the Chrome the suites launch
+    default: "false"
+
+runs:
+  using: composite
+  steps:
+    # version is omitted on purpose: pnpm/action-setup reads packageManager
+    # from package.json, so CI runs the client that wrote the lockfile rather
+    # than a version someone has to remember to bump here.
+    - name: pnpm
+      uses: pnpm/action-setup@v6
+
+    # There is no .nvmrc. Node 24 matches local development and is supported
+    # by Vite 7 and 8 and the workspace tooling. setup-node's pnpm cache
+    # keeps the store between runs, keyed on pnpm-lock.yaml.
+    - name: Node 24 with the pnpm store cache
+      uses: actions/setup-node@v7
+      with:
+        node-version: 24
+        cache: pnpm
+
+    - name: Install
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    # playwright.config.ts imports playwright/test, so the runner needs the
+    # suite's Node dependency plus the Linux libraries Chromium wants. This is
+    # the browser the suite can fall back to; the channel it actually launches
+    # is Chrome (see the next step).
+    - name: Install Chromium and its system libraries
+      if: inputs.browser == 'true'
+      shell: bash
+      run: pnpm exec playwright install --with-deps chromium
+
+    # e2e/playwright.config.ts pins channel: "chrome" - the suite drives the
+    # Chrome the machine already has, the same engine check-browser.mjs
+    # drives. The GitHub runner image ships Google Chrome, so this normally
+    # just prints its version; if an image ever drops it, install it instead
+    # of silently testing a browser the suite did not ask for.
+    - name: Ensure the Chrome channel the suite launches
+      if: inputs.browser == 'true'
+      shell: bash
+      run: |
+        if command -v google-chrome >/dev/null 2>&1; then
+          google-chrome --version
+        else
+          pnpm exec playwright install --with-deps chrome
+        fi

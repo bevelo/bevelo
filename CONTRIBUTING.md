@@ -30,13 +30,16 @@ site is `apps/docs`; its README explains how pages and generated data are built.
 
 ## The verify chain
 
-`pnpm verify` runs every gate CI runs in the `gates` and `tests` jobs. Run it before you open a
-pull request. Each gate is also a script you can run alone:
+`pnpm verify` runs every gate CI runs outside its e2e jobs. Run it before you open a pull
+request. On a pull request CI runs only the jobs the change can affect; `pnpm ci:plan`
+prints them for your branch, and [.github/workflows/README.md](./.github/workflows/README.md#what-a-pull-request-runs)
+says how they are chosen. Each gate is also a script you can run alone:
 
 | script | catches |
 | --- | --- |
 | `typecheck` | type errors in every package, app and the examples |
 | `check:hygiene` | comments and docs that narrate history instead of describing the code |
+| `check:ci-plan` | a CI plan that skips a job the change needs |
 | `test` | failing unit, integration and DOM tests in every package |
 | `check:deps` | a package depending on a package in its own or a higher tier |
 | `check:purity` | DOM or upward imports in modules that must stay pure |
@@ -51,14 +54,14 @@ pull request. Each gate is also a script you can run alone:
 | `check:css` | stylesheets that do not parse or bundle |
 | `check:ssr` | an example that touches the DOM while server-rendering |
 | `check:a11y` | broken ARIA references and controls with no accessible name in any example |
-| `build`, `build:packages` | a package or app that does not build |
+| `build:packages` | a package that does not build |
 | `check:packed-types` | declarations that break once packed, as a consumer installs them |
-| `build:apps` | the playground or docs app failing to build |
+| the playground and docs builds | an app that does not build |
 | `check:examples` | playground experiments that do not respond to real pointer input in Chrome |
 | `check:agent-parity` | a playground fixture whose agent-registered components or actions differ from React's in another framework |
 | `check:browser` | layout, pointer and focus behaviour in the built docs in Chrome |
 | `check:reorder` | a keyed reorder that moves more DOM nodes than it needs |
-| `coverage` | a package below its threshold in `coverage.json`; each threshold sits two points under the measured number, rounded down, and never under 60 |
+| `coverage` | a package below its threshold in `coverage.json` (`--only core,vue` for some of them); each threshold sits two points under the measured number, rounded down, and never under 60 |
 
 ### Size report
 
