@@ -153,7 +153,7 @@ export type {
 } from "./tool";
 
 export { createCanvasEngine, createCanvasEngineAsync } from "./engine";
-export type { CanvasAsyncEngineOptions, CanvasEngine, CanvasEngineOptions, CanvasFrame } from "./engine";
+export type { CanvasAsyncEngineOptions, CanvasEngine, CanvasEngineOptions, CanvasFrame, CanvasPaintOutside } from "./engine";
 
 export { createCanvasBackend, createGpuAtlas, createGpuBatch, parseGpuColor, probeCanvasBackend } from "./gpu";
 export type {
