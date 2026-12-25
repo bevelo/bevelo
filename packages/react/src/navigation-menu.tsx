@@ -401,21 +401,27 @@ function useEnter(open: boolean): boolean {
 /**
  * One panel in the bar: its element, its motion and its presence.
  *
- * A panel that gives the viewport up keeps its content and its ending style
- * until its animations finish, so the two panels cross over; a bar opening from
- * closed has no direction to move in, so it gets no motion at all.
+ * A panel that gives way to another keeps its content and its ending style until
+ * its animations finish, so the two panels cross over. One that closes with the
+ * bar does too, but inside a viewport it stays for as long as the viewport's own
+ * exit (`held`), so the box never empties before it has gone. A bar opening from
+ * closed, or closing, has no direction to move in, so it gets no motion.
  */
 function NavPanelSlot(props: {
   readonly handle: HeadlessHandle<Record<string, unknown>, unknown, unknown>;
   readonly index: number;
   readonly open: boolean;
   readonly exiting: boolean;
+  /** Closing with the bar: nothing inside can be reached, as in any closing popup. */
+  readonly closing: boolean;
+  /** The viewport ends this panel's exit with its own. */
+  readonly held?: boolean | undefined;
   readonly motion: NavMotion | undefined;
   readonly entry: NavPanelEntry | undefined;
   readonly onSettled: () => void;
   readonly placement?: PopupPlacementProps | undefined;
 }): ReactNode {
-  const { handle, index, open, exiting, motion, entry, onSettled } = props;
+  const { handle, index, open, exiting, closing, held = false, motion, entry, onSettled } = props;
   const element = useRef<HTMLElement | null>(null);
   const ref = useCallback((node: HTMLElement | null) => {
     element.current = node;
@@ -432,9 +438,9 @@ function NavPanelSlot(props: {
   });
   useIsomorphicLayoutEffect(() => {
     const node = element.current;
-    if (!exiting || node === null) return undefined;
+    if (!exiting || held || node === null) return undefined;
     return whenSettled(node, onSettled);
-  }, [exiting, onSettled]);
+  }, [exiting, held, onSettled]);
   const shown = open || exiting;
   const mounted = shown || entry?.keepMounted === true || entry?.hiddenUntilFound === true;
   return usePart(
@@ -446,6 +452,7 @@ function NavPanelSlot(props: {
       ...(motion === undefined ? {} : { "data-motion": motion }),
       ...(entering ? { "data-starting-style": "" } : {}),
       ...(exiting ? { "data-ending-style": "" } : {}),
+      ...(closing ? { inert: true } : {}),
       ...(shown ? { hidden: false } : findable ? { hidden: "until-found" } : {}),
       children: mounted ? entry?.children : undefined,
     },
@@ -584,8 +591,8 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   const rawContainer = typeof container === "function" ? container() : container;
   const containerElement = rawContainer ?? undefined;
 
-  // The crossover: the panel taking the viewport and the one giving it up, with
-  // the direction each moves in. A bar that was closed has no direction.
+  // The panel leaving, whether another takes its place or the bar closes. Only a
+  // crossover between two panels has a direction to move in.
   const [motion, setMotion] = useState<NavMotionState>({ ...STILL, open });
   if (motion.open !== open) {
     const from = motion.open;
@@ -594,7 +601,7 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
     const forward = crossing && indexOf(open) > indexOf(from);
     setMotion({
       open,
-      exiting: crossing ? from : undefined,
+      exiting: from !== undefined && panels.has(from) ? from : undefined,
       enter: crossing ? (forward ? "from-end" : "from-start") : undefined,
       exit: crossing ? (forward ? "to-start" : "to-end") : undefined,
     });
@@ -615,17 +622,19 @@ export function NavigationMenu(props: NavigationMenuProps): ReactElement {
   }
   const settleViewport = useCallback(() => {
     setViewport((current) => (current.exiting ? { ...current, exiting: false } : current));
-  }, []);
+    settleExit();
+  }, [settleExit]);
+  const leaving = viewport.exiting || (motion.exiting !== undefined && panels.has(motion.exiting));
 
   const completeRef = useRef(onOpenChangeComplete);
   completeRef.current = onOpenChangeComplete;
   const reported = useRef(isOpen);
   useIsomorphicLayoutEffect(() => {
-    // A close is complete once the viewport has played its exit.
-    if (reported.current === isOpen || (!isOpen && viewport.exiting)) return;
+    // A close is complete once the viewport, or the panel without one, has played its exit.
+    if (reported.current === isOpen || (!isOpen && leaving)) return;
     reported.current = isOpen;
     completeRef.current?.(isOpen);
-  }, [isOpen, viewport.exiting]);
+  }, [isOpen, leaving]);
 
   if (isCompound) {
     const scope: NavCompoundScope = {
@@ -862,6 +871,7 @@ export function NavigationMenuContent(props: NavigationMenuContentProps): ReactN
     index,
     open: id === scope.openId,
     exiting: id === scope.motion.exiting,
+    closing: id === scope.motion.exiting && scope.openId === undefined,
     motion: id === scope.openId ? scope.motion.enter : id === scope.motion.exiting ? scope.motion.exit : undefined,
     entry,
     onSettled: scope.settleExit,
@@ -1026,6 +1036,8 @@ function NavViewport(
       index,
       open: item.id === scope.openId,
       exiting: item.id === scope.motion.exiting,
+      closing: item.id === scope.motion.exiting && !open,
+      held: exiting,
       motion:
         item.id === scope.openId
           ? scope.motion.enter

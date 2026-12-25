@@ -1,5 +1,5 @@
 // Adapted from UI SDK (https://github.com/vercel-labs/ui), Copyright 2026 Vercel, Inc., Apache-2.0. Modified by Bevelo contributors.
-import { PLAYED_OUT, watchExit } from "../../motion"
+import { duringExit, PLAYED_OUT, watchExit } from "../../motion"
 import type { Locator, Page } from "playwright/test"
 import {
   entered,
@@ -31,6 +31,29 @@ async function pointAt(page: Page, target: Locator) {
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, {
     steps: 4,
   })
+}
+
+// Counts, from now until the viewport has gone, the frames that showed the
+// viewport and those of them that showed the content in it.
+async function watchContentInViewport(page: Page, name: string) {
+  const content = page.locator(".nav-content", { has: link(page, name) })
+  const watch = await content.evaluateHandle((el) => {
+    const box = document.querySelector(".nav-viewport")!
+    const seen = { exiting: 0, withContent: 0, inert: 0 }
+    const tick = () => {
+      if (!box.checkVisibility()) return
+      if (box.matches("[data-ending-style]")) {
+        seen.exiting++
+        if (el.checkVisibility() && el.querySelector("a") !== null)
+          seen.withContent++
+        if (el.matches("[inert]")) seen.inert++
+      }
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+    return seen
+  })
+  return () => watch.evaluate((seen) => seen)
 }
 
 async function moveAway(page: Page) {
@@ -643,6 +666,102 @@ test.describe("animation", () => {
     await moveAway(page)
     await expect(viewport(page)).toBeHidden()
     await expect(link(page, "Analytics")).toBeHidden()
+    expect(await exit()).toEqual(PLAYED_OUT)
+  })
+
+  const closings: Record<string, (page: Page) => Promise<unknown>> = {
+    "the pointer leaving": moveAway,
+    Escape: (page) => page.keyboard.press("Escape"),
+    "an outside press": (page) => page.mouse.click(5, 300),
+  }
+  // Content with a motion of its own fades inside the viewport; content without
+  // one is held by the viewport's.
+  for (const still of [false, true]) {
+    for (const [how, close] of Object.entries(closings)) {
+      test(`${still ? "still" : "animated"} content closes with its viewport on ${how}`, async ({
+        page,
+        open,
+      }) => {
+        await open("navigation-menu", { animate: "", closeDelay: "0" })
+        if (still)
+          await page.addStyleTag({
+            content:
+              ".nav-content { transition: none !important; opacity: 1 !important }",
+          })
+        await trigger(page, "Products").hover()
+        await expect(link(page, "Analytics")).toBeVisible()
+        await entered(page)
+        const frames = await watchContentInViewport(page, "Analytics")
+        const exit = await watchExit(viewport(page))
+        await close(page)
+        await expect(viewport(page)).toBeHidden()
+        await expect(page.locator('a[href="#analytics"]')).toHaveCount(0)
+        await expect(page.locator("[data-ending-style]")).toHaveCount(0)
+        const seen = await frames()
+        expect(seen.exiting).toBeGreaterThan(0)
+        expect(seen).toEqual({
+          exiting: seen.exiting,
+          withContent: seen.exiting,
+          inert: seen.exiting,
+        })
+        expect(await exit()).toEqual(PLAYED_OUT)
+      })
+    }
+  }
+
+  for (const [name, href] of [
+    ["Products", "#analytics"],
+    ["Resources", "#blog"],
+  ] as const) {
+    test(`opening ${name} while Products closes shows its content`, async ({
+      page,
+      open,
+    }) => {
+      await open("navigation-menu", { animate: "", hover: "false" })
+      await trigger(page, "Products").click()
+      await expect(link(page, "Analytics")).toBeVisible()
+      await entered(page)
+      await duringExit(
+        viewport(page),
+        () => page.keyboard.press("Escape"),
+        name === "Products"
+          ? () =>
+              document
+                .querySelector<HTMLElement>(".nav-trigger")!
+                .click()
+          : () =>
+              document.querySelectorAll<HTMLElement>(".nav-trigger")[1]!.click()
+      )
+      await expect(trigger(page, name)).toHaveAttribute("aria-expanded", "true")
+      await expect(page.locator(`a[href="${href}"]`)).toBeVisible()
+      await page.waitForFunction(() => document.getAnimations().length === 0)
+      await expect(page.locator(".nav-content:visible")).toHaveCount(1)
+      await expect(page.locator("[data-ending-style]")).toHaveCount(0)
+      await expect(page.locator(".nav-content[inert]")).toHaveCount(0)
+      expect(await opacityOf(viewport(page))).toBe(1)
+      expect(await opacityOf(page.locator(".nav-content:visible"))).toBe(1)
+    })
+  }
+
+  test("content without a viewport stays in the page while it animates out", async ({
+    page,
+    open,
+  }) => {
+    await open("navigation-menu", {
+      animate: "",
+      closeDelay: "0",
+      viewport: "none",
+    })
+    await trigger(page, "Products").hover()
+    await expect(link(page, "Analytics")).toBeVisible()
+    await entered(page)
+    const content = page.locator(".nav-content", {
+      has: page.locator('a[href="#analytics"]'),
+    })
+    const exit = await watchExit(content)
+    await moveAway(page)
+    await expect(page.locator(".nav-content:visible")).toHaveCount(0)
+    await expect(page.locator('a[href="#analytics"]')).toHaveCount(0)
     expect(await exit()).toEqual(PLAYED_OUT)
   })
 
