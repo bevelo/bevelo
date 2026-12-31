@@ -2,7 +2,7 @@ import { defaultClientConditions, defaultServerConditions, defineConfig } from "
 
 export default defineConfig({
   pack: {
-    entry: ["src/index.ts", "src/pattern.ts", "src/timezone.ts"],
+    entry: ["src/index.ts", "src/pattern.ts", "src/timezone.ts", "src/words.ts"],
     format: ["esm", "cjs"],
     dts: true,
     clean: true,

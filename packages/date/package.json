@@ -24,6 +24,12 @@
       "types": "./dist/timezone.d.ts",
       "import": "./dist/timezone.js",
       "require": "./dist/timezone.cjs"
+    },
+    "./words": {
+      "dev": "./src/words.ts",
+      "types": "./dist/words.d.ts",
+      "import": "./dist/words.js",
+      "require": "./dist/words.cjs"
     }
   },
   "scripts": {
