@@ -26,6 +26,15 @@ for (const week of weeks) {
 }
 ```
 
+`readDateWords` finds the day, time and repeat inside a sentence, in English and Chinese:
+
+```ts
+import { readDateWords } from "@bevelo/date/words";
+
+readDateWords("Send the draft tomorrow at 3pm", { today }).spans.map((span) => span.text);
+// ["tomorrow", "at 3pm"]
+```
+
 ## Stability
 
 Every module is `@stable` and follows semver.

@@ -1,12 +1,12 @@
 // Public surface of @bevelo/date.
 //
-// Five modules: civil (integers and Date conversion), arithmetic (relative
+// Six modules: civil (integers and Date conversion), arithmetic (relative
 // days/months/years), calendar (grids and ISO weeks), range (inclusive spans)
 // and format (Intl, with ISO as the fallback). Nothing here touches the DOM,
 // the host clock or a random source; a calendar component supplies `now`, the
 // locale and the week start. pattern (locale field order for date inputs) and
 // timezone (IANA zone conversions) are re-exported here and also published as
-// subpaths.
+// subpaths, and so is words (dates inside a sentence, English and Chinese).
 //
 // Stability: every module in this package is @stable and follows semver.
 
@@ -93,3 +93,7 @@ export {
 } from "./timezone";
 export type { ZonedParts, ZoneTime } from "./timezone";
 
+// date.words: when something is, read from a line of prose rather than from a
+// field that holds only a date.
+export { readDateWords } from "./words";
+export type { DateWords, DateWordsSpan, ReadDateWordsOptions, RepeatWords } from "./words";

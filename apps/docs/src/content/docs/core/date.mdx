@@ -24,6 +24,7 @@ type CivilDate = { year: number; month: number; day: number };
 | `format` | `formatDate`, `formatISODate`, `formatRange`, `formatRelative`, `parseDate` | `Intl` does the locale work; ISO is the floor when `Intl` is absent. Civil dates are formatted as UTC so a host zone cannot move the day. |
 | `pattern` | `dateOrder`, `formatDateInput`, `parseDateInput` | Which field a locale writes first, read from a 2001-02-03 probe rather than a shipped table — the ambiguity in "01/02/2024" has no parser-only answer. |
 | `timezone` | `zonedParts`, `instantFor`, `offsetAt`, `dayLength`, `startOfDayInZone`, `zoneIds` | Wall clocks in a named zone over the runtime's own IANA data in `Intl`; no bundled tz database, and `zoneIds` reports only what the runtime ships. |
+| `words` | `readDateWords` | When something is, read from a line of prose in English or Chinese, with the offsets of the words it read. Words that only look like a date stay text. |
 
 ## Who uses it
 
@@ -32,6 +33,22 @@ type CivilDate = { year: number; month: number; day: number };
 <ComponentExample name="calendar/basic" />
 
 <ComponentExample name="date-input/basic" />
+
+## Dates in a sentence
+
+`parseTypedDate` reads a field that holds one date. `readDateWords` reads a sentence, so a task box can take "tomorrow at 3pm" out of the title and highlight it while the person types:
+
+```ts
+import { readDateWords } from "@bevelo/date/words";
+
+const today = { year: 2026, month: 12, day: 31 };
+const { date, time, spans } = readDateWords("明天下午3点交稿", { today });
+// date  { year: 2027, month: 1, day: 1 }
+// time  { hour: 15, minute: 0, second: 0, millisecond: 0 }
+// spans 明天 (date), 下午3点 (time), each with its start and end
+```
+
+Pass `repeats: true` to also read "every Monday" and "每周一", `skip` for words the person put back as text, and `taken` for parts your own syntax already read. The rules cover English and Chinese only; other languages return no spans.
 
 ## The DST policy, in one place
 
