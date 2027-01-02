@@ -905,8 +905,9 @@ function parentAcrossShadow(node: Node): Node | null {
  * first call's attributes, so a modal stack calls this once per top layer
  * rather than once per layer.
  *
- * The page behind also stops scrolling by wheel, inner scrollers included.
- * Pinch zoom still works.
+ * The page behind also stops scrolling by wheel, inner scrollers included, and
+ * its own wheel and pinch handlers hear nothing. The browser's pinch zoom still
+ * works.
  * @experimental
  */
 export function applyInertRegions(doc: Document, options: InertRegionsOptions = {}): AdapterCleanup {
@@ -946,9 +947,6 @@ export function applyInertRegions(doc: Document, options: InertRegionsOptions = 
   // Touch is left alone: a listener that can cancel it makes every touch
   // scroll, the layer's own included, wait for script.
   const holdStill = (event: WheelEvent): void => {
-    if (event.ctrlKey) {
-      return;
-    }
     const path = event.composedPath();
     const elements = path.filter((node): node is Element => node instanceof Element);
     if (elements.some((element) => except.includes(element) || options.keeps?.(element) === true)) {
@@ -956,7 +954,11 @@ export function applyInertRegions(doc: Document, options: InertRegionsOptions = 
     }
     const first = path[0];
     if (!(first instanceof Node) || kept.has(first) || elements.some((element) => live.includes(element) || element.hasAttribute("inert"))) {
-      event.preventDefault();
+      // A canvas that pans or zooms itself listens on an ancestor that stayed live.
+      event.stopPropagation();
+      if (!event.ctrlKey) {
+        event.preventDefault();
+      }
     }
   };
   const stopWheel = listen(doc, "wheel", holdStill, { capture: true, passive: false });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.18
+
+`@bevelo/dom` 0.1.12.
+
+- **A canvas behind a modal layer holds still.** A surface that pans or zooms by its own wheel handler, like a whiteboard with its context menu open, still moved behind the layer. Its wheel and pinch handlers now hear nothing outside the layer. The browser's own pinch zoom still works.
+
 ## 0.1.17
 
 `@bevelo/dom` 0.1.11 and `@bevelo/motion` 0.1.8.
