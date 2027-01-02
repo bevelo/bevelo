@@ -46,7 +46,7 @@ export function Chat({ messages, loadOlder }: { messages: Message[]; loadOlder()
 - Give the scroller `overflow-anchor: none`. The engine keeps the view still itself.
 - Pass `scroller` as a getter when it is a ref. The engine binds to it after the first commit. When that scroller is an ancestor, pass the list's own `element` too.
 - On the server, and in the first client render, the window comes from `initialRect` and `initialOffset`.
-- Pass the latest options on every render. Count or key changes run the anchoring: at the end with `anchor: "end"`, the view follows the end; otherwise, the first visible row keeps its pixel.
+- Pass the latest options on every render. Count or key changes run the anchoring: at the end with `anchor: "end"`, the view follows the end; otherwise, the first visible row keeps its pixel. While content above the list is still in view, the scroller stays where it is instead.
 
 ## What it returns
 

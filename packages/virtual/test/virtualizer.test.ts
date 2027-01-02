@@ -266,6 +266,92 @@ describe("anchoring", () => {
   });
 });
 
+describe("anchoring below other content", () => {
+  const HEADER = 80;
+
+  /** A list of 54 px rows after an 80 px header in the same scroller. */
+  const belowHeader = (margin: "measured" | "given", options: Partial<VirtualizerOptions> = {}) => {
+    const backing = { x: 0, y: 0 };
+    const scroller = stubElement(backing);
+    const element = document.createElement("div");
+    scroller.append(element);
+    element.getBoundingClientRect = () => new DOMRect(0, HEADER - backing.y, 300, 5400);
+    const loop = createManualFrameLoop();
+    const keys = Array.from({ length: 100 }, (_, i) => "k" + i);
+    const current = (): VirtualizerOptions => ({
+      scroller,
+      ...(margin === "measured" ? { element } : { scrollMargin: HEADER }),
+      count: keys.length,
+      key: (i) => keys[i]!,
+      estimate: 54,
+      frame: loop,
+      initialOffset: 0,
+      ...options,
+    });
+    const v = createVirtualizer(current());
+    live.push(v);
+    const scrollTo = (y: number): void => {
+      backing.y = y;
+      for (let i = 0; i < 3; i += 1) {
+        loop.request();
+        loop.advance(16);
+      }
+    };
+    scrollTo(0);
+    const prepend = (...added: string[]): void => {
+      keys.unshift(...added);
+      v.update(current());
+      scrollTo(backing.y);
+    };
+    return { v, backing, scrollTo, prepend };
+  };
+
+  describe.each(["measured", "given"] as const)("with the margin %s", (margin) => {
+    it.each([0, 60, HEADER])("leaves a view at %i alone when a row is inserted first", (at) => {
+      const { v, backing, scrollTo, prepend } = belowHeader(margin);
+      scrollTo(at);
+      prepend("new");
+      expect(backing.y).toBe(at);
+      expect(v.get().items[0]).toMatchObject({ key: "new", start: 0 });
+    });
+
+    it("leaves the view alone when a row of lanes is inserted first", () => {
+      const { backing, scrollTo, prepend } = belowHeader(margin, { lanes: 3 });
+      scrollTo(60);
+      prepend("a", "b", "c");
+      expect(backing.y).toBe(60);
+    });
+
+    it("keeps the first visible row still once the list's start is scrolled past", () => {
+      const { backing, scrollTo, prepend } = belowHeader(margin);
+      scrollTo(HEADER + 1);
+      prepend("new");
+      expect(backing.y).toBe(HEADER + 1 + 54);
+    });
+
+    it("keeps the first visible row of lanes still once the list's start is scrolled past", () => {
+      const { backing, scrollTo, prepend } = belowHeader(margin, { lanes: 3 });
+      scrollTo(HEADER + 60);
+      prepend("a", "b", "c");
+      expect(backing.y).toBe(HEADER + 60 + 54);
+    });
+
+    it("keeps the rows of an end-anchored list still while the header shows", () => {
+      const { backing, scrollTo, prepend } = belowHeader(margin, { anchor: "end" });
+      scrollTo(60);
+      prepend("new");
+      expect(backing.y).toBe(60 + 54);
+    });
+  });
+
+  it("keeps the first row still at offset 0 when nothing is above the list", () => {
+    const { v, el, backing, tick } = setup({ count: 100 });
+    v.update({ scroller: el, count: 101, key: (i) => (i === 0 ? "new" : "k" + (i - 1)), estimate: 20 });
+    tick();
+    expect(backing.y).toBe(20);
+  });
+});
+
 describe("content after the list", () => {
   const withTrailing = (count: number, trailing: number, options: Partial<VirtualizerOptions> = {}) => {
     const t = setup({ count, ...options });
