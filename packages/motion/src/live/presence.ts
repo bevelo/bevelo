@@ -56,9 +56,14 @@ function animationsOf(el: Element, time: number): readonly Animation[] {
   return index.byElement.get(el) ?? [];
 }
 
+/** False for a loop that runs forever, like a spinner inside the element, and for a paused one: neither finishes. */
+function ends(animation: Animation): boolean {
+  return animation.playState !== "paused" && animation.effect?.getComputedTiming?.().endTime !== Infinity;
+}
+
 /**
  * Writes data-state, waits one animation frame so @starting-style and transitions exist, then
- * awaits every animation of the element and its subtree (`getAnimations({ subtree: true })`).
+ * awaits every animation of the element and its subtree that ends (`getAnimations({ subtree: true })`).
  * An element with no running animation settles after that one frame. The wait uses the
  * element's window directly, so the entry carries no frame loop.
  */
@@ -72,7 +77,7 @@ export const cssRunner: PresenceRunner = (el, phase, signal) =>
     const view = el.ownerDocument.defaultView;
     const settle = (time: number): void => {
       if (signal.aborted) return;
-      void Promise.allSettled(animationsOf(el, time).map((animation) => animation.finished)).then(() => resolve());
+      void Promise.allSettled(animationsOf(el, time).filter(ends).map((animation) => animation.finished)).then(() => resolve());
     };
     let cancel: () => void;
     if (view !== null && typeof view.requestAnimationFrame === "function") {

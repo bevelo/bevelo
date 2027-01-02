@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17
+
+`@bevelo/dom` 0.1.11 and `@bevelo/motion` 0.1.8.
+
+- **The page behind a modal layer holds still.** A modal menu, popover or dialog locked the document's scroll only, so a list or an editor with its own scrollbar still moved under the pointer. The wheel now does nothing outside the layer. Its own lists still scroll, and so does a layer opened from it. Pinch zoom still works.
+- **Presence with a looping animation inside.** `usePresence` and `cssRunner` waited for every animation in the subtree, so a spinner or any other endless loop kept a closed element mounted, invisible and in the way of clicks. Loops without an end and paused animations are no longer waited for.
+
 ## 0.1.16
 
 `@bevelo/virtual` 0.1.9.

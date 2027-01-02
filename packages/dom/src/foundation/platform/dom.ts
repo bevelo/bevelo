@@ -904,6 +904,9 @@ function parentAcrossShadow(node: Node): Node | null {
  * the caller's: a second call adds nothing and its release would remove the
  * first call's attributes, so a modal stack calls this once per top layer
  * rather than once per layer.
+ *
+ * The page behind also stops scrolling by wheel, inner scrollers included.
+ * Pinch zoom still works.
  * @experimental
  */
 export function applyInertRegions(doc: Document, options: InertRegionsOptions = {}): AdapterCleanup {
@@ -911,7 +914,9 @@ export function applyInertRegions(doc: Document, options: InertRegionsOptions = 
   if (body === null) {
     return () => { };
   }
-  const all: Element[] = [...(options.except ?? []), ...Array.from(body.querySelectorAll(LIVE_REGIONS))];
+  const except = options.except ?? [];
+  const live = Array.from(body.querySelectorAll(LIVE_REGIONS));
+  const all: Element[] = [...except, ...live];
   const targets = all.filter((element) => !all.some((other) => other !== element && other.contains(element)));
   const kept = new Set<Node>();
   for (const target of targets) {
@@ -936,7 +941,27 @@ export function applyInertRegions(doc: Document, options: InertRegionsOptions = 
       }
     }
   }
+  // `inert` ends clicks and focus but not scrolling: a wheel over an inert
+  // scroller still scrolls it, and the event lands on its nearest live ancestor.
+  // Touch is left alone: a listener that can cancel it makes every touch
+  // scroll, the layer's own included, wait for script.
+  const holdStill = (event: WheelEvent): void => {
+    if (event.ctrlKey) {
+      return;
+    }
+    const path = event.composedPath();
+    const elements = path.filter((node): node is Element => node instanceof Element);
+    if (elements.some((element) => except.includes(element) || options.keeps?.(element) === true)) {
+      return;
+    }
+    const first = path[0];
+    if (!(first instanceof Node) || kept.has(first) || elements.some((element) => live.includes(element) || element.hasAttribute("inert"))) {
+      event.preventDefault();
+    }
+  };
+  const stopWheel = listen(doc, "wheel", holdStill, { capture: true, passive: false });
   return () => {
+    stopWheel();
     for (const element of applied) {
       element.removeAttribute("inert");
     }
