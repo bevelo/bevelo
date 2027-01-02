@@ -1,10 +1,10 @@
-# The repo's real gates: on a pull request the ones its change can affect, on a
-# push to main all of them, because release.yml releases a commit only when this
-# run passed on it.
+# The repo's real gates: on a pull request the ones its change can affect. A push to
+# main runs all of them, unless its pull request already passed on the same content
+# (scripts/lib/reuse.mjs). release.yml releases a commit only when this run passed on it.
 #
 #   plan             picks the jobs below from the changed files (scripts/ci-plan.mjs)
 #   source           typecheck, comment hygiene, dependency, purity, parity,
-#                    export, CSS, SSR and a11y gates; runs on every change
+#                    export, CSS, SSR and a11y gates; on every pull request
 #   packages         library builds and the types they ship
 #   playground       experiment gallery, agent parity and reorder gates in Chrome
 #   tests            unit suites with coverage, sharded by package
@@ -46,7 +46,11 @@ jobs:
     name: plan
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
+      record: ${{ steps.plan.outputs.record }}
       selected: ${{ steps.plan.outputs.selected }}
       typecheck: ${{ steps.plan.outputs.typecheck }}
       build: ${{ steps.plan.outputs.build }}
@@ -56,18 +60,22 @@ jobs:
     steps:
       # A pull request checks out its merge into the base branch, so the first
       # parent is the base and the difference is what the pull request changes.
+      # A push reads past the release commits under it to the last one CI ran on.
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 2
+          fetch-depth: 21
 
       - name: Choose the jobs
         id: plan
-        run: node scripts/ci-plan.mjs ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--all' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/ci-plan.mjs ${{ github.event_name == 'pull_request' && '--base HEAD^1 --record' || '--all --reuse' }}
 
   source:
     name: source
     needs: plan
+    if: contains(fromJSON(needs.plan.outputs.selected), 'source')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -324,3 +332,21 @@ jobs:
         env:
           NEEDS: ${{ toJson(needs) }}
         run: node scripts/ci-plan.mjs --verdict --complete
+
+      # A push to main with the same content takes this run's result. Without the
+      # record it runs everything, so a failed upload costs time, not correctness.
+      - name: Record what passed
+        if: needs.plan.outputs.record != ''
+        env:
+          RECORD: ${{ needs.plan.outputs.record }}
+        run: echo "${RECORD}" > "${RUNNER_TEMP}/ci-passed.txt"
+
+      - name: Upload the record
+        if: needs.plan.outputs.record != ''
+        continue-on-error: true
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ needs.plan.outputs.record }}
+          path: ${{ runner.temp }}/ci-passed.txt
+          overwrite: true
+          retention-days: 14

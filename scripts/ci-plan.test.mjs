@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { JOBS, buildGraph, plan, problems, repositoryGraph } from "./lib/affected.mjs";
+import { recordName, reusableRun } from "./lib/reuse.mjs";
 
 const root = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const graph = repositoryGraph(root);
@@ -95,8 +96,63 @@ test("failed and cancelled jobs, a failed plan and a job nobody waits for all fa
   assert.deepEqual(problems(needs(["source", "docs"], { source: "success" }), true), ["docs: selected, but not in needs"]);
 });
 
+const workflow = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
+
 test("the workflow has every job the plan can select", () => {
-  const workflow = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
   const jobs = [...workflow.slice(workflow.indexOf("\njobs:")).matchAll(/^ {2}([\w-]+):$/gmu)].map(([, job]) => job);
   assert.deepEqual(jobs.filter((job) => !["plan", "e2e", "ci"].includes(job)).sort(), [...JOBS].sort());
 });
+
+test("every job the plan can select runs only when it is selected", () => {
+  for (const job of JOBS) assert.ok(workflow.includes(`if: contains(fromJSON(needs.plan.outputs.selected), '${job}')`), job);
+});
+
+const manifest = (version, more = {}) => JSON.stringify({ name: "@bevelo/ink", version, ...more });
+const merged = { sha: "merged", tree: "new", changes: [{ file: "packages/ink/src/index.ts", before: "a", after: "b" }] };
+const release = { sha: "release", tree: "old", changes: [{ file: "packages/ink/package.json", before: manifest("0.1.1"), after: manifest("0.1.2") }] };
+const tested = { sha: "tested", tree: "older", changes: [] };
+
+/** A repository whose pull request run 7 passed on the merged tree, and whose main passed at `passed`. */
+const github = ({ history = [merged, { ...tested, tree: "old" }], passed = ["tested"], run = {}, artifact = {} } = {}) => ({
+  history,
+  artifacts: (name) => (name === recordName("old", "new") ? [{ expired: false, workflow_run: { id: 7 }, ...artifact }] : []),
+  run: () => ({ id: 7, event: "pull_request", conclusion: "success", path: ".github/workflows/ci.yml", repository: { id: 1 }, head_repository: { id: 1 }, ...run }),
+  passedOnMain: (sha) => passed.includes(sha),
+});
+
+test("a push to main reuses the pull request run that passed on the same change", () => {
+  assert.equal(reusableRun(github()).run?.id, 7);
+});
+
+test("a release commit under the change counts as passed when the commit before it did", () => {
+  assert.equal(reusableRun(github({ history: [merged, release, tested] })).run?.id, 7);
+  assert.equal(reusableRun(github({ history: [merged, release, tested], passed: [] })).run, undefined);
+});
+
+test("a commit that changes more than package versions does not count as a release", () => {
+  const dependency = { ...release, changes: [{ file: "packages/ink/package.json", before: manifest("0.1.1"), after: manifest("0.1.2", { dependencies: { x: "1" } }) }] };
+  const source = { ...release, changes: [...release.changes, ...merged.changes] };
+  const added = { ...release, changes: [{ file: "packages/ink/package.json", before: undefined, after: manifest("0.1.2") }] };
+  const empty = { ...release, changes: [] };
+  for (const commit of [dependency, source, added, empty]) assert.equal(reusableRun(github({ history: [merged, commit, tested] })).run, undefined);
+});
+
+for (const [name, repository] of [
+  ["the merged tree was not the one tested", { history: [{ ...merged, tree: "other" }, { ...tested, tree: "old" }] }],
+  ["the pull request was tested on another base", { history: [merged, { ...tested, tree: "moved" }] }],
+  ["main had not passed before the change", { passed: [] }],
+  ["the commit has no parent in the checkout", { history: [merged] }],
+  ["the run failed when it was repeated", { run: { conclusion: "failure" } }],
+  ["the run is still going", { run: { conclusion: null } }],
+  ["the run came from a fork", { run: { head_repository: { id: 2 } } }],
+  ["the fork is gone", { run: { head_repository: null } }],
+  ["another workflow left the record", { run: { path: ".github/workflows/other.yml" } }],
+  ["a push left the record", { run: { event: "push" } }],
+  ["the record expired", { artifact: { expired: true } }],
+]) {
+  test(`a push to main runs everything when ${name}`, () => {
+    const result = reusableRun(github(repository));
+    assert.equal(result.run, undefined);
+    assert.equal(typeof result.because, "string");
+  });
+}

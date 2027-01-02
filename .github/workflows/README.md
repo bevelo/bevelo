@@ -1,7 +1,8 @@
 # CI
 
 `ci.yml` runs the repository's gates: on a pull request the ones its change can
-affect, on every push to main all of them. `nightly.yml` reruns them once a day.
+affect, on a push to main all of them unless its pull request already passed on the
+same content. `nightly.yml` reruns them once a day.
 There is no CI-only harness: each job is a command you can run at a terminal, and
 this file says what the workflow means when it goes red.
 
@@ -14,7 +15,7 @@ flaky browser test does not hide a typecheck error.
 | job | command | what it proves |
 | --- | --- | --- |
 | `plan` | `node scripts/ci-plan.mjs` | Nothing by itself: it picks the jobs below, and the packages they cover. |
-| `source` | `pnpm check:static`, then `typecheck` | The gates that read the repository; see [CONTRIBUTING.md](../../CONTRIBUTING.md#the-verify-chain) for each one. Runs on every change; the typecheck covers the affected workspaces. |
+| `source` | `pnpm check:static`, then `typecheck` | The gates that read the repository; see [CONTRIBUTING.md](../../CONTRIBUTING.md#the-verify-chain) for each one. Runs on every pull request; the typecheck covers the affected workspaces. |
 | `packages` | `pnpm verify:packages` | The affected packages build, and the types they ship compile for a consumer. |
 | `playground` | `pnpm verify:playground` | The experiment gallery, agent parity and the cost of a keyed reorder, in Chrome. |
 | `tests <packages>` | `pnpm coverage --only <packages>` | Each affected package's unit suite under its coverage gate. React, Solid, and Svelte with Vue have a runner each; `others` has the rest and the examples suite, which has no coverage gate. |
@@ -59,11 +60,29 @@ To see what a branch would run, commit it and use:
 
 ```sh
 pnpm ci:plan                          # against origin/main; --base <ref> for another base
-pnpm ci:plan --all                    # what a push to main runs
+pnpm ci:plan --all                    # every job
 ```
 
-No secrets, no services, no deployments: `permissions` is `contents: read`, and no
-step writes outside the checkout.
+## What a push to main runs
+
+A pull request run tests the merge of the branch into main. When it passes, `ci`
+uploads an artifact named after two git trees: main's before the change, and the merged
+one. `plan` looks for that artifact on a push to main, and selects no job when all of
+this holds:
+
+- both trees are the same, so the push merges exactly what the run tested;
+- the run is a passed `ci.yml` run of a branch in this repository. A fork's run does
+  not count, because a fork can upload an artifact of any name;
+- main passed before the change. Commits that change only package versions are read
+  past: `release.yml` pushes them, and they start no run.
+
+Otherwise, or when GitHub cannot be asked, everything runs. That is the case after a
+merge into a main that moved since the pull request's run, a merge before that run
+ended, a direct push, a rebase merge of several commits, and a pull request from a fork.
+`plan` prints the reason. The rules are in `scripts/lib/reuse.mjs`.
+
+No secrets, no services, no deployments: `permissions` is `contents: read`, plus
+`actions: read` for `plan` to find passed runs, and no step writes outside the checkout.
 
 ## The nightly job
 
