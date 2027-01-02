@@ -190,6 +190,19 @@ describe("cssRunner", () => {
     }
   });
 
+  it("does not wait for a loop that never ends or an animation that is paused", async () => {
+    const el = element();
+    const finished = new Promise<void>(() => {});
+    (el as unknown as { getAnimations: unknown }).getAnimations = () => [
+      { playState: "running", effect: { getComputedTiming: () => ({ endTime: Infinity }) }, finished },
+      { playState: "paused", effect: { getComputedTiming: () => ({ endTime: 200 }) }, finished },
+    ];
+    const presence = createPresence(true, { initial: false });
+    presence.attach(el);
+    presence.setOpen(false);
+    await vi.waitFor(() => expect(presence.get().mounted).toBe(false));
+  });
+
   it("resolves after the frame when the element has no animations", async () => {
     const el = element();
     (el as unknown as { getAnimations: unknown }).getAnimations = () => [];

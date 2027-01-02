@@ -964,6 +964,39 @@ describe("setInertOuter", () => {
     expect(modalB.hasAttribute("inert")).toBe(false);
   });
 
+  it("holds every scroller behind the layer still, and leaves the layer's own alone", () => {
+    const app = make();
+    const live = make();
+    live.setAttribute("role", "log");
+    const modal = make();
+    const row = document.createElement("div");
+    modal.append(row);
+    const held = (target: Element, type = "wheel", init: WheelEventInit = {}) =>
+      !target.dispatchEvent(new WheelEvent(type, { bubbles: true, cancelable: true, composed: true, ...init }));
+
+    const release = setInertOuter(true, [modal]);
+    expect(held(document.body)).toBe(true);
+    expect(held(app)).toBe(true);
+    expect(held(live)).toBe(true);
+    expect(held(document.body, "touchmove")).toBe(true);
+    expect(held(row)).toBe(false);
+    expect(held(modal)).toBe(false);
+    expect(held(document.body, "wheel", { ctrlKey: true })).toBe(false);
+
+    release();
+    expect(held(document.body)).toBe(false);
+  });
+
+  it("keeps a layer portalled out of the modal scrolling", () => {
+    const modal = make();
+    const release = setInertOuter(true, [modal]);
+    const portalled = make();
+    const wheel = new WheelEvent("wheel", { bubbles: true, cancelable: true });
+    portalled.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(false);
+    release();
+  });
+
   it("isolates setInertOuter, layers, and announce across documents", async () => {
     const mainApp = make();
     const doc2 = document.implementation.createHTMLDocument("iframe");
