@@ -247,9 +247,14 @@ export function createVirtualizer(initial: VirtualizerOptions): Virtualizer {
     track = null;
   }
 
-  /** Swaps in new keys or layout and moves the view so the anchor key stays at the same pixel. */
+  /**
+   * Swaps in new keys or layout and moves the view so the anchor key stays at the same pixel.
+   * A start-anchored view not yet past the content above the list has no anchor: holding a row
+   * still there would scroll that content away.
+   */
   function rekey(next: string[]) {
-    const at = index.indexAt(view.start);
+    const aboveList = margin > 0 && view.start <= 0 && opts.anchor !== "end";
+    const at = aboveList ? -1 : index.indexAt(view.start);
     const oldSlot = at * lanes;
     const anchorKey = at < 0 ? null : (keys[oldSlot] ?? "");
     const within = at < 0 ? 0 : view.start - index.offsetOf(at);

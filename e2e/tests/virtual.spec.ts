@@ -216,3 +216,36 @@ for (const framework of ENGINE_FRAMEWORKS) {
     });
   });
 }
+
+test.describe("virtual list below a header (react)", () => {
+  test.beforeEach(async ({ page }) => {
+    await openScenario(page, "virtual-below-header", "react");
+    await expect(page.locator('[data-scroller] [data-key="row-0"]')).toBeVisible();
+  });
+
+  for (const at of [0, 60]) {
+    test(`a row added on top leaves the header in view at offset ${String(at)}`, async ({ page }) => {
+      const scroller = page.locator("[data-scroller]");
+      await scroller.evaluate((el, top) => el.scrollTo(0, top), at);
+      expect(await restingScrollTop(scroller)).toBe(at);
+      await page.locator('[data-action="prepend"]').click();
+      await expect(stateText(page)).toHaveText("201");
+      await expect(scroller.locator('[data-key="new-200"]')).toBeInViewport({ ratio: 1 });
+      expect(await restingScrollTop(scroller)).toBe(at);
+      await expect(scroller.locator("[data-page-header]")).toBeInViewport();
+    });
+  }
+
+  test("a row added on top keeps the visible rows still once the header is scrolled past", async ({ page }) => {
+    const scroller = page.locator("[data-scroller]");
+    await scroller.evaluate((el) => el.scrollTo(0, 1000));
+    expect(await restingScrollTop(scroller)).toBe(1000);
+    const topOf = async () => (await rowsOf(scroller)).find((row) => row.key === "row-18")?.top;
+    const before = await topOf();
+    expect(before).toBeDefined();
+    await page.locator('[data-action="prepend"]').click();
+    await expect(stateText(page)).toHaveText("201");
+    await expect.poll(() => scroller.evaluate((el) => el.scrollTop)).toBe(1054);
+    expect(await topOf()).toBe(before);
+  });
+});

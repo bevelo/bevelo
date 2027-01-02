@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.16
+
+`@bevelo/virtual` 0.1.9.
+
+- **Rows added above a list that follows other content.** While a header or other content above the list is still in view, a row added on top no longer moves the scroller and pushes that content away. Once the list's start is scrolled past, the first visible row keeps its pixel as before, and lists with `anchor: "end"` are unchanged.
+
 ## 0.1.15
 
 `@bevelo/dom` 0.1.9, `@bevelo/core` 0.1.13 and `@bevelo/react` 0.1.14.
