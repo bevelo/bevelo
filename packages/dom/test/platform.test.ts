@@ -986,6 +986,31 @@ describe("setInertOuter", () => {
     expect(held(document.body)).toBe(false);
   });
 
+  it("keeps wheel and pinch from a canvas that holds the modal's anchor", () => {
+    const canvas = make();
+    const anchor = document.createElement("span");
+    canvas.append(anchor);
+    const modal = make();
+    const row = document.createElement("div");
+    modal.append(row);
+    const heard: string[] = [];
+    canvas.addEventListener("wheel", () => heard.push("canvas"));
+    modal.addEventListener("wheel", () => heard.push("modal"));
+    const wheel = (target: Element, init: WheelEventInit = {}) =>
+      target.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true, composed: true, ...init }));
+
+    const release = setInertOuter(true, [modal, anchor]);
+    expect(wheel(canvas)).toBe(false);
+    expect(wheel(canvas, { ctrlKey: true })).toBe(true);
+    expect(heard).toEqual([]);
+    wheel(row);
+    expect(heard).toEqual(["modal"]);
+
+    release();
+    wheel(canvas);
+    expect(heard).toEqual(["modal", "canvas"]);
+  });
+
   it("keeps a layer portalled out of the modal scrolling", () => {
     const modal = make();
     const release = setInertOuter(true, [modal]);
